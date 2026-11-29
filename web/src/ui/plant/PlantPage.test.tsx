@@ -144,7 +144,7 @@ describe('planta: abas (D49) e menu de nova aba (T23)', () => {
     openTool('settings');
     expect(screen.getByTestId('tab-settings')).toHaveAttribute('aria-current', 'page');
     expect(window.location.hash).toBe('#settings');
-    expect(screen.getByTestId('settings-format')).toBeInTheDocument();
+    expect(screen.getByTestId('settings-format-float32')).toBeInTheDocument();
     expect(JSON.parse(window.localStorage.getItem(tabsStorageKey(plantId)) ?? '')).toEqual([
       'settings',
     ]);

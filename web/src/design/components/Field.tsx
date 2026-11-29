@@ -151,10 +151,13 @@ export interface Choice<T extends string> {
   label: ReactNode;
   description?: ReactNode | undefined;
   disabled?: boolean | undefined;
+  testId?: string | undefined;
 }
 
 export interface ChoiceGroupProps<T extends string> {
   legend: ReactNode;
+  /** Legenda só para leitores de tela (quando um título visível já diz o mesmo). */
+  legendHidden?: boolean | undefined;
   name: string;
   value: T;
   choices: readonly Choice<T>[];
@@ -167,6 +170,7 @@ export interface ChoiceGroupProps<T extends string> {
 /** Escolha única em cartões (rádios num fieldset), com descrição de cada opção. */
 export function ChoiceGroup<T extends string>({
   legend,
+  legendHidden = false,
   name,
   value,
   choices,
@@ -181,7 +185,9 @@ export function ChoiceGroup<T extends string>({
       disabled={disabled}
       data-testid={rest['data-testid']}
     >
-      <legend className="ui-choices__legend">{legend}</legend>
+      <legend className={legendHidden ? 'ui-visually-hidden' : 'ui-choices__legend'}>
+        {legend}
+      </legend>
       {choices.map((choice) => {
         const checked = choice.value === value;
         const off = disabled || choice.disabled;
@@ -202,6 +208,7 @@ export function ChoiceGroup<T extends string>({
               checked={checked}
               disabled={choice.disabled}
               onChange={() => onChange(choice.value)}
+              data-testid={choice.testId}
             />
             <span>
               <span className="ui-choice__label">{choice.label}</span>
@@ -219,6 +226,7 @@ export function ChoiceGroup<T extends string>({
 export interface SegmentedOption<T extends string> {
   value: T;
   label: ReactNode;
+  testId?: string | undefined;
 }
 
 export interface SegmentedControlProps<T extends string> {
@@ -262,6 +270,7 @@ export function SegmentedControl<T extends string>({
             aria-checked={checked}
             tabIndex={checked ? 0 : -1}
             className="ui-segmented__option"
+            data-testid={option.testId}
             onClick={() => onChange(option.value)}
             onKeyDown={(event) => {
               const buttons = [

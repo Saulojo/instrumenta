@@ -648,3 +648,372 @@
   outline: var(--line-width-focus) solid var(--color-focus);
   outline-offset: var(--line-width-focus);
 }
+
+/* Conexão (T05) */
+.connection {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+
+.connection__main {
+  display: flex;
+  flex: 999 1 40rem;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.connection__side {
+  display: flex;
+  flex: 1 1 22rem;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.connection__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-4);
+  margin: 0 0 var(--space-3);
+}
+
+.connection__fact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-items: flex-start;
+}
+
+.connection__fact dt,
+.connection__fact dd {
+  margin: 0;
+}
+
+.connection__value {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+}
+
+.connection__format {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+}
+
+.connection__link {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  color: var(--color-accent);
+  text-decoration: underline;
+  background: transparent;
+  cursor: pointer;
+}
+
+.connection__guide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.connection__steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-6);
+}
+
+.connection__empty,
+.connection__help {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.connection__traffic {
+  display: grid;
+  grid-template-columns: 1fr max-content;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+}
+
+.connection__traffic dt {
+  color: var(--color-text-muted);
+}
+
+.connection__traffic dd {
+  margin: 0;
+  text-align: right;
+}
+
+/* Configurações (T08) */
+.settings-tab {
+  display: flex;
+  flex-direction: column;
+  max-width: 68rem;
+}
+
+.settings-tab__intro {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.settings-tab__short {
+  width: 8rem;
+}
+
+.settings-section {
+  display: grid;
+  grid-template-columns: minmax(14rem, 1fr) minmax(16rem, 2fr);
+  gap: var(--space-4) var(--space-8);
+  padding: var(--space-6) 0;
+  border-bottom: var(--line-width-border) solid var(--color-border);
+}
+
+.settings-section__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.settings-section__title {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+}
+
+.settings-section__description {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.settings-section__control {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+
+/* Barra de alterações pendentes, presa embaixo enquanto a página rola. */
+.settings-bar {
+  position: sticky;
+  bottom: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: center;
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: var(--line-width-border) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.settings-bar--dirty {
+  border: var(--line-width-emphasis) solid var(--color-accent);
+  box-shadow: var(--shadow-popover);
+}
+
+.settings-bar__text {
+  flex: 1 1 20rem;
+}
+
+.settings-bar__muted {
+  color: var(--color-text-muted);
+}
+
+.settings-bar__changes {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.settings-bar__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+@media (width <= 48rem) {
+  .settings-section {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Monitor (T09) e Log (T10) */
+.monitor-tab,
+.log-tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.monitor-tab__toolbar,
+.log-tab__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+}
+
+.monitor-tab__label,
+.monitor-tab__rate,
+.monitor-tab__waiting,
+.monitor-tab__write,
+.log-tab__window,
+.log-tab__empty {
+  color: var(--color-text-muted);
+}
+
+.monitor-tab__search {
+  width: 16rem;
+}
+
+.monitor-tab__rate,
+.log-tab__window {
+  margin-left: auto;
+  font-size: var(--font-size-xs);
+}
+
+.monitor-tab__waiting,
+.log-tab__empty {
+  margin: 0;
+}
+
+.monitor-tab__write {
+  font-size: var(--font-size-xs);
+}
+
+.log-tab__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.log-tab__filter {
+  min-height: var(--size-target-min);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Mapa de I/O (T11): folha sempre clara, como o papel. */
+.io-map-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  align-items: center;
+  min-height: 100vh;
+  padding: var(--space-6);
+  font-size: var(--font-size-sm);
+}
+
+.io-map-page__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+  max-width: 64rem;
+}
+
+.io-map-page__spacer {
+  flex: 1 1 auto;
+}
+
+.io-map-page__loading {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.io-map-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 64rem;
+  padding: var(--space-8);
+  border: var(--line-width-border) solid var(--color-border);
+  color: var(--color-text);
+  background: var(--color-surface);
+}
+
+.io-map-sheet__header {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  padding-bottom: var(--space-3);
+  border-bottom: var(--line-width-emphasis) solid var(--color-text);
+}
+
+.io-map-sheet__title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.io-map-sheet__facts,
+.io-map-sheet__note {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.io-map {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-xs);
+}
+
+.io-map th,
+.io-map td {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: var(--line-width-border) solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.io-map thead th {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-muted);
+  border-bottom: var(--line-width-emphasis) solid var(--color-text);
+}
+
+.io-map__mono {
+  font-family: var(--font-family-mono);
+  white-space: nowrap;
+}
+
+@media print {
+  .io-map-page {
+    padding: 0;
+  }
+
+  .io-map-sheet {
+    max-width: none;
+    padding: 0;
+    border: none;
+  }
+}
+
+.connection__link:focus-visible,
+.log-tab__filter:focus-visible {
+  outline: var(--line-width-focus) solid var(--color-focus);
+  outline-offset: var(--line-width-focus);
+}
+
+/* Controles que não saem na impressão (mapa de I/O). */
+@media print {
+  .no-print {
+    display: none;
+  }
+}

@@ -11,19 +11,18 @@ import {
 } from '../../design/components';
 import { Icon } from '../../design/Icon';
 import { ModbusAreas } from '../../net/contracts.generated';
-import { PlantStore, type PlantStoreOptions } from '../../net/plantStore';
+import { logLimit, PlantStore, type PlantStoreOptions } from '../../net/plantStore';
 import { AppLink } from '../AppLink';
 import { formatNumber, signalLabel, socketErrorText, translateDynamic } from '../format';
-import { ConnectionPanel } from './ConnectionPanel';
-import { LogPanel } from './LogPanel';
+import { ConnectionTab } from './ConnectionTab';
+import { LogTab } from './LogTab';
 import { masterInfo, useDelayed, useRecentExceptions } from './masterState';
-import { MastersPanel } from './MastersPanel';
-import { MonitorPanel } from './MonitorPanel';
+import { MonitorTab } from './MonitorTab';
 import { PairingDialog } from './PairingDialog';
 import { PlantGone } from './PlantGone';
 import { PlantMenu } from './PlantMenu';
 import { ProcessTab } from './ProcessTab';
-import { SettingsPanel } from './SettingsPanel';
+import { SettingsTab } from './SettingsTab';
 import { transmitters } from './signals';
 import { StatusBar } from './StatusBar';
 import { TabLauncher } from './TabLauncher';
@@ -246,29 +245,24 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
                   )}
 
                   {tabs.active === 'connection' && (
-                    <section className="plant-tool" aria-labelledby="tool-connection">
-                      <h2 id="tool-connection" className="plant-tool__title">
-                        {t('plant.tabs.connection')}
-                      </h2>
-                      <div className="plant-tool__grid">
-                        <ConnectionPanel welcome={welcome} modbus={view.modbus} />
-                        <MastersPanel
-                          modbus={view.modbus}
-                          disabled={!connected}
-                          onRevoke={(address) => store.revokeMaster(address)}
-                        />
-                      </div>
-                    </section>
+                    <ConnectionTab
+                      welcome={welcome}
+                      modbus={view.modbus}
+                      settings={view.settings}
+                      disabled={!connected}
+                      onRevoke={(address) => store.revokeMaster(address)}
+                      onOpenSettings={() => tabs.select('settings')}
+                      onOpenLog={() => tabs.select('log')}
+                    />
                   )}
 
                   {tabs.active === 'settings' && view.settings && (
                     <section className="plant-tool" aria-labelledby="tool-settings">
-                      <h2 id="tool-settings" className="plant-tool__title">
+                      <h2 id="tool-settings" className="ui-visually-hidden">
                         {t('plant.tabs.settings')}
                       </h2>
-                      <SettingsPanel
+                      <SettingsTab
                         welcome={welcome}
-                        modbus={view.modbus}
                         settings={view.settings}
                         disabled={!connected}
                         onApply={(changes) => store.updateSettings(changes)}
@@ -278,10 +272,10 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
 
                   {tabs.active === 'monitor' && (
                     <section className="plant-tool" aria-labelledby="tool-monitor">
-                      <h2 id="tool-monitor" className="plant-tool__title">
+                      <h2 id="tool-monitor" className="ui-visually-hidden">
                         {t('plant.tabs.monitor')}
                       </h2>
-                      <MonitorPanel
+                      <MonitorTab
                         scenarioId={scenarioId}
                         layout={view.monitorLayout}
                         monitor={view.monitor}
@@ -291,16 +285,18 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
                         onSubscribe={subscribeMonitor}
                         onForce={(area, signal, value) => store.forceInput(area, signal, value)}
                         onRelease={release}
+                        onOpenInstrument={openInstrument}
+                        instruments={instruments.map((i) => i.signal)}
                       />
                     </section>
                   )}
 
                   {tabs.active === 'log' && (
                     <section className="plant-tool" aria-labelledby="tool-log">
-                      <h2 id="tool-log" className="plant-tool__title">
+                      <h2 id="tool-log" className="ui-visually-hidden">
                         {t('plant.tabs.log')}
                       </h2>
-                      <LogPanel scenarioId={scenarioId} log={view.log} />
+                      <LogTab scenarioId={scenarioId} log={view.log} limit={logLimit} />
                     </section>
                   )}
                 </>

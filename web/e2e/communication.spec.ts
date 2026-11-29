@@ -55,14 +55,14 @@ test('critério 1: mudar o formato ou o Unit ID na tela altera o que o mestre l�
   expect(levelBefore).toBeGreaterThan(0.3);
 
   await openTool(page, 'settings');
-  await page.getByTestId('settings-format').selectOption('float32');
+  await page.getByTestId('settings-format-float32').check();
   const timeBefore = await numberAttribute(page, 'simulated-time');
   await page.getByTestId('settings-apply').click();
   const format = await untilMaster(
     () => master.readFloat(0),
     (level) => Math.abs(level - levelBefore) < 0.05,
   );
-  await expect(page.getByTestId('settings-format')).toHaveValue('float32');
+  await expect(page.getByTestId('settings-format-float32')).toBeChecked();
   await evidence(page, testInfo, 'criterio-1-formato');
 
   await page.getByTestId('settings-unit-id').fill('17');
@@ -156,8 +156,11 @@ test('critério 3: um valor forçado aparece destacado na IHM e no monitor, e de
   const { master } = await plantWithMaster(page);
   await openTool(page, 'monitor');
   const row = page.getByTestId('monitor-input-register-LT-101-analog');
-  await row.getByTestId('force-value-LT-101').fill('0,3');
-  await row.getByTestId('force-LT-101').click();
+  // Forçar pelo menu da linha (T09).
+  await row.getByTestId('row-actions-LT-101').click();
+  await page.getByTestId('force-menu-LT-101').click();
+  await page.getByTestId('force-value-LT-101').fill('0,3');
+  await page.getByTestId('force-LT-101').click();
 
   await expect(row).toHaveAttribute('data-forced', 'true');
   await expect(row).toContainText('FORÇADO');
@@ -315,18 +318,18 @@ test('critério 5: pausar congela a planta e o monitor mostra "pausada"; retomar
 test('critério 6: toda mudança de configuração aparece no log', async ({ page }, testInfo) => {
   await openPlant(page);
   await openTool(page, 'settings');
-  await page.getByTestId('settings-format').selectOption('counts10000');
+  await page.getByTestId('settings-format-counts10000').check();
   await page.getByTestId('settings-word-order').selectOption('lowWordFirst');
   await page.getByTestId('settings-watchdog').check();
   await page.getByTestId('settings-watchdog-timeout').fill('5');
   await page.getByTestId('settings-diagnostics').uncheck();
   await page.getByTestId('settings-unit-id').fill('3');
-  await page.getByTestId('settings-master-policy').selectOption('single');
+  await page.getByTestId('settings-master-policy-single').check();
   await page.getByTestId('settings-apply').click();
   await expect(page.getByTestId('settings-apply')).toBeDisabled();
 
   // Uma segunda mudança, separada, também vai para o log.
-  await page.getByTestId('settings-format').selectOption('float32');
+  await page.getByTestId('settings-format-float32').check();
   await page.getByTestId('settings-apply').click();
 
   await openTool(page, 'log');

@@ -557,6 +557,9 @@
   top: calc(100% + var(--space-1));
   left: 0;
   z-index: 30;
+  font-family: var(--font-family-base);
+  font-weight: var(--font-weight-regular);
+  text-align: left;
   border: var(--line-width-border) solid var(--color-border);
   border-radius: var(--radius-md);
   color: var(--color-text);

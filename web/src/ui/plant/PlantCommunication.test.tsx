@@ -11,9 +11,9 @@ import {
   state,
   welcome,
 } from '../../net/testData';
-import { rawText } from './MonitorPanel';
+import { rawText } from './monitorData';
 import { PlantPage } from './PlantPage';
-import { settingsChanges } from './SettingsPanel';
+import { settingsChanges } from './SettingsTab';
 
 /** Abre uma ferramenta pelo + (T23). */
 function openTool(id: string) {
@@ -52,9 +52,8 @@ describe('PlantPage: configurações, monitor, log e pausa (Etapa 8)', () => {
     const socket = renderPlant();
     openTool('settings');
 
-    expect(screen.getByTestId('settings-port')).toHaveTextContent('15003');
     expect(screen.getByTestId('settings-apply')).toBeDisabled();
-    fireEvent.change(screen.getByTestId('settings-format'), { target: { value: 'float32' } });
+    fireEvent.click(screen.getByTestId('settings-format-float32'));
     fireEvent.change(screen.getByTestId('settings-unit-id'), { target: { value: '17' } });
     fireEvent.click(screen.getByTestId('settings-apply'));
 
@@ -69,10 +68,11 @@ describe('PlantPage: configurações, monitor, log e pausa (Etapa 8)', () => {
       masterPolicy: null,
     });
 
-    // O servidor confirma: a tela passa a mostrar o que vale, sem nada pendente.
+    // O servidor confirma: a tela passa a mostrar o que vale, sem nada pendente, e avisa.
     act(() => socket.receive(settings({ format: 'float32', unitId: 17 })));
-    expect(screen.getByTestId('settings-format')).toHaveValue('float32');
+    expect(screen.getByTestId('settings-format-float32')).toBeChecked();
     expect(screen.getByTestId('settings-apply')).toBeDisabled();
+    expect(screen.getByText('2 configurações aplicadas.')).toBeInTheDocument();
   });
 
   it('não aplica um Unit ID fora de 1 a 255', () => {
@@ -110,17 +110,23 @@ describe('PlantPage: configurações, monitor, log e pausa (Etapa 8)', () => {
 
     const level = screen.getByTestId('monitor-input-register-LT-101-analog');
     expect(level).toHaveAttribute('data-forced', 'true');
-    expect(level).toHaveClass('monitor__row--forced');
+    expect(level).toHaveClass('ui-table__row--forced');
     expect(level).toHaveTextContent('FORÇADO');
-    fireEvent.click(within(level).getByRole('button', { name: 'Liberar' }));
+    fireEvent.click(within(level).getByTestId('row-actions-LT-101'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Liberar' }));
     expect(socket.sent.at(-1)).toEqual({
       type: 'releaseInput',
       area: 'input-register',
       signal: 'LT-101',
     });
 
+    // Forçar pelo menu da linha: o diálogo propõe o valor oposto ao atual.
     const lshh = screen.getByTestId('monitor-discrete-input-LSHH-101-digital');
-    fireEvent.click(within(lshh).getByRole('button', { name: 'Forçar' }));
+    fireEvent.click(
+      within(lshh).getByRole('button', { name: 'Ações de LSHH-101 · Nível muito alto' }),
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Forçar valor…' }));
+    fireEvent.click(screen.getByTestId('force-LSHH-101'));
     expect(socket.sent.at(-1)).toEqual({
       type: 'forceInput',
       area: 'discrete-input',

@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Button, Dialog, Notice } from '../../design/components';
 import type { PairingRequestResponse } from '../../net/contracts.generated';
+import { useNow } from './useNow';
 
 export interface PairingDialogProps {
   request: PairingRequestResponse;
@@ -13,16 +13,6 @@ export interface PairingDialogProps {
   onRefuse(): void;
   /** Fechar sem responder (Esc ou ×): o aviso fica na barra de estado até o prazo (E02). */
   onDismiss(): void;
-}
-
-/** Relógio que anda de segundo em segundo (para o prazo do pedido). */
-function useNow(periodMs = 1000): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), periodMs);
-    return () => clearInterval(timer);
-  }, [periodMs]);
-  return now;
 }
 
 /**
