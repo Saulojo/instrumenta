@@ -18,7 +18,16 @@ export interface MenuAction {
   download?: boolean | string | undefined;
   target?: string | undefined;
   testId?: string | undefined;
+  /**
+   * Item de escolha única (ex.: o tema): vira menuitemradio, com aria-checked. Quem chama mostra a marca
+   * (ícone de visto) no escolhido.
+   */
+  checked?: boolean | undefined;
 }
+
+/** Itens que recebem o foco pelas setas. */
+const itemSelector =
+  '[role="menuitem"]:not([aria-disabled="true"]), [role="menuitemradio"]:not([aria-disabled="true"])';
 
 export type MenuEntry = MenuAction | 'separator';
 
@@ -44,17 +53,11 @@ export function Menu({ label, items, onClose, className, autoFocus = true }: Men
     if (!autoFocus) {
       return;
     }
-    ref.current
-      ?.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')
-      ?.focus();
+    ref.current?.querySelector<HTMLElement>(itemSelector)?.focus();
   }, [autoFocus]);
 
   function onKeyDown(event: KeyboardEvent<HTMLUListElement>) {
-    const enabled = [
-      ...(ref.current?.querySelectorAll<HTMLElement>(
-        '[role="menuitem"]:not([aria-disabled="true"])',
-      ) ?? []),
-    ];
+    const enabled = [...(ref.current?.querySelectorAll<HTMLElement>(itemSelector) ?? [])];
     const index = enabled.indexOf(document.activeElement as HTMLElement);
     const focusAt = (i: number) => enabled[(i + enabled.length) % enabled.length]?.focus();
     switch (event.key) {
@@ -109,13 +112,18 @@ export function Menu({ label, items, onClose, className, autoFocus = true }: Men
 function MenuItemView({ item, onDone }: { item: MenuAction; onDone: () => void }) {
   const body = (
     <>
-      {item.icon && <Icon icon={item.icon} size={18} />}
+      {item.icon ? (
+        <Icon icon={item.icon} size={18} />
+      ) : (
+        item.checked !== undefined && <span className="ui-menu__icon-slot" aria-hidden="true" />
+      )}
       <span>{item.label}</span>
       {item.hint && <span className="ui-menu__item-hint">{item.hint}</span>}
     </>
   );
   const common = {
-    role: 'menuitem',
+    role: item.checked === undefined ? 'menuitem' : 'menuitemradio',
+    'aria-checked': item.checked,
     className: 'ui-menu__item',
     tabIndex: -1,
     'aria-disabled': item.disabled || undefined,

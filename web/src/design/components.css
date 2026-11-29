@@ -569,6 +569,12 @@
   left: auto;
 }
 
+/* Itens de escolha única sem a marca: o mesmo espaço do ícone, para o texto alinhar. */
+.ui-menu__icon-slot {
+  flex: none;
+  width: 1.125rem;
+}
+
 .ui-menu {
   min-width: 15rem;
   margin: 0;

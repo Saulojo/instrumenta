@@ -120,7 +120,7 @@ describe('TabStrip', () => {
     render(<Harness />);
     fireEvent.contextMenu(screen.getByRole('link', { name: 'Processo' }));
     expect(screen.queryByRole('menu')).toBeNull();
-    expect(screen.getByTestId('tab-process')).toHaveAttribute('draggable', 'false');
-    expect(screen.getByTestId('tab-log')).toHaveAttribute('draggable', 'true');
+    expect(screen.getByTestId('tab-process').closest('li')).toHaveAttribute('draggable', 'false');
+    expect(screen.getByTestId('tab-log').closest('li')).toHaveAttribute('draggable', 'true');
   });
 });

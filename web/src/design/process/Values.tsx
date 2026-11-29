@@ -114,7 +114,7 @@ export interface TagValueProps {
   tag: string;
   /** Nome curto (ex.: "nível"). */
   name?: string | undefined;
-  /** Valor formatado. */
+  /** Valor formatado; vazio nas chaves (só a tag e, ativa, o alarme). */
   value: string;
   unit?: string | undefined;
   state?: ValueState | undefined;
@@ -162,10 +162,12 @@ export function TagValue({
         {alarmPriority && <AlarmPriorityIcon priority={alarmPriority} size={14} />}
         {label}
       </span>
-      <span className="ui-tag__value">
-        {value}
-        {unit && <span className="ui-tag__unit"> {unit}</span>}
-      </span>
+      {value !== '' && (
+        <span className="ui-tag__value">
+          {value}
+          {unit && <span className="ui-tag__unit"> {unit}</span>}
+        </span>
+      )}
       {bar && <RangeBar {...bar} label={label} valueText={valueText} />}
       {state === 'forced' && <Mark kind="forced">{t('monitor.forced')}</Mark>}
       {state === 'fault' && <Mark kind="fault">{t('hmi.faultMark')}</Mark>}

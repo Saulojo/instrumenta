@@ -78,7 +78,7 @@ export function Faceplate({
       <div className="ui-faceplate__header">
         <div className="ui-faceplate__heading">
           <SectionLabel>{kind}</SectionLabel>
-          <h2 id={titleId} className="ui-faceplate__title">
+          <h2 id={titleId} className="ui-faceplate__title" tabIndex={-1}>
             {title}
           </h2>
         </div>

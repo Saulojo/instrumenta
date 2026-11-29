@@ -25,6 +25,8 @@ export interface TrendProps {
   height?: number | undefined;
   /** Texto quando ainda não há pontos. */
   emptyText?: string | undefined;
+  /** Atributos do valor na legenda (ex.: data-testid e data-value, para os testes de ponta a ponta). */
+  valueProps?: ((series: TrendSeries) => Record<string, string | number>) | undefined;
   className?: string | undefined;
 }
 
@@ -60,6 +62,7 @@ export function Trend({
   label,
   height = 150,
   emptyText,
+  valueProps,
   className,
 }: TrendProps) {
   const last = Math.max(0, ...series.flatMap((s) => s.points.map(([time]) => time)));
@@ -99,7 +102,11 @@ export function Trend({
               <path className={`ui-trend__line ui-trend__line--${index + 1}`} d="M0 3 H24" />
             </svg>
             <span>{s.label}</span>
-            {s.valueText && <span className="ui-value">{s.valueText}</span>}
+            {(s.valueText || valueProps) && (
+              <span className="ui-value" {...valueProps?.(s)}>
+                {s.valueText}
+              </span>
+            )}
           </li>
         ))}
       </ul>

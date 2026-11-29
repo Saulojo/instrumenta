@@ -1,4 +1,14 @@
-import { ChartLine, Download, FileText, House, Pause, Plus, RotateCcw, Share2 } from 'lucide-react';
+import {
+  ChartLine,
+  Check,
+  Download,
+  FileText,
+  House,
+  Pause,
+  Plus,
+  RotateCcw,
+  Share2,
+} from 'lucide-react';
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   Button,
@@ -403,6 +413,13 @@ const exportItems: MenuEntry[] = [
   { id: 'disabled', label: 'Gravação anterior', disabled: true },
 ];
 
+/** Itens de escolha única (menuitemradio), como o tema no menu da planta (T24). */
+const themeItems: MenuEntry[] = [
+  { id: 'auto', label: 'Tema: automático', icon: Check, checked: true },
+  { id: 'light', label: 'Tema: claro', checked: false },
+  { id: 'dark', label: 'Tema: escuro', checked: false },
+];
+
 function MenusSpecimen() {
   const [dialog, setDialog] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -433,9 +450,19 @@ function MenusSpecimen() {
         <Button onClick={() => setDialog(true)}>Abrir diálogo</Button>
         <Button onClick={() => setConfirm(true)}>Abrir confirmação</Button>
       </Row>
-      <div className="catalog__static-menu ui-popover">
-        <Menu label="Exportar (aberto)" items={exportItems} onClose={() => {}} autoFocus={false} />
-      </div>
+      <Row>
+        <div className="catalog__static-menu ui-popover">
+          <Menu
+            label="Exportar (aberto)"
+            items={exportItems}
+            onClose={() => {}}
+            autoFocus={false}
+          />
+        </div>
+        <div className="catalog__static-menu ui-popover">
+          <Menu label="Tema (aberto)" items={themeItems} onClose={() => {}} autoFocus={false} />
+        </div>
+      </Row>
       <Dialog
         open={dialog}
         onClose={() => setDialog(false)}

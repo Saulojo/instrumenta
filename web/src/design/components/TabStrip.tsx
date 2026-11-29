@@ -119,7 +119,7 @@ export function TabStrip({
                   active && 'ui-tabstrip__tab--active',
                   dragging === tab.id && 'ui-tabstrip__tab--dragging',
                 )}
-                data-testid={`tab-${tab.id}`}
+                data-tab={tab.id}
                 draggable={!tab.pinned}
                 onDragStart={(event) => {
                   event.dataTransfer.setData('text/plain', tab.id);
@@ -147,6 +147,7 @@ export function TabStrip({
                     className="ui-tabstrip__link"
                     aria-current={active ? 'page' : undefined}
                     data-tab-id={tab.id}
+                    data-testid={`tab-${tab.id}`}
                     onClick={(event) => {
                       if (
                         !event.ctrlKey &&

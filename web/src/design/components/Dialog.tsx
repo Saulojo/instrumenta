@@ -51,8 +51,17 @@ export function Dialog({
     } else if (!open && dialog.open) {
       dialog.close();
       returnFocus.current?.focus();
+      returnFocus.current = null;
     }
   }, [open]);
+
+  // Desmontado aberto (ex.: o pedido de pareamento foi respondido em outra aba): o foco também volta.
+  useEffect(
+    () => () => {
+      returnFocus.current?.focus();
+    },
+    [],
+  );
 
   return (
     <dialog

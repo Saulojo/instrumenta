@@ -52,7 +52,7 @@ describe('barra global (T02)', () => {
   it('o menu de tema troca o tema e o nome do botão diz o escolhido', () => {
     render(<GlobalBar path="/" />);
     fireEvent.click(screen.getByRole('button', { name: 'Tema: automático' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'escuro' }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Tema: escuro' }));
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
     expect(screen.getByRole('button', { name: 'Tema: escuro' })).toBeInTheDocument();
   });
