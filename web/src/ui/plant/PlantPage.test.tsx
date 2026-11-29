@@ -43,7 +43,9 @@ describe('PlantPage', () => {
     act(() =>
       socket.receive({
         type: 'alarms',
-        active: [{ signal: 'LSLL-101', sinceTime: 3.2, sinceUtc: '2026-11-19T12:00:00Z' }],
+        active: [
+          { signal: 'LSLL-101', sinceTime: 3.2, sinceUtc: '2026-11-19T12:00:00Z', priority: 2 },
+        ],
       }),
     );
     expect(screen.getByRole('alert')).toHaveTextContent('LSLL-101 · Nível muito baixo');

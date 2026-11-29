@@ -17,5 +17,22 @@ public sealed record HmiDefinition(
 /// </summary>
 public sealed record DisturbanceDefinition(string Input, double Min, double Max, string Unit, double UnitFactor);
 
-/// <summary>Alarme: a saída externa <paramref name="Signal"/> ativa (≥ 0,5) é uma condição anormal.</summary>
-public sealed record AlarmDefinition(string Signal);
+/// <summary>
+/// Alarme: a saída externa <paramref name="Signal"/> ativa (≥ 0,5) é uma condição anormal, com a prioridade
+/// <paramref name="Priority"/> (D50): 1 é a mais alta, 3 a mais baixa. A IHM mostra a prioridade por cor, forma e
+/// número.
+/// </summary>
+public sealed record AlarmDefinition(string Signal, int Priority);
+
+/// <summary>Prioridades de alarme (D50, ISA-101): três níveis, do mais urgente (1) ao menos urgente (3).</summary>
+public static class AlarmPriority
+{
+    /// <summary>Prioridade mais alta.</summary>
+    public const int Highest = 1;
+
+    /// <summary>Prioridade mais baixa.</summary>
+    public const int Lowest = 3;
+
+    /// <summary>Prioridade do alarme de watchdog disparado, que não vem do cenário: a planta foi ao estado seguro.</summary>
+    public const int Watchdog = Highest;
+}

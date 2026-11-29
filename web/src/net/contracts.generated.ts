@@ -10,6 +10,7 @@ export interface ActiveAlarm {
   signal: string;
   sinceTime: number;
   sinceUtc: string;
+  priority: number;
 }
 
 export const AlarmSignals = {
@@ -326,7 +327,7 @@ export interface PlantSettingsInfo {
 }
 
 export const PlantSocketProtocol = {
-  version: 2,
+  version: 3,
   path: '/api/plants/{id}/ws',
 } as const;
 

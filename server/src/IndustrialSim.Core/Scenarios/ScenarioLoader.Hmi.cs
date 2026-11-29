@@ -7,7 +7,7 @@ public static partial class ScenarioLoader
 {
     private static readonly string[] HmiProperties = ["disturbances", "alarms"];
     private static readonly string[] DisturbanceProperties = ["input", "min", "max", "unit", "unitFactor"];
-    private static readonly string[] AlarmProperties = ["signal"];
+    private static readonly string[] AlarmProperties = ["signal", "priority"];
 
     /// <summary>Lê a seção <c>hmi</c>. Nulo se ela não existir ou tiver erro (já registrado).</summary>
     /// <param name="root">Raiz do documento.</param>
@@ -127,8 +127,35 @@ public static partial class ScenarioLoader
         CheckUnknownProperties(element, path, AlarmProperties, errors);
 
         string? signal = ReadSignalName(element, path, "signal", outputNames, "saída externa", errors);
+        int? priority = ReadAlarmPriority(element, path, errors);
 
-        return errors.Count == before ? new AlarmDefinition(signal!) : null;
+        return errors.Count == before ? new AlarmDefinition(signal!, priority!.Value) : null;
+    }
+
+    /// <summary>Prioridade do alarme (D50): obrigatória, inteira, de 1 (mais alta) a 3 (mais baixa).</summary>
+    private static int? ReadAlarmPriority(JsonElement element, string parentPath, List<ScenarioError> errors)
+    {
+        string path = Join(parentPath, "priority");
+        string range = $"de {AlarmPriority.Highest} (mais alta) a {AlarmPriority.Lowest} (mais baixa)";
+        if (!element.TryGetProperty("priority", out JsonElement value))
+        {
+            errors.Add(new ScenarioError(path, $"campo obrigatório ausente: a prioridade do alarme, {range}."));
+            return null;
+        }
+
+        if (value.ValueKind != JsonValueKind.Number || !value.TryGetInt32(out int priority))
+        {
+            errors.Add(new ScenarioError(path, $"esperado um inteiro {range}; recebido {Describe(value)}."));
+            return null;
+        }
+
+        if (priority < AlarmPriority.Highest || priority > AlarmPriority.Lowest)
+        {
+            errors.Add(new ScenarioError(path, $"prioridade {priority} fora da faixa: use um inteiro {range}."));
+            return null;
+        }
+
+        return priority;
     }
 
     private static void CheckUniqueNames<T>(List<T?> items, string listPath, string field, Func<T, string> name, List<ScenarioError> errors)

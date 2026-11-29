@@ -96,6 +96,7 @@ public sealed class PlantFeedTests : IDisposable
         ActiveAlarmInfo watchdog = Assert.Single(snapshot.Alarms.Active);
         Assert.Equal("watchdog", watchdog.Signal);
         Assert.Equal(0.1, watchdog.SinceSeconds, 9); // dispara no 10º passo sem heartbeat
+        Assert.Equal(1, watchdog.Priority); // D50: o watchdog é sempre prioridade 1
         long version = snapshot.Alarms.Version;
 
         // Watchdog desligado (o estado seguro corta o combustível e o nível pararia de cair) e bomba desligada:
@@ -110,7 +111,9 @@ public sealed class PlantFeedTests : IDisposable
         }
 
         snapshot = Latest(subscription);
-        Assert.Equal(["LSLL-101"], snapshot.Alarms.Active.Select(a => a.Signal));
+        ActiveAlarmInfo lowLevel = Assert.Single(snapshot.Alarms.Active);
+        Assert.Equal("LSLL-101", lowLevel.Signal);
+        Assert.Equal(2, lowLevel.Priority); // a prioridade vem do scenario.json (D50)
         Assert.True(snapshot.Alarms.Version > version);
     }
 

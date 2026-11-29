@@ -10,11 +10,14 @@ namespace IndustrialSim.Contracts;
 /// <para>
 /// Versão 2 (Etapa 8): configurações, valores forçados, pausa, monitor de registradores e log de comunicação.
 /// </para>
+/// <para>
+/// Versão 3 (Etapa D2): cada alarme ativo leva a prioridade vinda do cenário (D50).
+/// </para>
 /// </summary>
 public static class PlantSocketProtocol
 {
     /// <summary>Versão do protocolo; muda a cada alteração incompatível das mensagens.</summary>
-    public const int Version = 2;
+    public const int Version = 3;
 
     /// <summary>Caminho do WebSocket; <c>{id}</c> é o identificador da planta.</summary>
     public const string Path = "/api/plants/{id}/ws";
@@ -215,7 +218,8 @@ public sealed record AlarmsMessage(IReadOnlyList<ActiveAlarm> Active) : ServerMe
 /// <param name="Signal">Saída externa ou <see cref="AlarmSignals.Watchdog"/>.</param>
 /// <param name="SinceTime">Tempo simulado em que ficou ativo, em segundos (desde o último reinício).</param>
 /// <param name="SinceUtc">Horário em que ficou ativo.</param>
-public sealed record ActiveAlarm(string Signal, double SinceTime, DateTimeOffset SinceUtc);
+/// <param name="Priority">Prioridade (D50): 1 é a mais alta, 3 a mais baixa; o watchdog é sempre 1.</param>
+public sealed record ActiveAlarm(string Signal, double SinceTime, DateTimeOffset SinceUtc, int Priority);
 
 /// <summary>Sinais de alarme que não são saídas da planta.</summary>
 public static class AlarmSignals
