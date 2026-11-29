@@ -6,12 +6,30 @@ namespace IndustrialSim.Contracts;
 /// <param name="NoiseSeed">Semente padrão do ruído dos instrumentos.</param>
 /// <param name="Inputs">Entradas externas da planta.</param>
 /// <param name="Outputs">Saídas externas da planta.</param>
+/// <param name="Io">Resumo do mapa Modbus (Etapa D2, cartão do cenário em T03); nulo se o cenário não tem mapa.</param>
 public sealed record ScenarioSummary(
     string Id,
     double StepSeconds,
     ulong NoiseSeed,
     IReadOnlyList<string> Inputs,
-    IReadOnlyList<string> Outputs);
+    IReadOnlyList<string> Outputs,
+    ScenarioIoSummary? Io);
+
+/// <summary>
+/// Quantos pontos o mapa Modbus de um cenário tem em cada área, contando os do watchdog (estado na entrada
+/// discreta e heartbeat no holding register).
+/// </summary>
+/// <param name="Coils">Coils.</param>
+/// <param name="DiscreteInputs">Entradas discretas.</param>
+/// <param name="HoldingRegisters">Holding registers (sinais e heartbeat).</param>
+/// <param name="InputRegisters">Input registers dos sinais analógicos.</param>
+/// <param name="DiagnosticRegisters">Input registers do bloco de diagnóstico (2 por valor <c>float32</c>).</param>
+public sealed record ScenarioIoSummary(
+    int Coils,
+    int DiscreteInputs,
+    int HoldingRegisters,
+    int InputRegisters,
+    int DiagnosticRegisters);
 
 /// <summary>Corpo de <c>POST /api/plants</c>.</summary>
 /// <param name="ScenarioId">Cenário a rodar.</param>

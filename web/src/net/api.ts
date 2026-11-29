@@ -32,9 +32,24 @@ export async function fetchScenarios(signal?: AbortSignal): Promise<ScenarioSumm
   return (await response.json()) as ScenarioSummary[];
 }
 
+/** Comunicação inicial escolhida ao criar a planta (T04); nulo deixa o padrão do servidor. */
+export interface PlantCreateOptions {
+  format?: string | null;
+  unitId?: number | null;
+}
+
 /** Cria uma planta; a IHM sempre grava o ensaio, para o CSV poder ser baixado (RF07). */
-export async function createPlant(scenarioId: string): Promise<PlantSummary> {
-  const body: PlantCreateRequest = { scenarioId, noiseSeed: null, record: true };
+export async function createPlant(
+  scenarioId: string,
+  options: PlantCreateOptions = {},
+): Promise<PlantSummary> {
+  const body: PlantCreateRequest = {
+    scenarioId,
+    noiseSeed: null,
+    record: true,
+    format: options.format ?? null,
+    unitId: options.unitId ?? null,
+  };
   const response = await check(
     await fetch('/api/plants', {
       method: 'POST',

@@ -113,7 +113,15 @@ internal static class SimulationApi
         entry.Definition.StepSeconds,
         entry.Definition.NoiseSeed,
         [.. entry.Definition.Inputs.Select(i => i.Name)],
-        [.. entry.Definition.Outputs.Select(o => o.Name)]);
+        [.. entry.Definition.Outputs.Select(o => o.Name)],
+        entry.Definition.Io is { } io ? ToSummary(io) : null);
+
+    private static ScenarioIoSummary ToSummary(IndustrialSim.Core.Scenarios.IoDefinition io) => new(
+        io.Coils.Count,
+        io.DiscreteInputs.Count + (io.Watchdog?.StatusDiscreteInput is null ? 0 : 1),
+        io.HoldingRegisters.Count + (io.Watchdog is null ? 0 : 1),
+        io.InputRegisters.Count,
+        2 * (io.Diagnostics?.Values.Count ?? 0));
 
     internal static string ToStatus(InstanceStatus status) => status switch
     {

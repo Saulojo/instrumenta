@@ -25,6 +25,9 @@ public class SimulationApiTests
         Assert.Equal(101UL, caldeira.NoiseSeed);
         Assert.Contains("FV-101_command", caldeira.Inputs);
         Assert.Contains("LT-101", caldeira.Outputs);
+
+        // Etapa D2: resumo do mapa Modbus para o cartão do cenário (T03), como no descritivo.
+        Assert.Equal(new ScenarioIoSummary(Coils: 1, DiscreteInputs: 6, HoldingRegisters: 3, InputRegisters: 6, DiagnosticRegisters: 10), caldeira.Io);
     }
 
     [Fact]

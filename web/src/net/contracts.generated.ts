@@ -395,12 +395,21 @@ export interface RevokeMasterCommand {
   address: string;
 }
 
+export interface ScenarioIoSummary {
+  coils: number;
+  discreteInputs: number;
+  holdingRegisters: number;
+  inputRegisters: number;
+  diagnosticRegisters: number;
+}
+
 export interface ScenarioSummary {
   id: string;
   stepSeconds: number;
   noiseSeed: number;
   inputs: string[];
   outputs: string[];
+  io: ScenarioIoSummary | null;
 }
 
 export type ServerMessage =
