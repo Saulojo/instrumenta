@@ -94,6 +94,30 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  design:
+    # Etapa D2: tokens gerados em dia com docs/design/tokens.json, contraste WCAG 2.2 AA de cada par usado
+    # (D48) e mapa de telas conferido contra o protótipo da D1. Só Node, sem dependências.
+    name: Design (tokens, contraste e mapa de telas)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Testes dos scripts de design
+        run: node --test tools/design/
+
+      - name: Tokens gerados em dia
+        run: node tools/design/tokens.mjs --check
+
+      - name: Contraste WCAG 2.2 AA
+        run: node tools/design/contraste.mjs
+
+      - name: Mapa de telas contra o protótipo
+        run: node tools/design/mapa-prototipo.mjs
+
   e2e:
     # Etapa 7: a IHM no Chromium contra o servidor de verdade (laço, Modbus e WebSocket); um teste por
     # critério de validação da etapa.

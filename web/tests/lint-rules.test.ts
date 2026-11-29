@@ -13,6 +13,15 @@ async function eslintRules(code: string): Promise<string[]> {
   return (result?.messages ?? []).map((m) => m.ruleId ?? m.message);
 }
 
+async function eslintRestricted(
+  code: string,
+  filePath = 'src/ui/LintFixture.tsx',
+): Promise<number> {
+  const eslint = new ESLint({ cwd: webRoot });
+  const [result] = await eslint.lintText(code, { filePath });
+  return (result?.messages ?? []).filter((m) => m.ruleId === 'no-restricted-syntax').length;
+}
+
 async function stylelintRules(code: string): Promise<string[]> {
   const { results } = await stylelint.lint({
     code,
@@ -52,6 +61,40 @@ describe('regra de texto fixo (i18next/no-literal-string)', () => {
   });
 });
 
+describe('regra de tokens de design no código (ESLint, D48)', () => {
+  const component = (jsx: string) => `export function Fixture() {\n  return ${jsx};\n}\n`;
+
+  it('reprova cor fixa em atributo de SVG', async () => {
+    expect(await eslintRestricted(component('<rect fill="#fff" />'))).toBeGreaterThan(0);
+    expect(await eslintRestricted(component("<path stroke={'red'} />"))).toBe(1);
+  });
+
+  it('aceita none, currentColor, token e url(#id) em atributo de SVG', async () => {
+    const svg =
+      '<svg><path fill="none" stroke="currentColor" /><rect fill="var(--color-water)" /><rect fill="url(#hatch)" /></svg>';
+    expect(await eslintRestricted(component(svg))).toBe(0);
+  });
+
+  it('reprova cor ou medida fixa na prop style e aceita token', async () => {
+    expect(await eslintRestricted(component("<p style={{ padding: '12px' }} />"))).toBe(1);
+    expect(await eslintRestricted(component('<p style={{ margin: 8 }} />'))).toBe(1);
+    expect(await eslintRestricted(component("<p style={{ color: 'var(--color-text)' }} />"))).toBe(
+      0,
+    );
+    expect(await eslintRestricted(component("<p style={{ width: '50%' }} />"))).toBe(0);
+  });
+
+  it('reprova cor escrita como texto em qualquer arquivo de src', async () => {
+    const code = "export const danger = '#c8102e';\nexport const veil = 'rgb(0 0 0 / 40%)';\n";
+    expect(await eslintRestricted(code, 'src/ui/colors.ts')).toBe(2);
+    expect(await eslintRestricted("export const tab = '#process';\n", 'src/ui/tabs.ts')).toBe(0);
+  });
+
+  it('o tokens.ts gerado pode ter cores', async () => {
+    expect(await eslintRestricted("export const c = '#fff';\n", 'src/design/tokens.ts')).toBe(0);
+  });
+});
+
 describe('regra de tokens de design (stylelint)', () => {
   it('reprova cor fixa fora dos tokens', async () => {
     const rules = await stylelintRules('a {\n  color: #fff;\n}\n');
@@ -61,6 +104,31 @@ describe('regra de tokens de design (stylelint)', () => {
   it('reprova espaçamento fixo fora dos tokens', async () => {
     const rules = await stylelintRules('a {\n  padding: 12px;\n}\n');
     expect(rules).toContain('scale-unlimited/declaration-strict-value');
+  });
+
+  it('reprova espessura fixa em borda, contorno e traço (abreviações expandidas)', async () => {
+    for (const css of [
+      'a {\n  border: 1px solid var(--color-border);\n}\n',
+      'a {\n  border-top: 2px solid var(--color-border);\n}\n',
+      'a {\n  outline: var(--line-width-focus) solid #f00;\n}\n',
+      'a {\n  outline-offset: 2px;\n}\n',
+      'a {\n  stroke-width: 3;\n}\n',
+    ]) {
+      expect(await stylelintRules(css), css).toContain('scale-unlimited/declaration-strict-value');
+    }
+  });
+
+  it('aceita borda e contorno feitos de tokens', async () => {
+    const css = [
+      'a {',
+      '  border: var(--line-width-border) solid var(--color-border);',
+      '  outline: var(--line-width-focus) solid var(--color-focus);',
+      '  outline-offset: var(--line-width-focus);',
+      '  border-bottom: none;',
+      '}',
+      '',
+    ].join('\n');
+    expect(await stylelintRules(css)).toEqual([]);
   });
 
   it('aceita valores vindos de tokens', async () => {
