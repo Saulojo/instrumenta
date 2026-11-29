@@ -16,6 +16,7 @@
     "test": "vitest run",
     "contracts": "dotnet run --project ../server/src/IndustrialSim.SimRun -- --contratos src/net/contracts.generated.ts",
     "e2e": "playwright test",
+    "ui": "playwright test -c playwright.ui.config.ts",
     "tokens": "node ../tools/design/tokens.mjs",
     "catalog": "vite --open /catalog.html",
     "build:catalog": "vite build --mode catalog"
@@ -30,6 +31,7 @@
     "react-i18next": "18.0.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.1",
     "@testing-library/dom": "10.4.2",

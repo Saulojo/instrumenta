@@ -9,3 +9,5 @@ src/net/contracts.generated.ts
 # Gerados de docs/design/tokens.json (npm run tokens); um teste confere que estão em dia.
 src/design/tokens.css
 src/design/tokens.ts
+# Mensagens gravadas de uma planta de verdade (node ui-tests/record-fixtures.mjs).
+ui-tests/fixtures
