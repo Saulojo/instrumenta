@@ -160,3 +160,25 @@
   width: 22rem;
   padding: var(--space-4);
 }
+
+.catalog__fill {
+  align-self: stretch;
+}
+
+.catalog__row--top {
+  align-items: flex-start;
+}
+
+.catalog__figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.catalog__faceplate {
+  max-width: 28rem;
+}

@@ -29,6 +29,8 @@ import {
   type StripTab,
 } from '../src/design/components';
 import { tokens, type ThemeName } from '../src/design/tokens';
+import { processSections } from './processSections';
+import type { SectionSpec } from './types';
 
 /*
  * Catálogo do sistema de design (Etapa D2). Ferramenta de desenvolvimento, fora do site publicado: os textos
@@ -38,13 +40,6 @@ import { tokens, type ThemeName } from '../src/design/tokens';
  * Cada seção aparece duas vezes, no tema claro e no escuro (data-theme num trecho da página), e cada cópia tem
  * o próprio estado. Os testes de captura (parte G) fotografam cada seção por data-testid.
  */
-
-interface SectionSpec {
-  id: string;
-  title: string;
-  description: string;
-  render: (theme: ThemeName) => ReactNode;
-}
 
 const themes: { id: ThemeName; name: string }[] = [
   { id: 'light', name: 'Tema claro' },
@@ -118,7 +113,7 @@ function cssVar(name: string, value: string): CSSProperties {
   return { [name]: value } as CSSProperties;
 }
 
-const sections: SectionSpec[] = [
+const uiSections: SectionSpec[] = [
   {
     id: 'colors',
     title: 'Cores',
@@ -322,6 +317,8 @@ const sections: SectionSpec[] = [
     render: () => <TabStripSpecimen />,
   },
 ];
+
+const sections: SectionSpec[] = [...uiSections, ...processSections];
 
 function FieldsSpecimen({ theme }: { theme: ThemeName }) {
   const [watchdog, setWatchdog] = useState(true);

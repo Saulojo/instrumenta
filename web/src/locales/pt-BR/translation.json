@@ -118,7 +118,10 @@
   "alarms": {
     "heading": "Alarmes",
     "none": "Nenhum alarme ativo",
-    "since": "desde t = {{time}} s"
+    "since": "desde t = {{time}} s",
+    "state": "ALARME",
+    "list": "Alarmes",
+    "priority": "Prioridade {{priority}}"
   },
   "disturbances": {
     "heading": "Distúrbios"
@@ -335,5 +338,14 @@
     "tabOptions": "Opções da aba {{name}}",
     "moveTabLeft": "Mover para a esquerda",
     "moveTabRight": "Mover para a direita"
+  },
+  "faceplate": {
+    "close": "Fechar detalhe",
+    "normal": "Normal",
+    "forceHeading": "Forçar valor",
+    "forceHint": "O mestre passa a ler este valor no lugar da medição, até você liberar."
+  },
+  "hmi": {
+    "faultMark": "FALHA"
   }
 }

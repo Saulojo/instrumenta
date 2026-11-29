@@ -21,12 +21,20 @@ function defined(css: string): Set<string> {
   return new Set([...css.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1] ?? ''));
 }
 
+/** Variáveis definidas pela prop style no código (chave entre aspas, ex.: { '--pos': '42%' }). */
+function definedInCode(code: string): Set<string> {
+  return new Set([...code.matchAll(/'(--[a-z0-9-]+)'\s*:/g)].map((m) => m[1] ?? ''));
+}
+
 describe('tokens de design', () => {
   it('toda variável usada em web/src existe nos tokens ou é definida no próprio código', () => {
     const files = sourceFiles();
     const known = new Set(defined(tokensCss));
-    for (const file of files.filter((f) => f.endsWith('.css'))) {
-      defined(readFileSync(file, 'utf8')).forEach((name) => known.add(name));
+    for (const file of files) {
+      const text = readFileSync(file, 'utf8');
+      (file.endsWith('.css') ? defined(text) : definedInCode(text)).forEach((name) =>
+        known.add(name),
+      );
     }
     const unknown = files.flatMap((file) =>
       [...readFileSync(file, 'utf8').matchAll(/var\((--[a-z0-9-]+)/g)]
