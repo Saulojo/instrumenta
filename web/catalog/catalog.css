@@ -1,0 +1,162 @@
+/* Catálogo do sistema de design (Etapa D2). Só tokens, como o site. */
+.catalog {
+  max-width: 100rem;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-6);
+}
+
+.catalog__header {
+  margin-bottom: var(--space-8);
+}
+
+.catalog__title {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+}
+
+.catalog__intro {
+  margin: var(--space-2) 0 var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.catalog__toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.catalog__toc a {
+  color: var(--color-accent);
+}
+
+.catalog__section {
+  margin-bottom: var(--space-12);
+}
+
+.catalog__section-title {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+}
+
+.catalog__section-description {
+  max-width: 60rem;
+  margin: var(--space-2) 0 var(--space-4);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.catalog__themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(32rem, 1fr));
+  gap: var(--space-4);
+}
+
+/* Cada trecho com data-theme tem o próprio fundo e a própria cor de texto. */
+.catalog__theme {
+  min-width: 0;
+  padding: var(--space-6);
+  border: var(--line-width-border) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+.catalog__theme-name {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.catalog__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.catalog__stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.catalog__stack > .ui-notice {
+  align-self: stretch;
+}
+
+.catalog__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.catalog__swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.catalog__swatch-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 var(--space-2);
+  align-items: center;
+  font-size: var(--font-size-xs);
+}
+
+.catalog__swatch {
+  grid-row: span 2;
+  width: var(--size-control-md);
+  height: var(--size-control-md);
+  border: var(--line-width-border) solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--swatch);
+}
+
+.catalog__swatch-name {
+  font-weight: var(--font-weight-bold);
+}
+
+.catalog__swatch-value {
+  font-family: var(--font-family-mono);
+  color: var(--color-text-muted);
+}
+
+.catalog__type-sample {
+  margin: 0;
+  font-size: var(--sample-size);
+  line-height: var(--font-line-height-tight);
+}
+
+.catalog__type-token {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.catalog__mono-sample {
+  margin: 0;
+  font-family: var(--font-family-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Menu aberto como exemplo estático, fora do fluxo flutuante. */
+.catalog__static-menu {
+  position: static;
+}
+
+.catalog__popover {
+  width: 22rem;
+  padding: var(--space-4);
+}

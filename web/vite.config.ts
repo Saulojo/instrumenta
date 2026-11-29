@@ -10,7 +10,11 @@ const serverWwwroot = fileURLToPath(
 // Porta do servidor em desenvolvimento (server/src/IndustrialSim.Server/Properties/launchSettings.json).
 const devServerUrl = 'http://localhost:5080';
 
-export default defineConfig({
+// Catálogo do sistema de design (Etapa D2): página própria (catalog.html), fora do site publicado. Em
+// desenvolvimento, `npm run catalog`; `npm run build:catalog` gera dist/catalog para os testes de captura.
+const catalogOutDir = fileURLToPath(new URL('./dist/catalog', import.meta.url));
+
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
   server: {
     proxy: {
@@ -18,13 +22,20 @@ export default defineConfig({
       '/api': { target: devServerUrl, ws: true },
     },
   },
-  build: {
-    outDir: serverWwwroot,
-    emptyOutDir: true,
-  },
+  build:
+    mode === 'catalog'
+      ? {
+          outDir: catalogOutDir,
+          emptyOutDir: true,
+          rolldownOptions: { input: fileURLToPath(new URL('./catalog.html', import.meta.url)) },
+        }
+      : {
+          outDir: serverWwwroot,
+          emptyOutDir: true,
+        },
   test: {
     environment: 'jsdom',
     setupFiles: ['./tests/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.{ts,tsx}', 'catalog/**/*.test.{ts,tsx}'],
   },
-});
+}));

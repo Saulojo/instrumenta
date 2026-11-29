@@ -11,12 +11,14 @@
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
-    "lint": "node ../tools/design/tokens.mjs --check && eslint . && stylelint \"src/**/*.css\" && prettier --check .",
+    "lint": "node ../tools/design/tokens.mjs --check && eslint . && stylelint \"src/**/*.css\" \"catalog/**/*.css\" && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
     "contracts": "dotnet run --project ../server/src/IndustrialSim.SimRun -- --contratos src/net/contracts.generated.ts",
     "e2e": "playwright test",
-    "tokens": "node ../tools/design/tokens.mjs"
+    "tokens": "node ../tools/design/tokens.mjs",
+    "catalog": "vite --open /catalog.html",
+    "build:catalog": "vite build --mode catalog"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "5.3.0",

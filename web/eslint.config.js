@@ -52,7 +52,7 @@ export default defineConfig([
   {
     // D48: cores e medidas só pelos tokens (src/design/tokens.css). O stylelint cobre os .css; esta regra
     // cobre o que o CSS não vê: atributos de SVG, a prop style e cores escritas no código.
-    files: ['src/**/*.{ts,tsx}'],
+    files: ['src/**/*.{ts,tsx}', 'catalog/**/*.{ts,tsx}'],
     ignores: ['src/design/tokens.ts'],
     rules: {
       'no-restricted-syntax': [
