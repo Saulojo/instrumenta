@@ -153,6 +153,8 @@ describe('PlantPage: configurações, monitor, log e pausa (Etapa 8)', () => {
     const reading = screen.getByTestId('tag-LT-101');
     expect(reading).toHaveAttribute('data-state', 'forced');
     expect(reading).toHaveTextContent('FORÇADO');
+    // O sinóptico mostra o que o mestre lê: o valor forçado, não a medição da planta (0,600 m).
+    expect(reading).toHaveTextContent('0,300 m');
   });
 
   it('pausar manda o comando; pausada, a planta mostra o aviso e o botão retoma', () => {

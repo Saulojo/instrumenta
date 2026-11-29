@@ -126,7 +126,7 @@
         "step3": "Rode o script e aceite o pedido de conexão nesta página."
       }
     },
-    "masterMode": "Modo: {{mode}} · <link>mudar</link>",
+    "masterMode": "Modo: {{mode}} · <btn>mudar</btn>",
     "columns": {
       "ip": "IP",
       "since": "Desde",
@@ -140,7 +140,7 @@
     "waitingText": "Nenhuma conexão ainda. Quando o mestre conectar, aparece aqui um pedido para você aceitar.",
     "refusedNotice": "Você recusou {{address}}. Ele fica bloqueado por {{seconds}} s.",
     "troubleshootTitle": "Não conecta?",
-    "troubleshootText": "O pedido não apareceu: confira o IP e a porta, e se a rede libera a porta {{port}}. Mestre conectado mas sem dados: veja as exceções no <link>log</link> (Unit ID errado aparece como exceção 11).",
+    "troubleshootText": "O pedido não apareceu: confira o IP e a porta, e se a rede libera a porta {{port}}. Mestre conectado mas sem dados: veja as exceções no <btn>log</btn> (Unit ID errado aparece como exceção 11).",
     "viewIoMap": "Ver o mapa de I/O",
     "authorizedHeading": "Mestres autorizados",
     "authorized": "autorizada",
@@ -538,7 +538,8 @@
     "modbusAddressValue": "{{area}} {{address}} ({{classic}})",
     "viewInMonitor": "Ver no monitor",
     "forceInputLabel": "Valor a forçar de {{tag}} ({{unit}})",
-    "openChart": "Gráfico"
+    "openChart": "Gráfico",
+    "plantValue": "Medição da planta"
   },
   "hmi": {
     "faultMark": "FALHA",

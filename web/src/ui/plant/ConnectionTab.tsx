@@ -194,9 +194,7 @@ export function ConnectionTab({
                 mode: translateDynamic(t, `settings.values.masterPolicy.${policy}`, policy),
               }}
               components={{
-                link: (
-                  <button type="button" className="connection__link" onClick={onOpenSettings} />
-                ),
+                btn: <button type="button" className="connection__link" onClick={onOpenSettings} />,
               }}
             />
           </p>
@@ -280,7 +278,7 @@ export function ConnectionTab({
               i18nKey="connection.troubleshootText"
               values={{ port }}
               components={{
-                link: <button type="button" className="connection__link" onClick={onOpenLog} />,
+                btn: <button type="button" className="connection__link" onClick={onOpenLog} />,
               }}
             />
           </p>

@@ -333,26 +333,6 @@
   color: var(--color-text-muted);
 }
 
-.process__trends {
-  padding: var(--space-2) var(--space-4) var(--space-3);
-  border: var(--line-width-border) solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-}
-
-.process__trends-summary {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-  min-height: var(--size-control-sm);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-
-.process__trends .ui-trend {
-  margin-top: var(--space-2);
-}
-
 /* Sinóptico: desenho em SVG e etiquetas HTML por cima, posicionadas em % do desenho. */
 .synoptic-scroll {
   overflow-x: auto;
@@ -643,8 +623,7 @@
 .plant-tabbar__home:focus-visible,
 .plant-menu__button:focus-visible,
 .launcher__item:focus-visible,
-.plant-faceplate__link:focus-visible,
-.process__trends-summary:focus-visible {
+.plant-faceplate__link:focus-visible {
   outline: var(--line-width-focus) solid var(--color-focus);
   outline-offset: var(--line-width-focus);
 }
@@ -706,6 +685,7 @@
   display: inline-flex;
   gap: var(--space-1);
   align-items: center;
+  min-height: var(--size-target-min);
   padding: 0;
   border: none;
   border-radius: var(--radius-sm);
@@ -1138,10 +1118,6 @@
 
 .graphs__discrete-value {
   text-align: right;
-}
-
-.process__trends-link {
-  margin-left: auto;
 }
 
 .graphs__plot:focus-visible {

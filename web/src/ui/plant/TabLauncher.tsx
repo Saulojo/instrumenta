@@ -170,11 +170,11 @@ export function TabLauncher({
                     href={ioMapPath(plantId)}
                     target="_blank"
                     rel="noopener"
-                    aria-label={`${ioMap.name} (${t('common.opensNewTab')})`}
                     data-testid="launch-io-map"
                     onClick={() => close(false)}
                   >
                     {body(ioMap)}
+                    <span className="ui-visually-hidden"> ({t('common.opensNewTab')})</span>
                   </a>
                 </li>
               )}

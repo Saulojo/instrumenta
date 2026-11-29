@@ -9,13 +9,14 @@ import {
   type AlarmPriority,
   type ValueState,
 } from '../../design/process';
-import type {
-  ActiveAlarm,
-  ForcedInputInfo,
-  StateMessage,
-  WelcomeMessage,
+import {
+  ModbusAreas,
+  type ActiveAlarm,
+  type ForcedInputInfo,
+  type StateMessage,
+  type WelcomeMessage,
 } from '../../net/contracts.generated';
-import { fractionOfRange, translateDynamic } from '../format';
+import { formatNumber, fractionOfRange, translateDynamic } from '../format';
 import { readSignal } from './signals';
 
 /** Tamanho do desenho, em unidades do SVG; as etiquetas ficam por cima, na mesma escala. */
@@ -183,10 +184,15 @@ export function CaldeiraSynoptic({
           const signal = read(m.signal);
           if (!signal) return null;
           const { lrv, urv } = signal.info;
+          // Forçado: mostra o que o mestre lê (o valor forçado, em engenharia), com a marca FORÇADO.
+          const force = forced.find(
+            (f) => f.signal === m.signal && f.area === ModbusAreas.inputRegister,
+          );
+          const shown = force ? force.value : signal.engineering;
           const bar =
             m.bar && lrv !== null && urv !== null
               ? {
-                  value: signal.engineering,
+                  value: shown,
                   min: lrv * signal.info.unitFactor,
                   max: urv * signal.info.unitFactor,
                 }
@@ -196,7 +202,7 @@ export function CaldeiraSynoptic({
               <TagValue
                 tag={m.signal}
                 name={shortLabel(m.signal) || undefined}
-                value={signal.text}
+                value={force ? formatNumber(i18n.language, shown) : signal.text}
                 unit={signal.info.unit}
                 state={valueState(m.signal)}
                 alarmPriority={alarmOf(m.signal)}

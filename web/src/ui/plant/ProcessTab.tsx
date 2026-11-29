@@ -196,24 +196,26 @@ export function ProcessTab({
         )}
       </div>
 
-      <details className="process__trends" open>
-        <summary className="process__trends-summary">
-          <strong>{t('trends.heading')}</strong>
-          <span className="process__hint">
-            {t('trends.window', { minutes: trendWindowSeconds / 60 })}
-          </span>
-          <button
-            type="button"
-            className="connection__link process__trends-link"
-            data-testid="open-trends"
-            onClick={(event) => {
-              event.preventDefault();
-              onOpenTrends();
-            }}
-          >
-            {t('hmi.openTrendsTab')}
-          </button>
-        </summary>
+      <Panel
+        className="process__trends"
+        title={t('trends.heading')}
+        headingLevel={2}
+        actions={
+          <>
+            <span className="process__hint">
+              {t('trends.window', { minutes: trendWindowSeconds / 60 })}
+            </span>
+            <button
+              type="button"
+              className="connection__link"
+              data-testid="open-trends"
+              onClick={onOpenTrends}
+            >
+              {t('hmi.openTrendsTab')}
+            </button>
+          </>
+        }
+      >
         <Trend
           series={series}
           windowSeconds={trendWindowSeconds}
@@ -231,7 +233,7 @@ export function ProcessTab({
             };
           }}
         />
-      </details>
+      </Panel>
     </div>
   );
 }

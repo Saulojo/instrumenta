@@ -60,11 +60,14 @@ export function InstrumentFaceplate({
   const factor = info.unitFactor;
   const lrv = info.lrv === null ? null : info.lrv * factor;
   const urv = info.urv === null ? null : info.urv * factor;
-  const fraction = fractionOfRange(reading.si, info);
+  // Forçado: tudo o que o painel mostra é o que o mestre lê; a medição da planta vai num dado à parte.
+  const shown = force ? force.value : reading.engineering;
+  const fraction = fractionOfRange(shown / factor, info);
   const number = (value: number) => formatNumber(i18n.language, value);
   const withUnit = (value: number) => (info.unit ? `${number(value)} ${info.unit}` : number(value));
 
   const facts = [
+    ...(force ? [{ label: t('faceplate.plantValue'), value: withUnit(reading.engineering) }] : []),
     ...(fraction === null
       ? []
       : [
@@ -105,18 +108,18 @@ export function InstrumentFaceplate({
         key={signal}
         kind={kind ? t(`faceplate.transmitter.${kind}`) : signal}
         title={signalLabel(t, welcome.plant.scenarioId, signal)}
-        value={force ? number(force.value) : reading.text}
+        value={number(shown)}
         unit={info.unit}
         state={force ? 'forced' : 'normal'}
         bar={
           lrv === null || urv === null
             ? undefined
             : {
-                value: reading.engineering,
+                value: shown,
                 min: lrv,
                 max: urv,
                 label: signal,
-                valueText: withUnit(reading.engineering),
+                valueText: withUnit(shown),
                 scale: [withUnit(lrv), withUnit(urv)],
               }
         }
