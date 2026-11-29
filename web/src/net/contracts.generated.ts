@@ -42,6 +42,7 @@ export const ApiErrorCodes = {
   modbusPortsExhausted: 'modbus-ports-exhausted',
   pairingRequestNotFound: 'pairing-request-not-found',
   masterNotFound: 'master-not-found',
+  invalidSettings: 'invalid-settings',
 } as const;
 
 export type ClientMessage =
@@ -314,6 +315,8 @@ export interface PlantCreateRequest {
   scenarioId: string;
   noiseSeed: number | null;
   record: boolean;
+  format: string | null;
+  unitId: number | null;
 }
 
 export interface PlantSettingsInfo {
