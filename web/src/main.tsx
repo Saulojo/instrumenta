@@ -4,6 +4,7 @@ import './design/fonts';
 import './design/tokens.css';
 import './design/base.css';
 import './design/hmi.css';
+import './design/components.css';
 import { applyTheme } from './design/theme';
 import { initI18n } from './locales';
 import { App } from './ui/App';

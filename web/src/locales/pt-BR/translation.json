@@ -1,4 +1,8 @@
 {
+  "common": {
+    "close": "Fechar",
+    "cancel": "Cancelar"
+  },
   "app": {
     "title": "IndustrialSim Web",
     "subtitle": "Simulador de plantas industriais de processo contínuo",
@@ -324,5 +328,12 @@
       "range": "Faixa",
       "unit": "Unidade"
     }
+  },
+  "plantBar": {
+    "newTab": "Abrir nova aba",
+    "closeTab": "Fechar a aba {{name}}",
+    "tabOptions": "Opções da aba {{name}}",
+    "moveTabLeft": "Mover para a esquerda",
+    "moveTabRight": "Mover para a direita"
   }
 }
