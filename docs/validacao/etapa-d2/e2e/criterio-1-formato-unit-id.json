@@ -1,0 +1,14 @@
+{
+  "countsBefore": 13806,
+  "levelBeforeM": 0.5992187499999999,
+  "float32AfterMs": 16,
+  "levelFloat32M": 0.6020891070365906,
+  "oldUnitIdException": 11,
+  "oldUnitIdRefusedAfterMs": 1,
+  "levelReadWithUnitId17M": 0.5996967554092407,
+  "run": 0,
+  "simulatedTime": [
+    0.35000000000000003,
+    0.55
+  ]
+}

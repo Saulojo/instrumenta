@@ -1,0 +1,23 @@
+{
+  "simulatedTimePaused": 1.22,
+  "simulatedTimeAfter1500msPaused": 1.22,
+  "masterReadsWhilePaused": [
+    [
+      13832,
+      17284,
+      13841,
+      11082,
+      22749,
+      13824
+    ],
+    [
+      13832,
+      17284,
+      13841,
+      11082,
+      22749,
+      13824
+    ]
+  ],
+  "simulatedTime1sAfterResume": 2.25
+}
