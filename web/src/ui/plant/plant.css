@@ -1,0 +1,650 @@
+/*
+ * Planta (Etapa D2, parte E): barra de abas (D49), barra de estado, Processo (T06), detalhe do instrumento
+ * (T07), menu de nova aba (T23), menu da planta (T24), pareamento (T05b) e estados E01–E06. Valores do
+ * protótipo da D1, só por tokens.
+ */
+.plant {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  font-size: var(--font-size-sm);
+}
+
+.plant__top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.plant__main {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-6);
+}
+
+.plant__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Reconectando (E06): os valores parados ficam apagados, sem esconder nada. */
+.plant__content--frozen {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.plant__loading {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+/* Barra de abas: ⌂ e menu da planta antes das abas */
+.plant-tabbar__home {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--size-control-md);
+  min-height: var(--size-control-md);
+  margin-bottom: var(--space-1);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+}
+
+.plant-tabbar__home:hover {
+  background: var(--color-surface);
+}
+
+.ui-tabstrip__add--open {
+  border: var(--line-width-border) solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.plant-menu {
+  margin: 0 var(--space-2) var(--space-1) 0;
+}
+
+.plant-menu__button {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--size-control-md);
+  padding: 0 var(--space-3);
+  border: var(--line-width-border) solid transparent;
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+  background: transparent;
+  cursor: pointer;
+}
+
+.plant-menu__button:hover,
+.plant-menu__button[aria-expanded='true'] {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+}
+
+.plant-menu__popover {
+  width: 20rem;
+}
+
+.plant-menu__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--line-width-border) solid var(--color-border);
+}
+
+.plant-menu__meta,
+.plant-menu__hint {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.plant-menu__hint {
+  margin: 0;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  border-top: var(--line-width-border) solid var(--color-border);
+}
+
+/* Barra de estado */
+.plant-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: var(--line-width-border) solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.plant-status__socket {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-control-sm);
+  padding: 0 var(--space-3);
+  border: var(--line-width-emphasis) solid var(--color-text);
+  border-radius: var(--radius-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+.plant-status__socket--hidden {
+  display: none;
+}
+
+/* Estado do mestre, em destaque: sem mestre ou aguardando, borda forte (sem cor de alarme). */
+.plant-status__master {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: var(--size-control-sm);
+  padding: 0 var(--space-3);
+  border: var(--line-width-border) solid var(--color-border);
+  border-radius: var(--radius-pill);
+  font-weight: var(--font-weight-bold);
+  background: var(--color-surface);
+}
+
+.plant-status__master--none,
+.plant-status__master--pending,
+.plant-status__master--error {
+  border: var(--line-width-emphasis) solid var(--color-text);
+}
+
+.plant-status__dot {
+  flex: none;
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-equipment-on);
+}
+
+.plant-status__master--none .plant-status__dot,
+.plant-status__master--error .plant-status__dot {
+  border: var(--line-width-emphasis) solid var(--color-text);
+  background: transparent;
+}
+
+.plant-status__master--pending .plant-status__dot {
+  border: var(--line-width-emphasis) dashed var(--color-text);
+  background: transparent;
+}
+
+.plant-status__address {
+  font-family: var(--font-family-mono);
+  font-weight: var(--font-weight-regular);
+}
+
+.plant-status__fact {
+  color: var(--color-text-muted);
+}
+
+.plant-status__fact strong {
+  color: var(--color-text);
+}
+
+.plant-status__alarms {
+  font-weight: var(--font-weight-bold);
+}
+
+.plant-status__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+/* Menu de nova aba (T23) */
+.launcher {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(40rem, calc(100vw - var(--space-8)));
+  padding: var(--space-4);
+}
+
+.launcher__header {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+}
+
+.launcher__title {
+  font-size: var(--font-size-md);
+}
+
+.launcher__hint {
+  margin-left: auto;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.launcher__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.launcher__grid--instruments {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.launcher__item {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  width: 100%;
+  min-height: var(--size-target-min);
+  padding: var(--space-3);
+  border: var(--line-width-border) solid var(--color-border);
+  border-radius: var(--radius-md);
+  font: inherit;
+  color: var(--color-text);
+  text-align: left;
+  text-decoration: none;
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.launcher__item:hover {
+  border-color: var(--color-accent);
+  background: var(--color-surface-sunken);
+}
+
+.launcher__item--instrument {
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.launcher__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-control-sm);
+  height: var(--size-control-sm);
+  border-radius: var(--radius-md);
+  color: var(--color-accent);
+  background: var(--color-surface-sunken);
+}
+
+.launcher__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.launcher__name {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.launcher__description,
+.launcher__footer,
+.launcher__empty {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.launcher__footer,
+.launcher__empty {
+  margin: 0;
+}
+
+/* Processo (T06) */
+.process {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.process__main {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.process__synoptic {
+  flex: 999 1 48rem;
+  min-width: 0;
+  background: var(--color-bg);
+}
+
+.process__side {
+  display: flex;
+  flex: 1 1 17rem;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.process__hint {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
+}
+
+.process__trends {
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  border: var(--line-width-border) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.process__trends-summary {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: var(--size-control-sm);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.process__trends .ui-trend {
+  margin-top: var(--space-2);
+}
+
+/* Sinóptico: desenho em SVG e etiquetas HTML por cima, posicionadas em % do desenho. */
+.synoptic-scroll {
+  overflow-x: auto;
+}
+
+.synoptic {
+  position: relative;
+  width: 100%;
+  min-width: 45rem;
+  max-width: 61rem;
+  margin: 0 auto;
+  aspect-ratio: 780 / 400;
+}
+
+.synoptic__drawing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.synoptic__item,
+.synoptic__label {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+}
+
+.synoptic__label {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.synoptic__label--center {
+  font-family: var(--font-family-mono);
+  transform: translateX(-50%);
+}
+
+.synoptic .ui-range {
+  width: 7rem;
+}
+
+/* Sem mestre (E01) */
+.no-master {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-6);
+  border: var(--line-width-emphasis) solid var(--color-text);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.no-master__heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.no-master__title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.no-master__text,
+.no-master__hint {
+  color: var(--color-text-muted);
+}
+
+.no-master__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-8);
+  align-items: flex-end;
+  margin: 0;
+}
+
+.no-master__fact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.no-master__fact dt {
+  margin: 0;
+}
+
+.no-master__fact dd {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+}
+
+.no-master__value {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+}
+
+.no-master__format {
+  font-size: var(--font-size-md);
+}
+
+.no-master__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+/* Valores forçados (E04) e distúrbios */
+.plant-side__empty {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.plant-forced {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: var(--line-width-emphasis) solid var(--color-forced);
+  border-radius: var(--radius-md);
+  background: var(--color-forced-surface);
+}
+
+.plant-forced__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plant-forced__item {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.plant-forced__text {
+  flex: 1 1 auto;
+}
+
+.plant-forced__value {
+  color: var(--color-forced);
+}
+
+.plant-disturbances {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.plant-disturbance {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.plant-disturbance__row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.plant-disturbance__range {
+  flex: 1 1 auto;
+  min-height: var(--size-target-min);
+  accent-color: var(--color-accent);
+}
+
+.plant-disturbance__value {
+  min-width: 4rem;
+  text-align: right;
+}
+
+/* Detalhe do instrumento (T07): painel lateral sobre o Processo */
+.plant-faceplate {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 10;
+  width: min(26rem, 100%);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-popover);
+}
+
+.plant-faceplate__link {
+  min-height: var(--size-target-min);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  color: var(--color-accent);
+  text-decoration: underline;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* Pareamento (T05b) */
+.pairing {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.pairing__question {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+
+.pairing__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.pairing__facts dt {
+  color: var(--color-text-muted);
+}
+
+.pairing__facts dd {
+  margin: 0;
+}
+
+/* Ferramentas em aba (Conexão, Configurações, Monitor, Log: redesenho na parte F) */
+.plant-tool {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.plant-tool__title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.plant-tool__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+/* Planta que não pode ser mostrada (E06) */
+.plant-gone {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-12) 0;
+}
+
+.plant-gone__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 40rem;
+  padding: var(--space-8);
+  border: var(--line-width-emphasis) solid var(--color-text);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.plant-gone__card p {
+  margin: 0;
+}
+
+.plant-gone__title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+}
+
+.plant-gone__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* Foco visível (WCAG 2.4.7). */
+.plant-tabbar__home:focus-visible,
+.plant-menu__button:focus-visible,
+.launcher__item:focus-visible,
+.plant-faceplate__link:focus-visible,
+.process__trends-summary:focus-visible {
+  outline: var(--line-width-focus) solid var(--color-focus);
+  outline-offset: var(--line-width-focus);
+}

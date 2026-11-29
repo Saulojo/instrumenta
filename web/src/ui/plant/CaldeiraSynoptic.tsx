@@ -1,202 +1,213 @@
+import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
+import {
+  ControlValveSymbol,
+  DrumSymbol,
+  PumpSymbol,
+  TagValue,
+  toAlarmPriority,
+  type AlarmPriority,
+  type ValueState,
+} from '../../design/process';
 import type {
+  ActiveAlarm,
   ForcedInputInfo,
-  SignalInfo,
   StateMessage,
   WelcomeMessage,
 } from '../../net/contracts.generated';
-import { fractionOfRange } from '../format';
-import { useSignalText } from './SignalTable';
+import { fractionOfRange, translateDynamic } from '../format';
+import { readSignal } from './signals';
 
-type Anchor = 'start' | 'middle' | 'end';
+/** Tamanho do desenho, em unidades do SVG; as etiquetas ficam por cima, na mesma escala. */
+const stageWidth = 780;
+const stageHeight = 400;
 
-/** Onde cada valor aparece no desenho (tags do cenário, não texto de interface). */
-const READINGS: readonly { signal: string; x: number; y: number; anchor: Anchor }[] = [
-  { signal: 'FV-101_position', x: 180, y: 262, anchor: 'middle' },
-  { signal: 'FT-101', x: 225, y: 218, anchor: 'middle' },
-  { signal: 'LT-101', x: 510, y: 150, anchor: 'start' },
-  { signal: 'FV-103_position', x: 560, y: 70, anchor: 'middle' },
-  { signal: 'FT-102', x: 460, y: 30, anchor: 'middle' },
-  { signal: 'PT-101', x: 385, y: 64, anchor: 'end' },
-  { signal: 'FV-102_position', x: 180, y: 325, anchor: 'middle' },
+/** Medições: onde fica a etiqueta (canto superior esquerdo) e se abre o detalhe do instrumento (T07). */
+const MEASUREMENTS: readonly { signal: string; x: number; y: number; bar?: boolean }[] = [
+  { signal: 'FT-102', x: 668, y: 8 },
+  { signal: 'PT-101', x: 384, y: 52, bar: true },
+  { signal: 'LT-101', x: 640, y: 150, bar: true },
+  { signal: 'FT-101', x: 40, y: 232 },
 ];
 
-/** Chaves e válvula de alívio: a tag fica na cor de alarme quando ativa. */
+/** Posições das válvulas (o comando do mestre aparece no detalhe, no monitor e nos gráficos). */
+const POSITIONS: readonly { signal: string; x: number; y: number }[] = [
+  { signal: 'FV-103_position', x: 584, y: 80 },
+  { signal: 'FV-101_position', x: 300, y: 238 },
+  { signal: 'FV-102_position', x: 272, y: 326 },
+];
+
+/** Chaves e válvula de alívio: só a tag; ativa, com o alarme e a prioridade dele (D50). */
 const SWITCHES: readonly { signal: string; x: number; y: number }[] = [
-  { signal: 'LSHH-101', x: 510, y: 110 },
-  { signal: 'LSLL-101', x: 510, y: 190 },
-  { signal: 'PSH-101', x: 300, y: 36 },
-  { signal: 'PSV-101_open', x: 446, y: 72 },
+  { signal: 'PSH-101', x: 300, y: 96 },
+  { signal: 'PSV-101_open', x: 512, y: 96 },
+  { signal: 'LSHH-101', x: 640, y: 118 },
+  { signal: 'LSLL-101', x: 640, y: 222 },
 ];
 
-const PUMP_RUNNING = 'P-101_running';
-const LEVEL = 'LT-101';
+const LABELS: readonly { key: 'feedwater' | 'fuel' | 'steam'; x: number; y: number }[] = [
+  { key: 'feedwater', x: 40, y: 280 },
+  { key: 'fuel', x: 40, y: 380 },
+  { key: 'steam', x: 730, y: 70 },
+];
+
+/** Instrumentos com detalhe (T07): os transmissores do desenho. */
+export const caldeiraInstruments = MEASUREMENTS.map((m) => m.signal);
+
+function at(x: number, y: number): CSSProperties {
+  return {
+    '--x': `${(x / stageWidth) * 100}%`,
+    '--y': `${(y / stageHeight) * 100}%`,
+  } as CSSProperties;
+}
+
+/** Tag sem o sufixo do sinal (FV-101_position → FV-101). */
+function tagOf(signal: string): string {
+  return signal.replace(/_.*$/, '');
+}
 
 export interface CaldeiraSynopticProps {
   welcome: WelcomeMessage;
   state: StateMessage;
-  /** Entradas forçadas: o valor lido pelo mestre não é o da planta, e o desenho o destaca. */
-  forced?: readonly ForcedInputInfo[];
+  forced: readonly ForcedInputInfo[];
+  alarms: readonly ActiveAlarm[];
+  /** Abre o detalhe do instrumento. */
+  onOpen: (signal: string) => void;
 }
 
 /**
- * Sinóptico 2D simples da caldeira (Etapa 7), no estilo ISA-101: traço neutro, cor só para condição anormal.
- * O desenho é provisório; a trilha de design (D1, D2) e o 3D (Etapa 14) o substituem.
+ * Sinóptico 2D da caldeira (T06, nível 2 da ISA-101): traço neutro e cor só para o anormal (alarme, forçado).
+ * Medições com valor e unidade, barra de faixa nas variáveis controladas; um clique abre o detalhe.
  */
-export function CaldeiraSynoptic({ welcome, state, forced = [] }: CaldeiraSynopticProps) {
-  const { t } = useTranslation();
-  const text = useSignalText();
-
-  const find = (name: string): { info: SignalInfo; value: number } | null => {
-    const index = welcome.outputs.findIndex((o) => o.name === name);
-    const info = welcome.outputs[index];
-    return info ? { info, value: state.outputs[index] ?? 0 } : null;
+export function CaldeiraSynoptic({
+  welcome,
+  state,
+  forced,
+  alarms,
+  onOpen,
+}: CaldeiraSynopticProps) {
+  const { t, i18n } = useTranslation();
+  const read = (name: string) => readSignal(welcome, state, name, i18n.language);
+  const scenario = welcome.plant.scenarioId;
+  const shortLabel = (signal: string) =>
+    translateDynamic(t, `synoptic.${scenario}.shortLabels.${tagOf(signal)}`, '');
+  const valueState = (signal: string): ValueState =>
+    forced.some((f) => f.signal === signal) ? 'forced' : 'normal';
+  const alarmOf = (signal: string): AlarmPriority | undefined => {
+    const alarm = alarms.find((a) => a.signal === signal);
+    return alarm ? toAlarmPriority(alarm.priority) : undefined;
   };
 
-  const active = (name: string) => (find(name)?.value ?? 0) >= 0.5;
-  const isForced = (name: string) => forced.some((f) => f.signal === name);
-  /** Aviso de valor forçado, numa linha abaixo da leitura (para não sair do desenho). */
-  const forcedMark = (name: string, x: number) =>
-    isForced(name) && (
-      <tspan className="synoptic__forced" x={x} dy={14}>
-        {t('monitor.forced')}
-      </tspan>
-    );
-  const level = find(LEVEL);
-  const levelFraction = Math.min(
-    Math.max(level ? (fractionOfRange(level.value, level.info) ?? 0) : 0, 0),
-    1,
-  );
-
-  /** Valor de uma saída, como texto do SVG, com os dados para os testes. */
-  const reading = (name: string, x: number, y: number, anchor: Anchor) => {
-    const signal = find(name);
-    if (!signal) return null;
-    return (
-      <text
-        x={x}
-        y={y}
-        textAnchor={anchor}
-        className={isForced(name) ? 'synoptic__value synoptic__value--forced' : 'synoptic__value'}
-        data-signal={name}
-        data-value={signal.value}
-        data-forced={isForced(name)}
-      >
-        <tspan className="synoptic__tag">{name.replace(/_.*$/, '')} </tspan>
-        {text(signal.value, signal.info)}
-        {forcedMark(name, x)}
-      </text>
-    );
-  };
-
-  const switchTag = (name: string, x: number, y: number) => (
-    <text
-      x={x}
-      y={y}
-      className={active(name) ? 'synoptic__switch synoptic__switch--active' : 'synoptic__switch'}
-      data-signal={name}
-      data-value={active(name) ? 1 : 0}
-      data-forced={isForced(name)}
-    >
-      {name.replace(/_.*$/, '')}
-      {forcedMark(name, x)}
-    </text>
-  );
-
-  const drumTop = 80;
-  const drumHeight = 120;
-  const waterTop = drumTop + drumHeight * (1 - levelFraction);
+  const level = read('LT-101');
+  const levelFraction = level ? (fractionOfRange(level.si, level.info) ?? 0) : 0;
+  const pumpRunning = (read('P-101_running')?.si ?? 0) >= 0.5;
 
   return (
-    <section className="panel" aria-labelledby="synoptic-heading">
-      <h3 id="synoptic-heading" className="panel__title">
-        {t('synoptic.caldeira.title')}
-      </h3>
-      <svg className="synoptic" viewBox="0 0 640 330" role="img" aria-labelledby="synoptic-heading">
-        <defs>
-          <clipPath id="drum-clip">
-            <rect x={300} y={drumTop} width={200} height={drumHeight} rx={50} />
-          </clipPath>
-        </defs>
+    <div className="synoptic-scroll">
+      <div className="synoptic" data-testid="synoptic">
+        <svg
+          className="synoptic__drawing"
+          viewBox={`0 0 ${stageWidth} ${stageHeight}`}
+          aria-hidden="true"
+        >
+          {/* Água de alimentação: P-101 → FV-101 → tubulão */}
+          <path className="ui-sym__line" d="M40 302 H170" />
+          <path className="ui-sym__line" d="M234 282 H420 V246" />
+          {/* Combustível: FV-102 → queimador; tubulão ↔ fornalha */}
+          <path className="ui-sym__line" d="M40 374 H400" />
+          <path className="ui-sym__line" d="M500 250 V348" />
+          {/* Vapor: tubulão → FV-103 → consumo */}
+          <path className="ui-sym__line" d="M500 130 V62 H770" />
 
-        {/* Água de alimentação: P-101 → FV-101 → tubulão */}
-        <text x={10} y={200} className="synoptic__label">
-          {t('synoptic.caldeira.feedwater')}
-        </text>
-        <polyline className="synoptic__pipe" points="10,230 300,230 330,195" />
-        <circle
-          cx={90}
-          cy={230}
-          r={16}
-          className={
-            active(PUMP_RUNNING)
-              ? 'synoptic__equipment synoptic__equipment--on'
-              : 'synoptic__equipment'
-          }
-        />
-        <text x={90} y={262} textAnchor="middle" className="synoptic__label">
-          {t('synoptic.caldeira.pump')}
-        </text>
-        <Valve x={180} y={230} />
+          <DrumSymbol x={380} y={130} width={240} height={120} level={levelFraction} />
+          <PumpSymbol x={166} y={272} running={pumpRunning} />
+          <ControlValveSymbol x={240} y={248} />
+          <ControlValveSymbol x={212} y={340} />
+          <ControlValveSymbol x={586} y={28} />
+          <rect className="ui-sym__body" x={400} y={348} width={200} height={48} />
+        </svg>
 
-        {/* Tubulão */}
-        <rect
-          x={300}
-          y={drumTop}
-          width={200}
-          height={drumHeight}
-          rx={50}
-          className="synoptic__vessel"
-        />
-        <rect
-          x={300}
-          y={waterTop}
-          width={200}
-          height={drumTop + drumHeight - waterTop}
-          className="synoptic__water"
-          clipPath="url(#drum-clip)"
-        />
-        <text x={400} y={drumTop + 28} textAnchor="middle" className="synoptic__label">
-          {t('synoptic.caldeira.drum')}
-        </text>
-
-        {/* Vapor: tubulão → FV-103 → consumo */}
-        <polyline className="synoptic__pipe" points="400,80 400,40 630,40" />
-        <Valve x={540} y={40} />
-        <text x={630} y={30} textAnchor="end" className="synoptic__label">
-          {t('synoptic.caldeira.steam')}
-        </text>
-        <polyline className="synoptic__pipe" points="440,82 440,60" />
-
-        {READINGS.map((r) => (
-          <g key={r.signal}>{reading(r.signal, r.x, r.y, r.anchor)}</g>
-        ))}
-        {SWITCHES.map((s) => (
-          <g key={s.signal}>{switchTag(s.signal, s.x, s.y)}</g>
-        ))}
-
-        {/* Combustível: FV-102 → queimador */}
-        <text x={10} y={285} className="synoptic__label">
-          {t('synoptic.caldeira.fuel')}
-        </text>
-        <polyline className="synoptic__pipe" points="10,300 330,300" />
-        <Valve x={180} y={300} />
-        <rect x={330} y={280} width={140} height={40} className="synoptic__equipment" />
-        <text x={400} y={305} textAnchor="middle" className="synoptic__label">
+        <span className="synoptic__label synoptic__label--center" style={at(500, 138)}>
+          {t('synoptic.caldeira.drumTag')}
+        </span>
+        <span className="synoptic__label synoptic__label--center" style={at(500, 362)}>
           {t('synoptic.caldeira.burner')}
-        </text>
-        <polyline className="synoptic__pipe" points="400,280 400,200" />
-      </svg>
-    </section>
-  );
-}
+        </span>
+        {LABELS.map((label) => (
+          <span key={label.key} className="synoptic__label" style={at(label.x, label.y)}>
+            {t(`synoptic.caldeira.${label.key}`)}
+          </span>
+        ))}
 
-/** Válvula (gravata) centrada em (x, y). */
-function Valve({ x, y }: { x: number; y: number }) {
-  return (
-    <polygon
-      className="synoptic__valve"
-      points={`${x - 12},${y - 9} ${x + 12},${y + 9} ${x + 12},${y - 9} ${x - 12},${y + 9}`}
-    />
+        <div className="synoptic__item" style={at(150, 232)}>
+          <TagValue
+            tag="P-101"
+            name={pumpRunning ? t('hmi.running') : t('hmi.stopped')}
+            value=""
+            data-testid="tag-P-101"
+          />
+        </div>
+
+        {POSITIONS.map((p) => {
+          const signal = read(p.signal);
+          if (!signal) return null;
+          return (
+            <div key={p.signal} className="synoptic__item" style={at(p.x, p.y)}>
+              <TagValue
+                tag={tagOf(p.signal)}
+                name={shortLabel(p.signal) || undefined}
+                value={signal.text}
+                unit={signal.info.unit}
+                data-testid={`tag-${p.signal}`}
+              />
+            </div>
+          );
+        })}
+
+        {SWITCHES.map((s) => {
+          if (!read(s.signal)) return null;
+          return (
+            <div key={s.signal} className="synoptic__item" style={at(s.x, s.y)}>
+              <TagValue
+                tag={tagOf(s.signal)}
+                value=""
+                state={valueState(s.signal)}
+                alarmPriority={alarmOf(s.signal)}
+                data-testid={`tag-${s.signal}`}
+              />
+            </div>
+          );
+        })}
+
+        {MEASUREMENTS.map((m) => {
+          const signal = read(m.signal);
+          if (!signal) return null;
+          const { lrv, urv } = signal.info;
+          const bar =
+            m.bar && lrv !== null && urv !== null
+              ? {
+                  value: signal.engineering,
+                  min: lrv * signal.info.unitFactor,
+                  max: urv * signal.info.unitFactor,
+                }
+              : undefined;
+          return (
+            <div key={m.signal} className="synoptic__item" style={at(m.x, m.y)}>
+              <TagValue
+                tag={m.signal}
+                name={shortLabel(m.signal) || undefined}
+                value={signal.text}
+                unit={signal.info.unit}
+                state={valueState(m.signal)}
+                alarmPriority={alarmOf(m.signal)}
+                bar={bar}
+                onOpen={() => onOpen(m.signal)}
+                data-testid={`tag-${m.signal}`}
+              />
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }

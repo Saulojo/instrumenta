@@ -61,3 +61,12 @@ export function formatSignal(language: string, si: number, signal: SignalInfo): 
   const text = formatNumber(language, engineeringValue(si, signal));
   return signal.unit ? `${text} ${signal.unit}` : text;
 }
+
+/** Porcentagem com uma casa (ex.: "50,0 %"). */
+export function formatPercent(language: string, percent: number): string {
+  const text = new Intl.NumberFormat(language, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(percent);
+  return `${text} %`;
+}

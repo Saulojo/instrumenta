@@ -167,6 +167,11 @@ export class PlantStore {
     return this.socket.send({ type: 'releaseInput', area, signal });
   }
 
+  /** Tira da tela o último erro (não fatal) do servidor. */
+  dismissError(): void {
+    this.update({ errorCode: null });
+  }
+
   pause(): boolean {
     return this.socket.send({ type: 'pause' });
   }

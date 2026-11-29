@@ -39,11 +39,7 @@ export function ConnectionPanel({ welcome, modbus }: ConnectionPanelProps) {
           {authorized.length > 0 ? authorized.join(', ') : t('modbus.none')}
         </dd>
       </dl>
-      <p
-        className={connected ? 'chip' : 'chip chip--muted'}
-        data-testid="master-status"
-        data-connected={connected}
-      >
+      <p className={connected ? 'chip' : 'chip chip--muted'} data-connected={connected}>
         {connected
           ? t('modbus.masterConnected')
           : waiting

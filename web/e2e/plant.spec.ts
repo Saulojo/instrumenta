@@ -7,6 +7,7 @@ import { PlantSocketProtocol } from '../src/net/contracts.generated';
 import {
   createPlantFromScenarios,
   evidence,
+  exportItem,
   modbusPort,
   numberAttribute,
   openPlant,
@@ -188,7 +189,7 @@ test('critério 5: o CSV baixado tem os mesmos dados da gravação do servidor',
   await page.waitForTimeout(5000);
 
   const downloading = page.waitForEvent('download');
-  await page.getByTestId('download-csv').click();
+  await (await exportItem(page, 'download-csv')).click();
   const download = await downloading;
   const path = await download.path();
   const downloaded = readFileSync(path);

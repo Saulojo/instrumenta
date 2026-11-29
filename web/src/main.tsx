@@ -7,6 +7,7 @@ import './design/hmi.css';
 import './design/components.css';
 import './design/process.css';
 import './ui/site.css';
+import './ui/plant/plant.css';
 import { applyTheme } from './design/theme';
 import { initI18n } from './locales';
 import { App } from './ui/App';

@@ -3,7 +3,8 @@
     "close": "Fechar",
     "cancel": "Cancelar",
     "opensNewTab": "abre em nova aba",
-    "tryAgain": "Tentar de novo"
+    "tryAgain": "Tentar de novo",
+    "copy": "Copiar"
   },
   "app": {
     "title": "IndustrialSim Web",
@@ -85,7 +86,6 @@
     "backHome": "Abrir outra planta"
   },
   "plant": {
-    "heading": "Planta {{scenario}}",
     "simulatedTime": "Tempo simulado",
     "run": "Reinícios",
     "statusLabel": "Situação",
@@ -95,23 +95,25 @@
       "ended": "Encerrada",
       "paused": "Pausada"
     },
-    "restart": "Reiniciar planta",
+    "restart": "Reiniciar…",
     "restartConfirm": "Reiniciar a planta no estado inicial do cenário? O mestre Modbus continua conectado e os comandos dele continuam valendo.",
     "downloadCsv": "Baixar ensaio (CSV)",
     "values": "Valores",
     "seconds": "{{value}} s",
     "pause": "Pausar",
     "resume": "Retomar",
-    "pausedNotice": "Planta pausada: o tempo simulado está parado. O mestre Modbus continua conectado e rodando; o que ele escrever vale quando a planta for retomada.",
     "ioMapCsv": "Mapa de I/O (CSV)",
     "ioMapPdf": "Mapa de I/O (PDF)",
-    "tabsLabel": "Seções da planta",
+    "tabsLabel": "Abas da planta",
     "tabs": {
       "process": "Processo",
-      "communication": "Comunicação",
+      "connection": "Conexão",
+      "settings": "Configurações",
       "monitor": "Monitor",
       "log": "Log"
-    }
+    },
+    "restartTitle": "Reiniciar a planta?",
+    "restartYes": "Reiniciar"
   },
   "modbus": {
     "heading": "Mestre Modbus",
@@ -127,27 +129,35 @@
   },
   "pairing": {
     "title": "Pedido de conexão Modbus",
-    "question": "Aceitar conexão de {{address}}?",
-    "hint": "Aceite só se for o seu mestre. Sem resposta, a conexão é fechada às {{time}}.",
+    "question": "Aceitar conexão de <strong>{{address}}</strong>?",
+    "hint": "Aceite só se for o seu mestre. Não sabe o IP do seu mestre? É o IP público da rede onde ele está; em caso de dúvida, recuse e veja o log.",
     "accept": "Aceitar",
     "refuse": "Recusar",
-    "replaceWarning": "Modo um mestre por vez: aceitar desconecta o mestre {{address}}."
+    "replaceWarning": "Modo um mestre por vez: aceitar desconecta o mestre {{address}}.",
+    "portLabel": "Porta da planta",
+    "arrivedAt": "Chegou às",
+    "closesIn": "Fecha sozinho em"
   },
   "alarms": {
-    "heading": "Alarmes",
     "none": "Nenhum alarme ativo",
     "since": "desde t = {{time}} s",
     "state": "ALARME",
     "list": "Alarmes",
-    "priority": "Prioridade {{priority}}"
+    "priority": "Prioridade {{priority}}",
+    "details": {
+      "caldeira": {
+        "watchdog": "FV-101 aberta, FV-102 fechada"
+      }
+    }
   },
   "disturbances": {
     "heading": "Distúrbios"
   },
   "trends": {
     "heading": "Tendências",
-    "window": "Últimos {{seconds}} s, em % da faixa de cada instrumento",
-    "empty": "Aguardando dados…"
+    "window": "em % da faixa · últimos {{minutes}} min",
+    "empty": "Aguardando dados…",
+    "label": "Tendência de {{signals}} nos últimos {{minutes}} min, em % da faixa"
   },
   "values": {
     "on": "Ligado",
@@ -179,13 +189,19 @@
   },
   "synoptic": {
     "caldeira": {
-      "title": "Sinóptico da caldeira",
-      "drum": "Tubulão TB-101",
-      "pump": "P-101",
+      "title": "Caldeira · tubulão TB-101",
       "burner": "Queimador",
       "feedwater": "Água de alimentação",
       "fuel": "Combustível",
-      "steam": "Vapor"
+      "steam": "Vapor",
+      "drumTag": "TB-101",
+      "shortLabels": {
+        "LT-101": "nível",
+        "PT-101": "pressão",
+        "FT-101": "água",
+        "FT-102": "vapor",
+        "FV-103": "carga"
+      }
     }
   },
   "settings": {
@@ -271,7 +287,6 @@
   "forced": {
     "heading": "Valores forçados",
     "hint": "O mestre lê estes valores no lugar da medição, até serem liberados.",
-    "item": "{{signal}}: {{value}}",
     "release": "Liberar"
   },
   "log": {
@@ -348,6 +363,12 @@
       "raw": "Bruto (4–20 mA)",
       "range": "Faixa",
       "unit": "Unidade"
+    },
+    "areas": {
+      "coil": "Coil",
+      "discrete-input": "Entrada discreta",
+      "holding-register": "Holding register",
+      "input-register": "Input register"
     }
   },
   "plantBar": {
@@ -361,16 +382,58 @@
       "auto": "automático",
       "light": "claro",
       "dark": "escuro"
-    }
+    },
+    "leaveHome": "Sair da planta para o início",
+    "menu": "Menu da planta",
+    "temporaryName": "{{scenario}} (temporária)",
+    "loadingName": "Planta",
+    "scenarioPort": "{{scenario}} · porta Modbus {{port}}",
+    "home": "Início",
+    "openOther": "Abrir outra planta…",
+    "leaveHint": "Sair da planta não a desliga: sem ninguém nem mestre conectado, ela é encerrada em 30 minutos.",
+    "statusLabel": "Estado da planta",
+    "export": "Exportar",
+    "alarmsActive": "Alarmes ativos: {{count}}",
+    "noAlarms": "Sem alarmes",
+    "masterPending": "Pedido de conexão de {{address}}",
+    "masterErrors": "Mestre com exceções Modbus",
+    "pausedMark": "PAUSADA",
+    "answerPairing": "Responder"
   },
   "faceplate": {
     "close": "Fechar detalhe",
     "normal": "Normal",
     "forceHeading": "Forçar valor",
-    "forceHint": "O mestre passa a ler este valor no lugar da medição, até você liberar."
+    "forceHint": "O mestre passa a ler este valor no lugar da medição, até você liberar.",
+    "transmitter": {
+      "level": "Transmissor de nível · HART",
+      "pressure": "Transmissor de pressão · HART",
+      "flow": "Transmissor de vazão · HART"
+    },
+    "percentOfRange": "% da faixa",
+    "range": "Faixa (LRV–URV)",
+    "modbusAddress": "Endereço no Modbus",
+    "modbusAddressValue": "{{area}} {{address}} ({{classic}})",
+    "viewInMonitor": "Ver no monitor",
+    "forceInputLabel": "Valor a forçar de {{tag}} ({{unit}})"
   },
   "hmi": {
-    "faultMark": "FALHA"
+    "faultMark": "FALHA",
+    "noMaster": {
+      "title": "Conecte seu mestre Modbus",
+      "text": "A planta está rodando, mas nada a controla: ela não tem controle próprio.",
+      "openConnection": "Abrir a aba Conexão",
+      "guidesHint": "Quando o mestre conectar, a página pede para você aceitar o IP dele."
+    },
+    "synopticHint": "Clique numa medição para ver o detalhe do instrumento",
+    "sideLabel": "Distúrbios e valores forçados",
+    "running": "em operação",
+    "stopped": "parada",
+    "forcedNone": "Nenhum. Para forçar, abra o detalhe de um instrumento.",
+    "forcedToast": "{{signal}} forçado em {{value}}",
+    "disturbancesHint": "Vale no passo seguinte da simulação. Veja a resposta nas tendências.",
+    "copiedAddress": "Endereço do servidor copiado",
+    "copiedPort": "Porta copiada"
   },
   "nav": {
     "label": "Menu principal",
@@ -426,5 +489,49 @@
     "reservingPort": "Reservando uma porta Modbus no servidor.",
     "failedTitle": "Não foi possível abrir a planta",
     "backToScenarios": "Voltar aos cenários"
+  },
+  "launcher": {
+    "title": "Abrir em nova aba",
+    "escHint": "Esc fecha",
+    "searchLabel": "Buscar ferramenta ou instrumento",
+    "searchPlaceholder": "Buscar: formato, monitor, LT-101…",
+    "groupTools": "Processo e comunicação",
+    "groupInstruments": "Instrumentos",
+    "openBadge": "aberta",
+    "noResults": "Nada encontrado para “{{query}}”.",
+    "footer": "Um clique abre a ferramenta numa aba (ou vai para ela, se já estiver aberta). As abas ficam lembradas neste navegador.",
+    "tools": {
+      "connection": {
+        "name": "Conexão",
+        "description": "IP, porta, Unit ID e mestres"
+      },
+      "settings": {
+        "name": "Configurações",
+        "description": "Formato analógico, Unit ID, watchdog"
+      },
+      "monitor": {
+        "name": "Monitor",
+        "description": "Registradores ao vivo e quem escreveu"
+      },
+      "log": {
+        "name": "Log",
+        "description": "Conexões, pareamentos, exceções, mudanças"
+      },
+      "ioMap": {
+        "name": "Mapa de I/O",
+        "description": "Endereços e escalas para imprimir ou PDF"
+      }
+    }
+  },
+  "notices": {
+    "frozenSince": "Os valores na tela estão parados desde {{time}}. A planta continua rodando no servidor, e o mestre Modbus continua conectado a ela.",
+    "pausedTitle": "Planta pausada:",
+    "pausedText": "o tempo simulado está parado. O mestre Modbus continua conectado e rodando; o que ele escrever vale quando a planta for retomada.",
+    "updatedTitle": "O site foi atualizado",
+    "reload": "Recarregar a página",
+    "endedTitle": "Esta planta não existe mais",
+    "endedText": "Ela pode ter expirado (sem ninguém nem mestre conectado por 30 minutos) ou sido encerrada no servidor.",
+    "failedTitle": "Não foi possível mostrar a planta",
+    "dismiss": "Fechar aviso"
   }
 }

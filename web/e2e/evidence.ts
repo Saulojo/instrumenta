@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import { expect, type Locator, type Page, type TestInfo } from '@playwright/test';
 
 /**
  * Evidências dos critérios de validação. Com EVIDENCE_DIR definido (ex.: ../docs/validacao/etapa-08), as
@@ -62,4 +62,30 @@ export async function numberAttribute(
 
 export async function modbusPort(page: Page): Promise<number> {
   return Number(await page.getByTestId('modbus-port').textContent());
+}
+
+/**
+ * Vai para uma ferramenta da planta (D49): pela aba, se já estiver aberta; senão, pelo menu de nova aba (+).
+ */
+export async function openTool(
+  page: Page,
+  id: 'connection' | 'settings' | 'monitor' | 'log',
+): Promise<void> {
+  const tab = page.getByTestId(`tab-${id}`);
+  if ((await tab.count()) > 0) {
+    await tab.click();
+  } else {
+    await page.getByTestId('new-tab').click();
+    await page.getByTestId(`launch-${id}`).click();
+  }
+  await expect(tab).toHaveAttribute('aria-current', 'page');
+}
+
+/** Um item do menu Exportar da barra de estado (ensaio CSV, mapa de I/O CSV ou PDF), com o menu aberto. */
+export async function exportItem(
+  page: Page,
+  id: 'download-csv' | 'io-map-csv' | 'io-map-pdf',
+): Promise<Locator> {
+  await page.getByTestId('export-menu').click();
+  return page.getByTestId(id);
 }

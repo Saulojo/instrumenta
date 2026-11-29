@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppLink } from './AppLink';
 import { HomePage } from './home/HomePage';
 import { IoMapPrintPage } from './IoMapPrintPage';
 import { scenariosPath } from './links';
@@ -11,7 +10,7 @@ import { SiteLayout } from './shell/SiteLayout';
 
 /**
  * Rotas: `/` início (T01), `/scenarios` cenários (T03), `/plants/{id}` a planta e `/plants/{id}/io-map` o mapa
- * de I/O para imprimir. Fora da planta, barra global e rodapé (T02); a planta ganha as abas na parte E da D2.
+ * de I/O para imprimir. Fora da planta, barra global e rodapé (T02); na planta, a barra de abas (D49).
  */
 export function App() {
   const { t } = useTranslation();
@@ -28,20 +27,7 @@ export function App() {
   }
 
   if (plantId) {
-    return (
-      <div className="app app--wide">
-        <header className="app__header">
-          <h1 className="app__title">
-            <AppLink to="/" className="app__home">
-              {t('app.title')}
-            </AppLink>
-          </h1>
-        </header>
-        <main>
-          <PlantPage key={plantId} plantId={plantId} />
-        </main>
-      </div>
-    );
+    return <PlantPage key={plantId} plantId={plantId} />;
   }
 
   return (

@@ -2,7 +2,16 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
-import { evidence, evidenceDir, modbusPort, numberAttribute, openPlant, record } from './evidence';
+import {
+  evidence,
+  evidenceDir,
+  exportItem,
+  modbusPort,
+  numberAttribute,
+  openPlant,
+  openTool,
+  record,
+} from './evidence';
 import { ModbusException, ModbusMaster } from './modbusMaster';
 
 /**
@@ -45,7 +54,7 @@ test('critério 1: mudar o formato ou o Unit ID na tela altera o que o mestre l�
   const levelBefore = (signed(countsBefore) / 27648) * 1.2;
   expect(levelBefore).toBeGreaterThan(0.3);
 
-  await page.getByTestId('tab-communication').click();
+  await openTool(page, 'settings');
   await page.getByTestId('settings-format').selectOption('float32');
   const timeBefore = await numberAttribute(page, 'simulated-time');
   await page.getByTestId('settings-apply').click();
@@ -95,7 +104,7 @@ test('critério 2: uma escrita do mestre aparece no monitor em até 200 ms, com 
   page,
 }, testInfo) => {
   const { master } = await plantWithMaster(page);
-  await page.getByTestId('tab-monitor').click();
+  await openTool(page, 'monitor');
   const row = page.getByTestId('monitor-holding-register-FV-101_command-analog');
   await expect(row).toBeVisible();
 
@@ -145,7 +154,7 @@ test('critério 3: um valor forçado aparece destacado na IHM e no monitor, e de
   page,
 }, testInfo) => {
   const { master } = await plantWithMaster(page);
-  await page.getByTestId('tab-monitor').click();
+  await openTool(page, 'monitor');
   const row = page.getByTestId('monitor-input-register-LT-101-analog');
   await row.getByTestId('force-value-LT-101').fill('0,3');
   await row.getByTestId('force-LT-101').click();
@@ -163,17 +172,17 @@ test('critério 3: um valor forçado aparece destacado na IHM e no monitor, e de
 
   await page.getByTestId('tab-process').click();
   await expect(page.getByTestId('forced-LT-101')).toContainText('0,300 m');
-  await expect(page.locator('text[data-signal="LT-101"]')).toHaveAttribute('data-forced', 'true');
+  await expect(page.getByTestId('tag-LT-101')).toHaveAttribute('data-state', 'forced');
   await evidence(page, testInfo, 'criterio-3-ihm-forcado');
 
   await page.getByTestId('forced-panel').getByRole('button', { name: 'Liberar' }).click();
   await expect(page.getByTestId('forced-panel')).toBeHidden();
-  await expect(page.locator('text[data-signal="LT-101"]')).toHaveAttribute('data-forced', 'false');
+  await expect(page.getByTestId('tag-LT-101')).toHaveAttribute('data-state', 'normal');
   const released = await untilMaster(
     () => master.readInputRegisters(0, 1),
     ([counts]) => counts !== undefined && Math.abs(counts - 6912) > 2000,
   );
-  await page.getByTestId('tab-monitor').click();
+  await openTool(page, 'monitor');
   await expect(row).toHaveAttribute('data-forced', 'false');
 
   await record(testInfo, 'criterio-3-forcado', {
@@ -192,7 +201,7 @@ test('critério 4: o mapa de I/O exportado em CSV e em PDF bate com o scenario.j
   const plantId = await openPlant(page);
 
   const downloadPromise = page.waitForEvent('download');
-  await page.getByTestId('io-map-csv').click();
+  await (await exportItem(page, 'io-map-csv')).click();
   const download = await downloadPromise;
   const csv = readFileSync(await download.path(), 'utf-8');
   const lines = csv.trimEnd().split('\n');
@@ -236,7 +245,7 @@ test('critério 4: o mapa de I/O exportado em CSV e em PDF bate com o scenario.j
 
   // PDF: a página de impressão, aberta pelo botão, com as mesmas linhas.
   const popupPromise = page.waitForEvent('popup');
-  await page.getByTestId('io-map-pdf').click();
+  await (await exportItem(page, 'io-map-pdf')).click();
   const printPage = await popupPromise;
   await expect(printPage.getByTestId('io-map-row')).toHaveCount(expected.length);
   const printed = await printPage
@@ -281,7 +290,7 @@ test('critério 5: pausar congela a planta e o monitor mostra "pausada"; retomar
   expect(timeStill).toBe(timePaused);
   expect(readsPaused[1]).toEqual(readsPaused[0]); // nem o ruído dos transmissores anda
 
-  await page.getByTestId('tab-monitor').click();
+  await openTool(page, 'monitor');
   await expect(page.getByTestId('monitor-paused')).toHaveText('Planta pausada');
   await evidence(page, testInfo, 'criterio-5-pausada');
 
@@ -305,7 +314,7 @@ test('critério 5: pausar congela a planta e o monitor mostra "pausada"; retomar
 
 test('critério 6: toda mudança de configuração aparece no log', async ({ page }, testInfo) => {
   await openPlant(page);
-  await page.getByTestId('tab-communication').click();
+  await openTool(page, 'settings');
   await page.getByTestId('settings-format').selectOption('counts10000');
   await page.getByTestId('settings-word-order').selectOption('lowWordFirst');
   await page.getByTestId('settings-watchdog').check();
@@ -320,7 +329,7 @@ test('critério 6: toda mudança de configuração aparece no log', async ({ pag
   await page.getByTestId('settings-format').selectOption('float32');
   await page.getByTestId('settings-apply').click();
 
-  await page.getByTestId('tab-log').click();
+  await openTool(page, 'log');
   const entries = page.locator('[data-testid="log-entry"][data-kind="setting-changed"]');
   await expect(entries).toHaveCount(8);
   const settings = await entries.evaluateAll((rows) =>
