@@ -63,7 +63,7 @@ Também a registrar: `docs/design/identidade-visual.md` passa a citar as versõe
 | 2 | O catálogo mostra todos os componentes nos dois temas | `catalog/Catalog.test.tsx`: toda função exportada de `design/components` e `design/process` aparece no catálogo, e cada seção tem as duas colunas (claro e escuro). `ui-tests/catalog.spec.ts`: o catálogo abre, tem as 14 seções e passa no axe | ✅ 34 componentes em 14 seções, cada uma nos dois temas. Captura: [etapa-d2/telas/catalogo.png](etapa-d2/telas/catalogo.png) |
 | 3 | Menu, seleção de cenários e telas das Etapas 7 e 8 conferem com o protótipo (revisão lado a lado registrada) | Revisão abaixo, tela por tela, contra as pranchas do protótipo da D1 (código em `docs/design/fontes/prototipo`). Capturas das telas implementadas com os dados fixos | ⏳ **Revisão preparada; falta o autor olhar lado a lado com o protótipo e confirmar.** Diferenças e motivos na tabela da revisão |
 | 4 | Teste automático de acessibilidade (ex.: axe) sem violações graves | `npm run ui` (`ui-tests/screens.spec.ts` e `catalog.spec.ts`): 18 telas e estados, 5 deles também no tema escuro (23 testes), e o catálogo | ✅ 24 testes, **nenhuma violação de nenhum nível** (nem as menores, que são só anexadas). Na primeira rodada o axe achou 4 problemas, corrigidos (ver Observações) |
-| 5 | Testes de captura de tela estáveis no CI | Job "Telas" (`.github/workflows/ci.yml`), no contêiner do Playwright: as mesmas telas e cada seção do catálogo comparadas com as capturas de referência (`maxDiffPixelRatio` 0,2 %) | ⏳ **Falta rodar no CI.** As referências são geradas no próprio CI (ver Próximos passos); o critério fica verificado depois de duas execuções seguidas sem diferença |
+| 5 | Testes de captura de tela estáveis no CI | Job "Telas" (`.github/workflows/ci.yml`), no contêiner `mcr.microsoft.com/playwright:v1.65.1-noble`: as 23 telas e estados e as 14 seções do catálogo comparadas com as capturas de referência (`maxDiffPixelRatio` 0,2 %). As referências foram geradas pelo próprio job (execução [46309150744](https://github.com/Saulojo/industrialsim-web/actions/runs/46309150744), commit "[atualizar capturas]"), conferidas e juntadas à branch (`web/ui-tests/__screenshots__`, 37 imagens) | ✅ Duas comparações seguidas, sem mudança entre elas, sem nenhuma diferença: execução [46309581599](https://github.com/Saulojo/industrialsim-web/actions/runs/46309581599) (24 passed, 17,5 s) e a mesma execução de novo, só o job "Telas" (24 passed, 21,1 s). Os outros jobs do CI também passaram |
 | 6 | Todos os testes de ponta a ponta das Etapas 7 e 8 continuam passando | `npm run e2e` com o servidor de verdade | ✅ 13 de 13 (6 da Etapa 7, 6 da Etapa 8 e 1 novo do D47). Mudou só a navegação até cada ferramenta (o + e o menu Exportar), a escolha do formato (cartões em vez de lista) e o forçar (menu da linha); o que cada teste confere não mudou |
 
 Medidas dos testes de ponta a ponta, em JSON: [etapa-d2/e2e/](etapa-d2/e2e/). Alguns números:
@@ -148,7 +148,7 @@ Testes novos na etapa: 12 no .NET (prioridade de alarme no cenário e no WebSock
 
 ## Próximos passos (com a confirmação do autor)
 
-1. Enviar a branch com um commit "[atualizar capturas]" para o CI gerar as capturas de referência no contêiner; conferir o artefato e juntá-lo à branch.
-2. Rodar o CI mais duas vezes sem mudança nas telas, para o critério 5 (capturas estáveis).
+1. ~~Capturas de referência geradas no CI e juntadas à branch.~~ Feito.
+2. ~~Duas rodadas do CI sem diferença (critério 5).~~ Feito.
 3. O autor olha cada tela lado a lado com a prancha do protótipo e confirma a revisão acima (critério 3).
 4. Marcar os critérios em `docs/plano.md`, atualizar "Estado atual" e registrar D52 a D57 em `docs/descritivo.md`; abrir o pull request.
