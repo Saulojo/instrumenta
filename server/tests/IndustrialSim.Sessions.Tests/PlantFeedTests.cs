@@ -145,6 +145,29 @@ public sealed class PlantFeedTests : IDisposable
         Assert.StartsWith("1,0.01,", lines.First(l => char.IsDigit(l[0])), StringComparison.Ordinal);
     }
 
+    /// <summary>D47: o histórico guarda cada estado publicado, mesmo sem ninguém olhando, e o reinício o zera.</summary>
+    [Fact]
+    public void History_RecordsEveryPublishedState_WithoutSubscribers_AndRestartClearsIt()
+    {
+        PlantInstance plant = Create();
+        Step(plant, 100);
+
+        HistorySnapshot history = plant.History();
+        Assert.Equal(0, history.Run);
+        Assert.Equal(20, history.Samples.Count); // a cada 5 passos
+        Assert.Equal(0.05, history.Samples[0].Time, 12);
+        Assert.Equal(1.0, history.Samples[^1].Time, 12);
+        Assert.Equal(plant.Scenario.Definition.Outputs.Count, history.Samples[^1].Outputs.Length);
+        Assert.Equal((float)plant.Io.Plant.GetOutput(0), history.Samples[^1].Outputs[0]);
+
+        Assert.True(plant.Restart());
+        Assert.Empty(plant.History().Samples);
+        Step(plant, 10);
+        HistorySnapshot restarted = plant.History();
+        Assert.Equal(1, restarted.Run);
+        Assert.Equal([0.05, 0.1], restarted.Samples.Select(s => Math.Round(s.Time, 9)));
+    }
+
     /// <summary>O reinício dá o mesmo resultado que uma planta nova com os mesmos comandos (mesmo hash).</summary>
     [Fact]
     public void Restart_IsDeterministic()

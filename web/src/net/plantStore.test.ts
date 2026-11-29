@@ -3,11 +3,11 @@ import { FakeSocket } from './fakeSocket';
 import { isMasterConnected, PlantStore } from './plantStore';
 import { modbus, plantId, state, welcome } from './testData';
 
-function connectedStore(trendWindowSeconds = 120) {
+function connectedStore(recentSeconds = 120) {
   const store = new PlantStore(plantId, {
     url: 'ws://teste',
     createSocket: (url) => new FakeSocket(url),
-    trendWindowSeconds,
+    history: { recentSeconds, coarsePeriodSeconds: 0.5 },
   });
   store.start();
   FakeSocket.last.open();
@@ -41,20 +41,44 @@ describe('PlantStore', () => {
     expect(notified).toBe(3);
   });
 
-  it('mantém a tendência na janela de tempo e a recomeça quando a planta é reiniciada', () => {
+  it('reduz o histórico fora da janela recente e o recomeça quando a planta é reiniciada', () => {
     const store = connectedStore(1);
     for (let i = 0; i <= 40; i++) {
       FakeSocket.last.receive(state(i * 0.05));
     }
 
-    let trend = store.getSnapshot().trend;
-    expect(trend[0]?.time).toBeCloseTo(1.0);
-    expect(trend.at(-1)?.time).toBeCloseTo(2.0);
-    expect(trend).toHaveLength(21);
+    let history = store.getSnapshot().history;
+    const old = history.filter((p) => p.time < 1).map((p) => Math.round(p.time * 100) / 100);
+    expect(old).toEqual([0, 0.5]); // antes da janela de 1 s, um ponto a cada 0,5 s
+    expect(history.filter((p) => p.time >= 1)).toHaveLength(21);
+    expect(store.getSnapshot().historyLength).toBe(23);
 
     FakeSocket.last.receive(state(0.05, 1));
-    trend = store.getSnapshot().trend;
-    expect(trend.map((p) => p.time)).toEqual([0.05]);
+    history = store.getSnapshot().history;
+    expect(history.map((p) => p.time)).toEqual([0.05]);
+  });
+
+  it('começa pelo histórico que o servidor manda ao conectar (D47)', () => {
+    const store = connectedStore();
+    FakeSocket.last.receive({
+      type: 'history',
+      run: 2,
+      times: [0.05, 0.1],
+      inputs: [
+        [1, 0.8, 0.5, 0.5],
+        [1, 0.8, 0.5, 0.5],
+      ],
+      outputs: [
+        [0.6, 1e6, 2, 2, 1],
+        [0.61, 1e6, 2, 2, 1],
+      ],
+    });
+    FakeSocket.last.receive(state(0.1, 2));
+    FakeSocket.last.receive(state(0.15, 2));
+
+    const view = store.getSnapshot();
+    expect(view.history.map((p) => p.time)).toEqual([0.05, 0.1, 0.15]);
+    expect(view.history[1]?.outputs[0]).toBe(0.61);
   });
 
   it('não perde a tendência quando reconecta à mesma planta', () => {
@@ -70,7 +94,7 @@ describe('PlantStore', () => {
     FakeSocket.last.receive(welcome);
     FakeSocket.last.receive(state(2));
 
-    expect(store.getSnapshot().trend.map((p) => p.time)).toEqual([1, 1.05, 2]);
+    expect(store.getSnapshot().history.map((p) => p.time)).toEqual([1, 1.05, 2]);
   });
 
   it('manda os comandos da IHM no formato do contrato', () => {

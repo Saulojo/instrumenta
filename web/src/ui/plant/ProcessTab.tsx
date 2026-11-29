@@ -10,6 +10,7 @@ import {
 import type { ActiveAlarm, WelcomeMessage } from '../../net/contracts.generated';
 import { ModbusAreas } from '../../net/contracts.generated';
 import type { PlantView, TrendPoint } from '../../net/plantStore';
+import { firstIndexAtOrAfter } from '../../net/sessionHistory';
 import {
   formatNumber,
   formatSignal,
@@ -39,6 +40,8 @@ export interface ProcessTabProps {
   onOpenInstrument: (signal: string | null) => void;
   onOpenConnection: () => void;
   onShowInMonitor: () => void;
+  onShowInChart: (signal: string) => void;
+  onOpenTrends: () => void;
   onDisturbance: (input: string, value: number) => void;
   onForce: (signal: string, value: number) => void;
   onRelease: (area: string, signal: string) => void;
@@ -101,6 +104,8 @@ export function ProcessTab({
   onOpenInstrument,
   onOpenConnection,
   onShowInMonitor,
+  onShowInChart,
+  onOpenTrends,
   onDisturbance,
   onForce,
   onRelease,
@@ -111,7 +116,10 @@ export function ProcessTab({
   const label = (name: string) => signalLabel(t, scenarioId, name).split(' · ')[0] ?? name;
   const series = trendSeries(
     welcome,
-    view.trend,
+    // Só a janela da faixa (o histórico da sessão pode ter horas).
+    view.history.slice(
+      firstIndexAtOrAfter(view.history, (view.history.at(-1)?.time ?? 0) - trendWindowSeconds),
+    ),
     trendSignals.filter((name) => welcome.outputs.some((o) => o.name === name)),
     label,
     (si, index) => {
@@ -182,6 +190,7 @@ export function ProcessTab({
             onForce={(value) => onForce(instrument, value)}
             onRelease={() => onRelease(ModbusAreas.inputRegister, instrument)}
             onShowInMonitor={onShowInMonitor}
+            onShowInChart={() => onShowInChart(instrument)}
             onClose={() => onOpenInstrument(null)}
           />
         )}
@@ -193,6 +202,17 @@ export function ProcessTab({
           <span className="process__hint">
             {t('trends.window', { minutes: trendWindowSeconds / 60 })}
           </span>
+          <button
+            type="button"
+            className="connection__link process__trends-link"
+            data-testid="open-trends"
+            onClick={(event) => {
+              event.preventDefault();
+              onOpenTrends();
+            }}
+          >
+            {t('hmi.openTrendsTab')}
+          </button>
         </summary>
         <Trend
           series={series}
@@ -203,11 +223,11 @@ export function ProcessTab({
           })}
           emptyText={t('trends.empty')}
           valueProps={(s) => {
-            const value = view.trend.at(-1)?.outputs[(s as (typeof series)[number]).index];
+            const value = view.history.at(-1)?.outputs[(s as (typeof series)[number]).index];
             return {
               'data-testid': `trend-value-${s.id}`,
               'data-value': value ?? '',
-              'data-points': view.trend.length,
+              'data-points': view.historyLength,
             };
           }}
         />

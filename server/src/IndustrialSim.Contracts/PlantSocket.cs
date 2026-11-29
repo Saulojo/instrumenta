@@ -13,11 +13,15 @@ namespace IndustrialSim.Contracts;
 /// <para>
 /// Versão 3 (Etapa D2): cada alarme ativo leva a prioridade vinda do cenário (D50).
 /// </para>
+/// <para>
+/// Versão 4 (Etapa D2): logo depois do <see cref="WelcomeMessage"/> vem o <see cref="HistoryMessage"/>, com o
+/// histórico da sessão (D47).
+/// </para>
 /// </summary>
 public static class PlantSocketProtocol
 {
     /// <summary>Versão do protocolo; muda a cada alteração incompatível das mensagens.</summary>
-    public const int Version = 3;
+    public const int Version = 4;
 
     /// <summary>Caminho do WebSocket; <c>{id}</c> é o identificador da planta.</summary>
     public const string Path = "/api/plants/{id}/ws";
@@ -105,6 +109,7 @@ public sealed record SubscribeMonitorCommand(bool Enabled) : ClientMessage;
 [JsonDerivedType(typeof(IncompatibleMessage), "incompatible")]
 [JsonDerivedType(typeof(SocketErrorMessage), "error")]
 [JsonDerivedType(typeof(StateMessage), "state")]
+[JsonDerivedType(typeof(HistoryMessage), "history")]
 [JsonDerivedType(typeof(ModbusStatusMessage), "modbus")]
 [JsonDerivedType(typeof(AlarmsMessage), "alarms")]
 [JsonDerivedType(typeof(SettingsMessage), "settings")]
@@ -180,6 +185,21 @@ public sealed record StateMessage(
     bool Watchdog,
     IReadOnlyList<float> Inputs,
     IReadOnlyList<float> Outputs) : ServerMessage;
+
+/// <summary>
+/// Histórico da sessão da planta (D47), enviado uma vez, logo depois do <see cref="WelcomeMessage"/>: os estados
+/// publicados desde a criação ou o último reinício, os mais antigos que 2 minutos reduzidos a 1 por segundo. Os
+/// estados seguintes chegam como <see cref="StateMessage"/>.
+/// </summary>
+/// <param name="Run">Reinício a que o histórico pertence (o mesmo de <see cref="StateMessage.Run"/>).</param>
+/// <param name="Times">Tempo simulado de cada amostra, em segundos, do mais antigo ao mais novo.</param>
+/// <param name="Inputs">Entradas externas de cada amostra, em SI, na ordem do <see cref="WelcomeMessage"/>.</param>
+/// <param name="Outputs">Saídas externas de cada amostra, em SI, na ordem do <see cref="WelcomeMessage"/>.</param>
+public sealed record HistoryMessage(
+    int Run,
+    IReadOnlyList<double> Times,
+    IReadOnlyList<IReadOnlyList<float>> Inputs,
+    IReadOnlyList<IReadOnlyList<float>> Outputs) : ServerMessage;
 
 /// <summary>
 /// Modbus da planta: enviado no início e sempre que pedidos, conexões, autorizações ou contadores mudam (os

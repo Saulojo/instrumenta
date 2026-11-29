@@ -55,6 +55,8 @@ export interface MonitorTabProps {
   onRelease: (area: string, signal: string) => void;
   /** Abre o detalhe do instrumento (T07), nas linhas dos transmissores. */
   onOpenInstrument?: ((signal: string) => void) | undefined;
+  /** Abre a aba Gráficos com o sinal da linha. */
+  onShowInChart?: ((signal: string) => void) | undefined;
   /** Sinais com detalhe de instrumento. */
   instruments?: readonly string[] | undefined;
 }
@@ -142,6 +144,14 @@ export function MonitorTab(props: MonitorTabProps) {
         id: 'detail',
         label: t('monitor.openDetail'),
         onSelect: () => open(point.signal),
+      });
+    }
+    const chart = props.onShowInChart;
+    if (chart && point.kind !== MonitorPointKinds.heartbeat && point.signal !== 'watchdog') {
+      actions.push({
+        id: 'chart',
+        label: t('monitor.viewInChart'),
+        onSelect: () => chart(point.signal),
       });
     }
     return actions;

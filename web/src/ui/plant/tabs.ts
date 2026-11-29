@@ -1,20 +1,27 @@
-import { Box, List, Plug, Settings, Table, type LucideIcon } from 'lucide-react';
+import { Activity, Box, List, Plug, Settings, Table, type LucideIcon } from 'lucide-react';
 
 /**
  * Abas da planta (D49): Processo fica fixa; as ferramentas abrem pelo + (T23) em abas que se fecham e se
  * reordenam. A aba ativa fica no fragmento da URL (`#monitor`), e as abertas ficam lembradas por planta, só
- * neste navegador. Gráficos (T25) entra na parte F da Etapa D2; o Configurador HART e o Programa Ladder, nas
- * Etapas 17 e 22.
+ * neste navegador. O Configurador HART e o Programa Ladder entram nas Etapas 17 e 22.
  */
-export const plantTabIds = ['process', 'connection', 'settings', 'monitor', 'log'] as const;
+export const plantTabIds = [
+  'process',
+  'trends',
+  'connection',
+  'settings',
+  'monitor',
+  'log',
+] as const;
 export type PlantTabId = (typeof plantTabIds)[number];
 
 /** Ferramentas que o menu de nova aba abre em aba (a Processo é fixa e não está nele). */
-export const toolTabIds = ['connection', 'settings', 'monitor', 'log'] as const;
+export const toolTabIds = ['trends', 'connection', 'settings', 'monitor', 'log'] as const;
 export type ToolTabId = (typeof toolTabIds)[number];
 
 export const tabIcons: Record<PlantTabId, LucideIcon> = {
   process: Box,
+  trends: Activity,
   connection: Plug,
   settings: Settings,
   monitor: Table,

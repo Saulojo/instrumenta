@@ -279,3 +279,37 @@ test('critério 6: a banda do WebSocket por cliente fica abaixo de 100 kbit/s', 
     sentKbitPerSecond: ((frames.sentBytes + frames.sent * 8) * 8) / 1000 / seconds,
   });
 });
+
+test('D47: quem abre a planta depois vê nos Gráficos o histórico desde o início da sessão', async ({
+  page,
+  context,
+}, testInfo) => {
+  const plantId = await openPlant(page);
+  await page.waitForTimeout(4000);
+  const timeFirst = await numberAttribute(page, 'simulated-time');
+
+  // Outra aba do navegador (a dupla, o professor): a planta já roda há 4 s.
+  const late = await context.newPage();
+  const opened = Date.now();
+  await late.goto(`/plants/${plantId}#trends`);
+  await expect(late.getByTestId('graphs')).toBeVisible();
+  const points = Number(await late.getByTestId('graphs').getAttribute('data-points'));
+  const shownAfterMs = Date.now() - opened;
+  await late.getByTestId('chart-window-session').click();
+  const plot = late.getByRole('group', { name: /Gráfico Malha de nível/ });
+  await plot.focus();
+  await late.keyboard.press('Home');
+  const firstText = (await late.getByTestId('chart-cursor').textContent()) ?? '';
+
+  expect(points).toBeGreaterThanOrEqual(Math.floor(timeFirst / 0.05) - 5);
+  expect(firstText).toBe('t = 0,050 s');
+  await record(testInfo, 'd47-historico', {
+    plantId,
+    simulatedTimeWhenLateClientOpened: timeFirst,
+    historyPointsOnArrival: points,
+    pageReadyAfterMs: shownAfterMs,
+    firstSampleShown: firstText,
+  });
+  await evidence(late, testInfo, 'd47-graficos');
+  await late.close();
+});

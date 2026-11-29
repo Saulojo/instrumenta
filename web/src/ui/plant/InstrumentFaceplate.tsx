@@ -23,6 +23,7 @@ export interface InstrumentFaceplateProps {
   onForce: (value: number) => void;
   onRelease: () => void;
   onShowInMonitor: () => void;
+  onShowInChart: () => void;
   onClose: () => void;
 }
 
@@ -40,6 +41,7 @@ export function InstrumentFaceplate({
   onForce,
   onRelease,
   onShowInMonitor,
+  onShowInChart,
   onClose,
 }: InstrumentFaceplateProps) {
   const { t, i18n } = useTranslation();
@@ -136,9 +138,14 @@ export function InstrumentFaceplate({
             : undefined
         }
         links={
-          <button type="button" className="plant-faceplate__link" onClick={onShowInMonitor}>
-            {t('faceplate.viewInMonitor')}
-          </button>
+          <>
+            <button type="button" className="plant-faceplate__link" onClick={onShowInMonitor}>
+              {t('faceplate.viewInMonitor')}
+            </button>
+            <button type="button" className="plant-faceplate__link" onClick={onShowInChart}>
+              {t('faceplate.openChart')}
+            </button>
+          </>
         }
         onClose={onClose}
         data-testid="faceplate"

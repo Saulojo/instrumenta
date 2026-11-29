@@ -103,6 +103,14 @@ export interface HelloMessage {
   protocolVersion: number;
 }
 
+export interface HistoryMessage {
+  type: 'history';
+  run: number;
+  times: number[];
+  inputs: number[][];
+  outputs: number[][];
+}
+
 export interface IncompatibleMessage {
   type: 'incompatible';
   serverProtocolVersion: number;
@@ -330,7 +338,7 @@ export interface PlantSettingsInfo {
 }
 
 export const PlantSocketProtocol = {
-  version: 3,
+  version: 4,
   path: '/api/plants/{id}/ws',
 } as const;
 
@@ -417,6 +425,7 @@ export type ServerMessage =
   | IncompatibleMessage
   | SocketErrorMessage
   | StateMessage
+  | HistoryMessage
   | ModbusStatusMessage
   | AlarmsMessage
   | SettingsMessage

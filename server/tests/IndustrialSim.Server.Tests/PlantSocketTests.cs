@@ -69,6 +69,34 @@ public class PlantSocketTests(ITestOutputHelper output)
         Assert.True(kbitPerSecond <= 100, $"banda de {kbitPerSecond:F1} kbit/s");
     }
 
+    /// <summary>D47: quem conecta depois recebe, logo depois do welcome, o histórico da sessão.</summary>
+    [Fact]
+    public async Task LateClient_GetsTheSessionHistory_RightAfterTheWelcome()
+    {
+        using var factory = new SimulationFactory();
+        PlantSummary plant = await CreatePlant(factory);
+        await using (var first = await PlantSocketClient.ConnectAsync(factory, plant.Id))
+        {
+            await first.HelloAsync();
+            await first.NextStateAsync(s => s.Time >= 1.0);
+        }
+
+        await using var late = await PlantSocketClient.ConnectAsync(factory, plant.Id);
+        WelcomeMessage welcome = await late.HelloAsync();
+        HistoryMessage history = Assert.IsType<HistoryMessage>(await late.ReceiveAsync());
+        StateMessage state = await late.NextStateAsync();
+
+        output.WriteLine($"{history.Times.Count} amostras, de {history.Times[0]:F2} s a {history.Times[^1]:F2} s; estado em {state.Time:F2} s");
+        Assert.Equal(0, history.Run);
+        Assert.True(history.Times.Count >= 20, $"{history.Times.Count} amostras");
+        Assert.Equal(0.05, history.Times[0], 9);
+        Assert.All(history.Times.Zip(history.Times.Skip(1)), pair => Assert.Equal(0.05, pair.Second - pair.First, 6));
+        Assert.All(history.Inputs, row => Assert.Equal(welcome.Inputs.Count, row.Count));
+        Assert.All(history.Outputs, row => Assert.Equal(welcome.Outputs.Count, row.Count));
+        Assert.Equal(history.Times.Count, history.Outputs.Count);
+        Assert.True(state.Time >= history.Times[^1]);
+    }
+
     [Fact]
     public async Task OtherProtocolVersion_GetsIncompatible_AndTheServerCloses()
     {

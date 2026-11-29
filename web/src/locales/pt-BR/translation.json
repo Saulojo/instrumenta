@@ -170,6 +170,7 @@
     "tabsLabel": "Abas da planta",
     "tabs": {
       "process": "Processo",
+      "trends": "Gráficos",
       "connection": "Conexão",
       "settings": "Configurações",
       "monitor": "Monitor",
@@ -536,7 +537,8 @@
     "modbusAddress": "Endereço no Modbus",
     "modbusAddressValue": "{{area}} {{address}} ({{classic}})",
     "viewInMonitor": "Ver no monitor",
-    "forceInputLabel": "Valor a forçar de {{tag}} ({{unit}})"
+    "forceInputLabel": "Valor a forçar de {{tag}} ({{unit}})",
+    "openChart": "Gráfico"
   },
   "hmi": {
     "faultMark": "FALHA",
@@ -552,9 +554,10 @@
     "stopped": "parada",
     "forcedNone": "Nenhum. Para forçar, abra o detalhe de um instrumento.",
     "forcedToast": "{{signal}} forçado em {{value}}",
-    "disturbancesHint": "Vale no passo seguinte da simulação. Veja a resposta nas tendências.",
+    "disturbancesHint": "Vale no passo seguinte da simulação. Veja a resposta em Gráficos.",
     "copiedAddress": "Endereço do servidor copiado",
-    "copiedPort": "Porta copiada"
+    "copiedPort": "Porta copiada",
+    "openTrendsTab": "Abrir na aba Gráficos"
   },
   "nav": {
     "label": "Menu principal",
@@ -622,6 +625,10 @@
     "noResults": "Nada encontrado para “{{query}}”.",
     "footer": "Um clique abre a ferramenta numa aba (ou vai para ela, se já estiver aberta). As abas ficam lembradas neste navegador.",
     "tools": {
+      "trends": {
+        "name": "Gráficos",
+        "description": "Tendências grandes da sessão, cursor e CSV"
+      },
       "connection": {
         "name": "Conexão",
         "description": "IP, porta, Unit ID e mestres"
@@ -676,9 +683,10 @@
       "measurements": "Medições",
       "valvePositions": "Válvulas: posição",
       "masterCommands": "Comandos do mestre",
-      "discrete": "Discretos"
+      "discrete": "Discretos",
+      "disturbances": "Distúrbios"
     },
-    "legendHint": "As linhas diferem pela cor e pelo traço. Histórico desde o início desta sessão da planta.",
+    "legendHint": "As linhas diferem pela cor e pelo traço, em % da faixa de cada instrumento. Histórico desde o início desta sessão da planta.",
     "chartOptions": "Opções do gráfico {{name}}",
     "presets": {
       "level": {
@@ -688,6 +696,12 @@
       "pressure": {
         "title": "Malha de pressão",
         "subtitle": "PT-101 · FV-103 · faixa normal ao fundo"
+      },
+      "measurements": {
+        "title": "Medições"
+      },
+      "discrete": {
+        "title": "Discretos"
       }
     },
     "command": "cmd",
@@ -695,6 +709,8 @@
     "axisMinutesAgo": "−{{count}} min",
     "axisNow": "agora",
     "cursorTime": "t = {{time}} s",
-    "marksHint": "Marcas no eixo do tempo: distúrbios, pausas, reinícios, valores forçados e mudanças de configuração. Arraste para dar zoom num trecho, ou use os botões + e −."
+    "marksHint": "Marcas no eixo do tempo: distúrbios, pausas, reinícios, valores forçados e mudanças de configuração. Arraste para dar zoom num trecho, ou use os botões + e −.",
+    "empty": "Nenhum sinal escolhido para este gráfico.",
+    "plotLabel": "Gráfico {{name}}: use as setas para mover o cursor e Esc para tirá-lo"
   }
 }

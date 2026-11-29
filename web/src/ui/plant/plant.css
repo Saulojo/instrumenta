@@ -1017,3 +1017,134 @@
     display: none;
   }
 }
+
+/* Gráficos (T25) */
+.graphs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.graphs__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border: var(--line-width-border) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.graphs__label,
+.graphs__cursor {
+  color: var(--color-text-muted);
+}
+
+.graphs__cursor {
+  font-family: var(--font-family-mono);
+}
+
+.graphs__export {
+  margin-left: auto;
+}
+
+.graphs__body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.graphs__signals {
+  display: flex;
+  flex: 0 1 17rem;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: var(--line-width-border) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.graphs__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.graphs__charts {
+  display: flex;
+  flex: 999 1 40rem;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.graphs__plot {
+  border-radius: var(--radius-sm);
+  cursor: crosshair;
+}
+
+.graphs__cursor-line {
+  stroke: var(--color-text);
+  stroke-width: var(--line-width-border);
+  vector-effect: non-scaling-stroke;
+}
+
+.graphs__axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.graphs__empty {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.graphs__discrete {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.graphs__discrete-row {
+  display: grid;
+  grid-template-columns: 8rem 1fr 6rem;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.graphs__discrete-label {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+}
+
+.graphs__discrete-bar {
+  width: 100%;
+  height: var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+}
+
+.graphs__discrete-on {
+  fill: var(--color-equipment-on);
+}
+
+.graphs__discrete-value {
+  text-align: right;
+}
+
+.process__trends-link {
+  margin-left: auto;
+}
+
+.graphs__plot:focus-visible {
+  outline: var(--line-width-focus) solid var(--color-focus);
+  outline-offset: var(--line-width-focus);
+}

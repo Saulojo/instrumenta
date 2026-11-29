@@ -14,7 +14,9 @@ import { ModbusAreas } from '../../net/contracts.generated';
 import { logLimit, PlantStore, type PlantStoreOptions } from '../../net/plantStore';
 import { AppLink } from '../AppLink';
 import { formatNumber, signalLabel, socketErrorText, translateDynamic } from '../format';
+import { chartPresets, chartSignals } from './charts';
 import { ConnectionTab } from './ConnectionTab';
+import { GraphsTab } from './GraphsTab';
 import { LogTab } from './LogTab';
 import { masterInfo, useDelayed, useRecentExceptions } from './masterState';
 import { MonitorTab } from './MonitorTab';
@@ -60,6 +62,8 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
   const [instrument, setInstrument] = useState<string | null>(null);
   const [dismissedPairing, setDismissedPairing] = useState<string | null>(null);
   const [frozenSince, setFrozenSince] = useState<Date | null>(null);
+  /** Sinais mostrados na aba Gráficos; nulo até o welcome (aí, os dos gráficos do cenário). */
+  const [chartSelection, setChartSelection] = useState<ReadonlySet<string> | null>(null);
   const subscribeMonitor = useCallback((enabled: boolean) => store.setMonitor(enabled), [store]);
   const release = useCallback(
     (area: string, signal: string) => store.releaseInput(area, signal),
@@ -100,6 +104,28 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
         label: signalLabel(t, scenarioId, o.name),
       }))
     : [];
+
+  const defaultSelection = (): ReadonlySet<string> => {
+    if (!welcome) return new Set();
+    const signals = chartSignals(welcome);
+    return new Set([
+      ...chartPresets(scenarioId, signals).flatMap((p) => p.signals),
+      ...signals.filter((s) => s.group === 'discrete' && s.source === 'outputs').map((s) => s.name),
+    ]);
+  };
+  const selected = chartSelection ?? defaultSelection();
+
+  function toggleChartSignal(signal: string) {
+    const next = new Set(selected);
+    if (next.has(signal)) next.delete(signal);
+    else next.add(signal);
+    setChartSelection(next);
+  }
+
+  function showInChart(signal: string) {
+    if (!selected.has(signal)) setChartSelection(new Set([...selected, signal]));
+    tabs.select('trends');
+  }
 
   function openInstrument(signal: string | null) {
     setInstrument(signal);
@@ -238,10 +264,27 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
                       onOpenInstrument={openInstrument}
                       onOpenConnection={() => tabs.select('connection')}
                       onShowInMonitor={() => tabs.select('monitor')}
+                      onShowInChart={showInChart}
+                      onOpenTrends={() => tabs.select('trends')}
                       onDisturbance={(input, value) => store.setDisturbance(input, value)}
                       onForce={force}
                       onRelease={release}
                     />
+                  )}
+
+                  {tabs.active === 'trends' && (
+                    <section className="plant-tool" aria-labelledby="tool-trends">
+                      <h2 id="tool-trends" className="ui-visually-hidden">
+                        {t('plant.tabs.trends')}
+                      </h2>
+                      <GraphsTab
+                        welcome={welcome}
+                        history={view.history}
+                        historyLength={view.historyLength}
+                        selected={selected}
+                        onToggle={toggleChartSignal}
+                      />
+                    </section>
                   )}
 
                   {tabs.active === 'connection' && (
@@ -286,6 +329,7 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
                         onForce={(area, signal, value) => store.forceInput(area, signal, value)}
                         onRelease={release}
                         onOpenInstrument={openInstrument}
+                        onShowInChart={showInChart}
                         instruments={instruments.map((i) => i.signal)}
                       />
                     </section>
