@@ -1,11 +1,18 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { HealthStatus } from './HealthStatus';
+import { AppLink } from './AppLink';
+import { HomePage } from './home/HomePage';
 import { IoMapPrintPage } from './IoMapPrintPage';
-import { ioMapPlantIdFromPath, navigate, plantIdFromPath, usePath } from './navigation';
+import { scenariosPath } from './links';
+import { ioMapPlantIdFromPath, plantIdFromPath, usePath } from './navigation';
 import { PlantPage } from './plant/PlantPage';
-import { ScenarioPicker } from './ScenarioPicker';
+import { ScenariosPage } from './scenarios/ScenariosPage';
+import { SiteLayout } from './shell/SiteLayout';
 
+/**
+ * Rotas: `/` início (T01), `/scenarios` cenários (T03), `/plants/{id}` a planta e `/plants/{id}/io-map` o mapa
+ * de I/O para imprimir. Fora da planta, barra global e rodapé (T02); a planta ganha as abas na parte E da D2.
+ */
 export function App() {
   const { t } = useTranslation();
   const path = usePath();
@@ -20,33 +27,24 @@ export function App() {
     return <IoMapPrintPage plantId={ioMapPlantId} />;
   }
 
-  return (
-    <div className={plantId ? 'app app--wide' : 'app'}>
-      <header className="app__header">
-        <h1 className="app__title">
-          <a
-            className="app__home"
-            href="/"
-            onClick={(event) => {
-              event.preventDefault();
-              navigate('/');
-            }}
-          >
-            {t('app.title')}
-          </a>
-        </h1>
-        {!plantId && <p className="app__subtitle">{t('app.subtitle')}</p>}
-      </header>
-      <main>
-        {plantId ? (
+  if (plantId) {
+    return (
+      <div className="app app--wide">
+        <header className="app__header">
+          <h1 className="app__title">
+            <AppLink to="/" className="app__home">
+              {t('app.title')}
+            </AppLink>
+          </h1>
+        </header>
+        <main>
           <PlantPage key={plantId} plantId={plantId} />
-        ) : (
-          <div className="stack">
-            <ScenarioPicker />
-            <HealthStatus />
-          </div>
-        )}
-      </main>
-    </div>
+        </main>
+      </div>
+    );
+  }
+
+  return (
+    <SiteLayout path={path}>{path === scenariosPath ? <ScenariosPage /> : <HomePage />}</SiteLayout>
   );
 }

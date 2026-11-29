@@ -28,10 +28,25 @@ export async function record(testInfo: TestInfo, name: string, data: object): Pr
   }
 }
 
-/** Abre uma planta nova da caldeira pela tela inicial e espera a IHM conectar. */
+/**
+ * Cria a planta pelo caminho da interface (Etapa D2): cenários (T03), "Abrir planta" no cartão da caldeira e
+ * "Abrir planta" no diálogo (T04), com a comunicação padrão.
+ */
+export async function createPlantFromScenarios(page: Page): Promise<void> {
+  await page.goto('/scenarios');
+  await page
+    .getByRole('article', { name: 'Caldeira com tubulão' })
+    .getByRole('button', { name: 'Abrir planta' })
+    .click();
+  await page
+    .getByRole('dialog', { name: 'Abrir planta' })
+    .getByRole('button', { name: 'Abrir planta' })
+    .click();
+}
+
+/** Abre uma planta nova da caldeira pela seleção de cenários e espera a IHM conectar. */
 export async function openPlant(page: Page): Promise<string> {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Abrir planta' }).click();
+  await createPlantFromScenarios(page);
   await page.waitForURL(/\/plants\/[0-9a-f-]+$/);
   await expect(page.getByTestId('connection-status')).toHaveAttribute('data-status', 'connected');
   return new URL(page.url()).pathname.split('/').at(-1) ?? '';

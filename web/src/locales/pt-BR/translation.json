@@ -1,19 +1,16 @@
 {
   "common": {
     "close": "Fechar",
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "opensNewTab": "abre em nova aba",
+    "tryAgain": "Tentar de novo"
   },
   "app": {
     "title": "IndustrialSim Web",
     "subtitle": "Simulador de plantas industriais de processo contínuo",
-    "home": "Início"
-  },
-  "health": {
-    "heading": "Servidor",
-    "loading": "Consultando o servidor…",
-    "version": "Versão: <value>{{version}}</value>",
-    "serverTime": "Hora do servidor: <value>{{time}}</value>",
-    "error": "Não foi possível falar com o servidor."
+    "home": "Início",
+    "brandMain": "IndustrialSim",
+    "brandSuffix": "Web"
   },
   "scenarios": {
     "heading": "Abrir uma planta",
@@ -27,6 +24,26 @@
     },
     "descriptions": {
       "caldeira": "Controle de nível (LT-101 → FV-101) e de pressão (PT-101 → FV-102) no seu CLP; a carga é a válvula de vapor FV-103."
+    },
+    "packagesNote": "Novos cenários entram como pacotes de arquivos (modelo 3D e descrição), sem mudar o site.",
+    "sketch": {
+      "caldeira": "Esquema da caldeira: bomba, tubulão, queimador e saída de vapor"
+    },
+    "ioHeading": "Mapa Modbus",
+    "tags": {
+      "caldeira": {
+        "loops": "Malhas LIC-101 e PIC-101",
+        "advanced": "Avançado: nível a três elementos",
+        "hart": "4 instrumentos HART"
+      }
+    },
+    "ioSummary": {
+      "caldeira": {
+        "coil": "bomba",
+        "discrete-input": "chaves e estados",
+        "holding-register": "válvulas e heartbeat",
+        "input-register": "medições e diagnóstico"
+      }
     }
   },
   "errors": {
@@ -37,7 +54,8 @@
       "instance-limit-reached": "O servidor está com o máximo de plantas abertas. Tente de novo em alguns minutos.",
       "modbus-ports-exhausted": "Não há porta Modbus livre no servidor. Tente de novo em alguns minutos.",
       "invalid-request": "Pedido inválido.",
-      "network": "Não foi possível falar com o servidor."
+      "network": "Não foi possível falar com o servidor.",
+      "invalid-settings": "Formato analógico ou Unit ID inválido; a planta não foi criada."
     },
     "socket": {
       "plant-not-found": "Planta não encontrada. Ela pode ter expirado ou sido encerrada.",
@@ -337,7 +355,13 @@
     "closeTab": "Fechar a aba {{name}}",
     "tabOptions": "Opções da aba {{name}}",
     "moveTabLeft": "Mover para a esquerda",
-    "moveTabRight": "Mover para a direita"
+    "moveTabRight": "Mover para a direita",
+    "themeValue": "Tema: {{theme}}",
+    "themes": {
+      "auto": "automático",
+      "light": "claro",
+      "dark": "escuro"
+    }
   },
   "faceplate": {
     "close": "Fechar detalhe",
@@ -347,5 +371,60 @@
   },
   "hmi": {
     "faultMark": "FALHA"
+  },
+  "nav": {
+    "label": "Menu principal",
+    "homeLink": "IndustrialSim Web, página inicial",
+    "scenarios": "Cenários",
+    "help": "Ajuda e guias"
+  },
+  "home": {
+    "eyebrow": "Simulador de processo contínuo · ensino e pesquisa",
+    "heading": "Uma planta industrial no navegador, controlada pelo seu CLP",
+    "intro": "Abra uma caldeira que roda no servidor e controle-a com qualquer mestre Modbus TCP: CLP real, CODESYS, OpenPLC, SCADA ou um script. Nada para instalar.",
+    "tryWithoutAccount": "Experimentar sem conta",
+    "howItWorks": "Como funciona",
+    "steps": {
+      "open": {
+        "title": "1. Abra uma planta",
+        "text": "Escolha um cenário. A física roda no servidor a cada 10 ms; a planta não tem controle próprio."
+      },
+      "connect": {
+        "title": "2. Conecte seu mestre",
+        "text": "Configure no seu mestre o servidor, a porta e o Unit ID que a planta mostra, e aceite o pedido de conexão."
+      },
+      "control": {
+        "title": "3. Controle e observe",
+        "text": "Feche as malhas no seu programa, provoque distúrbios e acompanhe gráficos, alarmes e registradores."
+      }
+    },
+    "scenariosHeading": "Cenários",
+    "worksWith": "Funciona com o mestre que você já usa",
+    "masters": {
+      "codesys": "CODESYS",
+      "openplc": "OpenPLC",
+      "tia": "TIA Portal · MB_CLIENT",
+      "plcsim": "PLCSIM Advanced",
+      "scada": "SCADA",
+      "nodered": "Node-RED",
+      "python": "Python · pymodbus"
+    },
+    "guidesLink": "Guias de conexão passo a passo",
+    "footer": {
+      "guides": "Guias",
+      "status": "Projeto de iniciação científica · servidor no ar · versão {{version}}",
+      "statusLoading": "Projeto de iniciação científica · consultando o servidor…",
+      "statusDown": "Projeto de iniciação científica · servidor fora do ar"
+    }
+  },
+  "createPlant": {
+    "communication": "Comunicação com o mestre (pode mudar depois)",
+    "formatDefault": "{{format}} · padrão",
+    "unitIdHint": "De 1 a 255. Padrão 1.",
+    "unitIdError": "Use um número inteiro de 1 a 255.",
+    "opening": "Abrindo a planta…",
+    "reservingPort": "Reservando uma porta Modbus no servidor.",
+    "failedTitle": "Não foi possível abrir a planta",
+    "backToScenarios": "Voltar aos cenários"
   }
 }

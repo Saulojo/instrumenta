@@ -4,7 +4,14 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { recordingsDir } from '../playwright.config';
 import { PlantSocketProtocol } from '../src/net/contracts.generated';
-import { evidence, modbusPort, numberAttribute, openPlant, record } from './evidence';
+import {
+  createPlantFromScenarios,
+  evidence,
+  modbusPort,
+  numberAttribute,
+  openPlant,
+  record,
+} from './evidence';
 import { ModbusMaster } from './modbusMaster';
 
 /** Critérios de validação da Etapa 7, com o servidor de verdade (evidências: ver `evidence.ts`). */
@@ -163,8 +170,7 @@ test('critério 4: um cliente com outra versão do protocolo recebe a mensagem d
     });
   });
 
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Abrir planta' }).click();
+  await createPlantFromScenarios(page);
   await expect(page.getByTestId('connection-status')).toHaveText('Versão incompatível');
   await expect(page.getByTestId('incompatible')).toHaveText(
     `Esta página usa a versão 99 do protocolo, mas o servidor usa a versão ${PlantSocketProtocol.version}. Recarregue a página (Ctrl+F5) para carregar a versão atual.`,

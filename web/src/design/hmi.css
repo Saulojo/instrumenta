@@ -77,34 +77,6 @@
   background: var(--color-alarm-1-surface);
 }
 
-/* Escolha de cenário */
-.scenario-list {
-  margin: var(--space-4) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.scenario-list__item {
-  display: flex;
-  gap: var(--space-4);
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--space-3) 0;
-  border-top: var(--line-width-border) solid var(--color-border);
-}
-
-.scenario-list__name {
-  margin: 0;
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-bold);
-}
-
-.scenario-list__description {
-  margin: var(--space-1) 0 0;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-
 /* Página da planta */
 .plant__bar {
   display: flex;
