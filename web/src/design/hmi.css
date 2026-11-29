@@ -26,7 +26,7 @@
 .button {
   display: inline-block;
   padding: var(--space-2) var(--space-3);
-  border: var(--border-width) solid var(--color-border);
+  border: var(--line-width-border) solid var(--color-border);
   border-radius: var(--radius-sm);
   font: inherit;
   font-size: var(--font-size-sm);
@@ -43,7 +43,7 @@
 
 .button--primary {
   border-color: var(--color-accent);
-  color: var(--color-surface);
+  color: var(--color-on-accent);
   background: var(--color-accent);
 }
 
@@ -62,7 +62,7 @@
   display: inline-block;
   margin: 0;
   padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-border);
+  border: var(--line-width-border) solid var(--color-border);
   border-radius: var(--radius-sm);
   font-size: var(--font-size-sm);
 }
@@ -72,9 +72,9 @@
 }
 
 .chip--abnormal {
-  border-color: var(--color-alarm);
-  color: var(--color-alarm);
-  background: var(--color-alarm-surface);
+  border-color: var(--color-alarm-1);
+  color: var(--color-alarm-1-text);
+  background: var(--color-alarm-1-surface);
 }
 
 /* Escolha de cenário */
@@ -90,7 +90,7 @@
   align-items: center;
   justify-content: space-between;
   padding: var(--space-3) 0;
-  border-top: var(--border-width) solid var(--color-border);
+  border-top: var(--line-width-border) solid var(--color-border);
 }
 
 .scenario-list__name {
@@ -171,8 +171,8 @@
   margin-bottom: var(--space-1);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
-  color: var(--color-alarm);
-  background: var(--color-alarm-surface);
+  color: var(--color-alarm-1-text);
+  background: var(--color-alarm-1-surface);
 }
 
 .alarm-list__since {
@@ -210,7 +210,7 @@
 .signal-table th,
 .signal-table td {
   padding: var(--space-1) 0;
-  border-bottom: var(--border-width) solid var(--color-border);
+  border-bottom: var(--line-width-border) solid var(--color-border);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-regular);
   text-align: left;
@@ -281,7 +281,7 @@
 
 .synoptic__switch--active {
   font-weight: var(--font-weight-bold);
-  fill: var(--color-alarm);
+  fill: var(--color-alarm-1-text);
 }
 
 /* Tendências */
@@ -290,13 +290,13 @@
   width: 100%;
   height: 12rem;
   margin-top: var(--space-2);
-  border: var(--border-width) solid var(--color-border);
+  border: var(--line-width-border) solid var(--color-border);
   background: var(--color-bg);
 }
 
 .trend__grid {
   stroke: var(--color-border);
-  stroke-width: var(--border-width);
+  stroke-width: var(--line-width-border);
   vector-effect: non-scaling-stroke;
 }
 
@@ -376,7 +376,7 @@
 .dialog {
   max-width: 28rem;
   padding: var(--space-6);
-  border: var(--border-width) solid var(--color-border);
+  border: var(--line-width-border) solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   box-shadow: var(--shadow-dialog);
@@ -395,12 +395,12 @@
   flex-wrap: wrap;
   gap: var(--space-1);
   margin-bottom: var(--space-4);
-  border-bottom: var(--border-width) solid var(--color-border);
+  border-bottom: var(--line-width-border) solid var(--color-border);
 }
 
 .tabs__tab {
   padding: var(--space-2) var(--space-4);
-  border: var(--border-width) solid transparent;
+  border: var(--line-width-border) solid transparent;
   border-bottom: none;
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   font: inherit;
@@ -447,7 +447,7 @@
   align-items: center;
   justify-content: space-between;
   padding: var(--space-1) 0;
-  border-bottom: var(--border-width) solid var(--color-border);
+  border-bottom: var(--line-width-border) solid var(--color-border);
 }
 
 /* Configurações */
@@ -472,7 +472,7 @@
 
 .settings__input {
   padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--color-border);
+  border: var(--line-width-border) solid var(--color-border);
   border-radius: var(--radius-sm);
   font: inherit;
   font-size: var(--font-size-sm);
@@ -549,7 +549,7 @@
 .io-map th,
 .io-map td {
   padding: var(--space-1) var(--space-2);
-  border-bottom: var(--border-width) solid var(--color-border);
+  border-bottom: var(--line-width-border) solid var(--color-border);
   text-align: left;
   vertical-align: middle;
 }
@@ -589,7 +589,7 @@
 
 /* Log de comunicação */
 .log__row--abnormal td {
-  color: var(--color-alarm);
+  color: var(--color-alarm-1-text);
 }
 
 .log__count {

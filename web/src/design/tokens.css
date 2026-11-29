@@ -1,23 +1,27 @@
 /*
- * Tokens de design (D19). Toda cor, fonte, espaçamento e raio da interface vem daqui.
- * Valores provisórios até a Etapa D2; o redesenho será troca destes valores.
- * IHM no estilo ISA-101: fundo neutro; cor saturada só para alarmes e estados anormais.
+ * Gerado por tools/design/tokens.mjs a partir de docs/design/tokens.json. Não edite à mão:
+ * mude o tokens.json e rode `npm run tokens` (um teste confere que este arquivo está em dia).
  */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
-  /* Fontes */
-  --font-family-base:
-    system-ui, -apple-system, 'Segoe UI', roboto, 'Helvetica Neue', arial, sans-serif;
-  --font-family-mono: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', consolas, monospace;
+  /* Fontes: famílias, pesos e entrelinha */
+  --font-family-base: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', roboto, arial, sans-serif;
+  --font-family-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', consolas, monospace;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 600;
+  --font-line-height-base: 1.5;
+  --font-line-height-tight: 1.2;
+
+  /* Tamanhos de fonte */
+  --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
   --font-size-md: 1rem;
   --font-size-lg: 1.25rem;
-  --font-size-xl: 1.75rem;
-  --font-weight-regular: 400;
-  --font-weight-bold: 600;
-  --line-height-base: 1.5;
-  --line-height-tight: 1.2;
+  --font-size-xl: 1.5rem;
+  --font-size-2xl: 2rem;
+  --font-size-value-lg: 2.5rem;
 
   /* Espaçamentos (escala de 4 px) */
   --space-1: 0.25rem;
@@ -26,84 +30,163 @@
   --space-4: 1rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
+  --space-12: 3rem;
 
   /* Raios */
   --radius-sm: 4px;
   --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
 
-  /* Cores: tema claro (padrão) */
-  --color-bg: #f2f3f4;
-  --color-surface: #fff;
-  --color-text: #1b1f23;
-  --color-text-muted: #50575e;
-  --color-border: #c9cdd1;
-  --color-accent: #2c5a85;
-  --color-alarm: #b3261e;
-  --color-alarm-surface: #fbe9e7;
-
-  /* Valor forçado (Etapa 8): estado anormal que não é alarme; contraste AA com o fundo próprio e com a superfície. */
-  --color-forced: #8e2a7a;
-  --color-forced-surface: #f6e6f3;
-
-  /* IHM (ISA-101): equipamento em cinza; água e "em operação" em tons discretos; cor forte só no alarme. */
-  --color-equipment: #8a9299;
-  --color-equipment-on: #50575e;
-  --color-water: #b9c7d4;
-  --color-overlay: rgb(0 0 0 / 40%);
-
-  /* Tendências: quatro séries distinguíveis, sem o vermelho do alarme. */
-  --color-trend-1: #2c5a85;
-  --color-trend-2: #6b4c9a;
-  --color-trend-3: #2e7d6b;
-  --color-trend-4: #8a6d1f;
-
-  /* Traços, texto pequeno e sombra do diálogo */
-  --border-width: 1px;
+  /* Espessuras de traço (bordas, tubulações, tendências, foco) */
+  --line-width-border: 1px;
+  --line-width-control: 1px;
   --line-width-pipe: 3px;
   --line-width-trend: 2px;
-  --font-size-xs: 0.75rem;
+  --line-width-focus: 2px;
+  --line-width-alarm-outline: 1.5px;
+
+  /* Alvos de toque e clique (WCAG 2.5.8; VR) */
+  --size-target-min: 24px;
+  --size-target-comfortable: 44px;
+  --size-target-vr: 64px;
+
+  /* Sombras */
+  --shadow-popover: 0 4px 16px rgb(0 0 0 / 18%);
   --shadow-dialog: 0 8px 24px rgb(0 0 0 / 25%);
+
+  /* Cores: tema claro (padrão) */
+  --color-bg: #e9ebed;
+  --color-surface: #fff;
+  --color-surface-sunken: #f3f4f6;
+  --color-border: #cdd2d7;
+  --color-border-strong: #6e7780;
+  --color-text: #1a1d21;
+  --color-text-muted: #4d555d;
+  --color-text-disabled: #8a929a;
+  --color-accent: #1c5a91;
+  --color-accent-hover: #154773;
+  --color-on-accent: #fff;
+  --color-focus: #1c5a91;
+  --color-equipment: #6e7780;
+  --color-equipment-on: #3b434b;
+  --color-water: #c3d0dc;
+  --color-alarm-1: #c8102e;
+  --color-on-alarm-1: #fff;
+  --color-alarm-1-text: #b00020;
+  --color-alarm-1-surface: #fde8ea;
+  --color-alarm-2: #f28c00;
+  --color-on-alarm-2: #1a1d21;
+  --color-alarm-2-text: #954700;
+  --color-alarm-2-surface: #fff0dc;
+  --color-alarm-2-edge: #1a1d21;
+  --color-alarm-3: #f5d000;
+  --color-on-alarm-3: #1a1d21;
+  --color-alarm-3-text: #6b5800;
+  --color-alarm-3-surface: #fff8d6;
+  --color-alarm-3-edge: #1a1d21;
+  --color-forced: #8e2a7a;
+  --color-forced-surface: #f6e6f3;
+  --color-fault: #006b73;
+  --color-fault-surface: #e0f2f3;
+  --color-trend-1: #1c5a91;
+  --color-trend-2: #6b4c9a;
+  --color-trend-3: #2f7a3e;
+  --color-trend-4: #7a5c3a;
+  --color-trend-5: #4d555d;
+  --color-overlay: rgb(0 0 0 / 40%);
 }
 
-/* Tema escuro: segue o sistema, salvo escolha explícita de tema claro. */
+/* Tema escuro: segue o sistema, salvo escolha explícita do tema claro (data-theme='light'). */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --color-bg: #15181b;
-    --color-surface: #1f2327;
-    --color-text: #e5e8eb;
-    --color-text-muted: #a5adb5;
-    --color-border: #3a4047;
-    --color-accent: #8fb8e0;
-    --color-alarm: #ff8a80;
-    --color-alarm-surface: #3b1c1a;
+    color-scheme: dark;
+
+    /* Cores: tema escuro */
+    --color-bg: #121518;
+    --color-surface: #1c2024;
+    --color-surface-sunken: #16191c;
+    --color-border: #353b42;
+    --color-border-strong: #7c858e;
+    --color-text: #e7eaed;
+    --color-text-muted: #a7afb7;
+    --color-text-disabled: #6b737b;
+    --color-accent: #8cc2f2;
+    --color-accent-hover: #a9d3f7;
+    --color-on-accent: #0b1a28;
+    --color-focus: #8cc2f2;
+    --color-equipment: #7c858e;
+    --color-equipment-on: #c6cdd4;
+    --color-water: #2d4357;
+    --color-alarm-1: #ff5c5c;
+    --color-on-alarm-1: #121518;
+    --color-alarm-1-text: #ff8a80;
+    --color-alarm-1-surface: #3d1a1c;
+    --color-alarm-2: #ff9f1a;
+    --color-on-alarm-2: #121518;
+    --color-alarm-2-text: #ffb45c;
+    --color-alarm-2-surface: #3a2610;
+    --color-alarm-2-edge: #ff9f1a;
+    --color-alarm-3: #f5d000;
+    --color-on-alarm-3: #121518;
+    --color-alarm-3-text: #f2d64b;
+    --color-alarm-3-surface: #33300f;
+    --color-alarm-3-edge: #f5d000;
     --color-forced: #e59ad6;
     --color-forced-surface: #3a1d35;
-    --color-equipment: #6b737b;
-    --color-equipment-on: #c4cbd2;
-    --color-water: #34475a;
-    --color-trend-1: #8fb8e0;
+    --color-fault: #5ccfd8;
+    --color-fault-surface: #12343a;
+    --color-trend-1: #8cc2f2;
     --color-trend-2: #b9a3dc;
-    --color-trend-3: #7fc8b5;
-    --color-trend-4: #d9bd6a;
+    --color-trend-3: #86c98f;
+    --color-trend-4: #c8a27e;
+    --color-trend-5: #a7afb7;
+    --color-overlay: rgb(0 0 0 / 60%);
   }
 }
 
+/* Tema escuro escolhido pela pessoa (data-theme='dark'), qualquer que seja o tema do sistema. */
 :root[data-theme='dark'] {
-  --color-bg: #15181b;
-  --color-surface: #1f2327;
-  --color-text: #e5e8eb;
-  --color-text-muted: #a5adb5;
-  --color-border: #3a4047;
-  --color-accent: #8fb8e0;
-  --color-alarm: #ff8a80;
-  --color-alarm-surface: #3b1c1a;
+  color-scheme: dark;
+
+  /* Cores: tema escuro */
+  --color-bg: #121518;
+  --color-surface: #1c2024;
+  --color-surface-sunken: #16191c;
+  --color-border: #353b42;
+  --color-border-strong: #7c858e;
+  --color-text: #e7eaed;
+  --color-text-muted: #a7afb7;
+  --color-text-disabled: #6b737b;
+  --color-accent: #8cc2f2;
+  --color-accent-hover: #a9d3f7;
+  --color-on-accent: #0b1a28;
+  --color-focus: #8cc2f2;
+  --color-equipment: #7c858e;
+  --color-equipment-on: #c6cdd4;
+  --color-water: #2d4357;
+  --color-alarm-1: #ff5c5c;
+  --color-on-alarm-1: #121518;
+  --color-alarm-1-text: #ff8a80;
+  --color-alarm-1-surface: #3d1a1c;
+  --color-alarm-2: #ff9f1a;
+  --color-on-alarm-2: #121518;
+  --color-alarm-2-text: #ffb45c;
+  --color-alarm-2-surface: #3a2610;
+  --color-alarm-2-edge: #ff9f1a;
+  --color-alarm-3: #f5d000;
+  --color-on-alarm-3: #121518;
+  --color-alarm-3-text: #f2d64b;
+  --color-alarm-3-surface: #33300f;
+  --color-alarm-3-edge: #f5d000;
   --color-forced: #e59ad6;
   --color-forced-surface: #3a1d35;
-  --color-equipment: #6b737b;
-  --color-equipment-on: #c4cbd2;
-  --color-water: #34475a;
-  --color-trend-1: #8fb8e0;
+  --color-fault: #5ccfd8;
+  --color-fault-surface: #12343a;
+  --color-trend-1: #8cc2f2;
   --color-trend-2: #b9a3dc;
-  --color-trend-3: #7fc8b5;
-  --color-trend-4: #d9bd6a;
+  --color-trend-3: #86c98f;
+  --color-trend-4: #c8a27e;
+  --color-trend-5: #a7afb7;
+  --color-overlay: rgb(0 0 0 / 60%);
 }
