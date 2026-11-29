@@ -3,8 +3,6 @@
  * mude o tokens.json e rode `npm run tokens` (um teste confere que este arquivo está em dia).
  */
 :root {
-  color-scheme: light;
-
   /* Fontes: famílias, pesos e entrelinha */
   --font-family-base: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', roboto, arial, sans-serif;
   --font-family-mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', consolas, monospace;
@@ -44,18 +42,28 @@
   --line-width-pipe: 3px;
   --line-width-trend: 2px;
   --line-width-focus: 2px;
+  --line-width-emphasis: 2px;
   --line-width-alarm-outline: 1.5px;
 
   /* Alvos de toque e clique (WCAG 2.5.8; VR) */
   --size-target-min: 24px;
   --size-target-comfortable: 44px;
   --size-target-vr: 64px;
+  --size-control-sm: 32px;
+  --size-control-md: 40px;
+  --size-control-lg: 48px;
 
   /* Sombras */
   --shadow-popover: 0 4px 16px rgb(0 0 0 / 18%);
   --shadow-dialog: 0 8px 24px rgb(0 0 0 / 25%);
+}
 
-  /* Cores: tema claro (padrão) */
+/* Tema claro: o padrão, e o de qualquer trecho com data-theme='light' (ex.: o catálogo). */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Cores: tema claro */
   --color-bg: #e9ebed;
   --color-surface: #fff;
   --color-surface-sunken: #f3f4f6;
@@ -145,8 +153,8 @@
   }
 }
 
-/* Tema escuro escolhido pela pessoa (data-theme='dark'), qualquer que seja o tema do sistema. */
-:root[data-theme='dark'] {
+/* Tema escuro escolhido (data-theme='dark' no <html> ou num trecho), qualquer que seja o do sistema. */
+[data-theme='dark'] {
   color-scheme: dark;
 
   /* Cores: tema escuro */

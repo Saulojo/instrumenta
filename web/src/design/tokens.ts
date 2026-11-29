@@ -41,12 +41,16 @@ export const tokens = {
     pipe: '3px',
     trend: '2px',
     focus: '2px',
+    emphasis: '2px',
     'alarm-outline': '1.5px',
   },
   size: {
     'target-min': '24px',
     'target-comfortable': '44px',
     'target-vr': '64px',
+    'control-sm': '32px',
+    'control-md': '40px',
+    'control-lg': '48px',
   },
   shadow: {
     popover: '0 4px 16px rgb(0 0 0 / 18%)',

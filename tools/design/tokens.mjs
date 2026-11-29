@@ -87,16 +87,26 @@ function colorLines(colors, indent) {
 /** Conteúdo de web/src/design/tokens.css. */
 export function renderCss(tokens) {
   validate(tokens);
-  const lines = ['/*', ...header.map((l) => ` * ${l}`), ' */', ':root {', '  color-scheme: light;', ''];
-  for (const section of scalarSections) {
+  const lines = ['/*', ...header.map((l) => ` * ${l}`), ' */', ':root {'];
+  for (const [index, section] of scalarSections.entries()) {
+    if (index > 0) {
+      lines.push('');
+    }
     lines.push(`  /* ${sectionTitles[section]} */`);
     for (const [key, value] of Object.entries(tokens[section])) {
       lines.push(`  --${section}-${key}: ${value};`);
     }
-    lines.push('');
   }
-  lines.push('  /* Cores: tema claro (padrão) */', ...colorLines(tokens.color.light, '  '), '}', '');
+  lines.push('}', '');
   lines.push(
+    "/* Tema claro: o padrão, e o de qualquer trecho com data-theme='light' (ex.: o catálogo). */",
+    ":root,\n[data-theme='light'] {",
+    '  color-scheme: light;',
+    '',
+    '  /* Cores: tema claro */',
+    ...colorLines(tokens.color.light, '  '),
+    '}',
+    '',
     "/* Tema escuro: segue o sistema, salvo escolha explícita do tema claro (data-theme='light'). */",
     '@media (prefers-color-scheme: dark) {',
     "  :root:not([data-theme='light']) {",
@@ -107,8 +117,8 @@ export function renderCss(tokens) {
     '  }',
     '}',
     '',
-    "/* Tema escuro escolhido pela pessoa (data-theme='dark'), qualquer que seja o tema do sistema. */",
-    ":root[data-theme='dark'] {",
+    "/* Tema escuro escolhido (data-theme='dark' no <html> ou num trecho), qualquer que seja o do sistema. */",
+    "[data-theme='dark'] {",
     '  color-scheme: dark;',
     '',
     '  /* Cores: tema escuro */',

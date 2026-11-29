@@ -39,7 +39,8 @@ test('o tema escuro vale pelo sistema e pela escolha explícita', () => {
   const css = renderCss(tokens);
   assert.ok(css.includes('@media (prefers-color-scheme: dark)'));
   assert.ok(css.includes(":root:not([data-theme='light'])"));
-  assert.ok(css.includes(":root[data-theme='dark']"));
+  assert.ok(css.includes("\n[data-theme='dark'] {"));
+  assert.ok(css.includes(":root,\n[data-theme='light'] {"));
   assert.equal(css.split('--color-bg: #121518;').length - 1, 2);
 });
 
