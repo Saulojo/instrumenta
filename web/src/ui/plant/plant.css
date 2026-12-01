@@ -236,8 +236,22 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+/* Cartões da mesma linha com a mesma altura, como no protótipo. */
+.launcher__grid > li {
+  display: flex;
+}
+
+/* Selo "aberta": só informa (não é clicável), então não precisa da altura de um alvo. */
+.launcher__badge {
+  min-height: 0;
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+
 .launcher__item {
   display: flex;
+  flex: 1 1 auto;
   gap: var(--space-3);
   align-items: flex-start;
   width: 100%;
