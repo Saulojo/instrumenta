@@ -600,7 +600,7 @@
     },
     "guidesLink": "Guias de conexão passo a passo",
     "footer": {
-      "guides": "Guias",
+      "guides": "Documentação",
       "status": "Projeto de iniciação científica · servidor no ar · versão {{version}}",
       "statusLoading": "Projeto de iniciação científica · consultando o servidor…",
       "statusDown": "Projeto de iniciação científica · servidor fora do ar"
@@ -717,9 +717,9 @@
   },
   "docs": {
     "loading": "Carregando a documentação…",
-    "eyebrow": "Documentação · aberta, sem login",
+    "eyebrow": "Documentação",
     "heading": "Documentação do IndustrialSim Web",
-    "intro": "Guias passo a passo para conectar o seu mestre Modbus à planta, com o mapa de registradores, a escala dos sinais e o pareamento. Comece pelo guia geral e depois siga o do seu mestre.",
+    "intro": "Tudo o que você precisa para abrir uma planta, ligar o seu mestre Modbus e usar a IHM: um tutorial para começar, guias passo a passo para cada mestre e a referência dos sinais, das escalas e dos problemas comuns.",
     "home": "Documentação",
     "navLabel": "Guias",
     "searchLabel": "Buscar nos guias",
@@ -728,19 +728,8 @@
     "groups": {
       "start": "Começar",
       "masters": "Conectar o mestre",
+      "usage": "Usar a planta",
       "reference": "Referência"
-    },
-    "nav": {
-      "modbus": "Conectar um mestre à planta",
-      "codesys": "CODESYS",
-      "openplc": "OpenPLC",
-      "tia-portal": "TIA Portal (MB_CLIENT)",
-      "python": "Python (pymodbus)",
-      "com0com": "HART pelo PACTware (com0com)"
-    },
-    "status": {
-      "tested": "Testado",
-      "untested": "Não testado"
     },
     "onThisPage": "Nesta página",
     "anchor": "Link para a seção {{section}}",

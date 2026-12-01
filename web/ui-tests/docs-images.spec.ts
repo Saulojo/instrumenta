@@ -97,3 +97,96 @@ test('imagens das abas Conexão, Configurações e Monitor', async ({ page }) =>
   await settle(page);
   await shot(page.getByTestId('monitor'), 'monitor.png');
 });
+
+/** Mestre conectado, LSHH-101 em alarme e LT-101 forçado: a tela com o que os guias explicam. */
+const busy = (m: Messages) => {
+  connected(m);
+  Object.assign(m.alarms, {
+    active: [
+      {
+        signal: 'LSHH-101',
+        sinceTime: 26.9,
+        sinceUtc: new Date(fixedNow.getTime() - 3000).toISOString(),
+        priority: 2,
+      },
+    ],
+  });
+  Object.assign(m.forced, { inputs: [{ area: 'input-register', signal: 'LT-101', value: 1 }] });
+};
+
+test('imagens da tela da planta (tela-da-planta.md, exportar.md)', async ({ page }) => {
+  await useTheme(page, 'light');
+  await mockServer(page, { edit: busy });
+  await page.goto(plantPath);
+  await expect(page.getByTestId('tag-LT-101')).toBeVisible();
+  await settle(page);
+  await page.screenshot({ path: join(outDir, 'processo.png') });
+  await shot(page.locator('.plant__top'), 'barra-de-estado.png');
+
+  await page.getByTestId('tag-LT-101').click();
+  await expect(page.getByTestId('faceplate')).toBeVisible();
+  await settle(page);
+  await shot(page.getByTestId('faceplate'), 'detalhe-instrumento.png');
+  await page.keyboard.press('Escape');
+
+  await page.getByTestId('new-tab').click();
+  await settle(page);
+  await shot(page.locator('.launcher'), 'nova-aba.png');
+  await page.keyboard.press('Escape');
+
+  await page.getByTestId('export-menu').click();
+  await settle(page);
+  await shot(page.locator('.plant-status .ui-popover'), 'exportar.png');
+});
+
+test('imagens de Gráficos, Log e Configurações', async ({ page }) => {
+  await useTheme(page, 'light');
+  await mockServer(page, {
+    edit: (m) => {
+      connected(m);
+      const entry = (id: number, kind: string, args: Record<string, string>, count = 1) => ({
+        id,
+        sequence: id,
+        kind,
+        firstUtc: new Date(fixedNow.getTime() - (30 - id) * 1000).toISOString(),
+        timeUtc: new Date(fixedNow.getTime() - (30 - id) * 1000).toISOString(),
+        count,
+        arguments: Object.entries(args).map(([name, value]) => ({ name, value })),
+      });
+      Object.assign(m.log, {
+        entries: [
+          entry(1, 'pairing-requested', { address: '192.168.0.20' }),
+          entry(2, 'pairing-accepted', { address: '192.168.0.20', author: '192.168.0.15' }),
+          entry(3, 'connection-authorized', { address: '192.168.0.20', port: '50109' }),
+          entry(
+            4,
+            'modbus-exception',
+            { address: '192.168.0.20', function: '3', code: '2', register: '200' },
+            4,
+          ),
+          entry(5, 'setting-changed', {
+            setting: 'format',
+            old: 'counts27648',
+            new: 'float32',
+            author: '192.168.0.15',
+          }),
+        ],
+      });
+    },
+  });
+  await page.goto(`${plantPath}#trends`);
+  await expect(page.getByTestId('chart-level')).toBeVisible();
+  await settle(page);
+  await page.screenshot({ path: join(outDir, 'graficos.png') });
+
+  await page.goto(`${plantPath}#log`);
+  await expect(page.getByTestId('log-entry').first()).toBeVisible();
+  await settle(page);
+  await shot(page.getByTestId('log'), 'log.png');
+
+  await page.goto(`${plantPath}#settings`);
+  await page.getByTestId('settings-format-float32').check();
+  await page.getByTestId('settings-unit-id').fill('255');
+  await settle(page);
+  await shot(page.locator('.settings-bar'), 'configuracoes-pendentes.png');
+});

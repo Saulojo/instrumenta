@@ -18,23 +18,21 @@ const images = import.meta.glob<string>('../../../../docs/guias/img/*.{png,jpg,j
   eager: true,
 });
 
-/** Grupos e ordem da navegação; cada guia é o nome do arquivo sem `.md`. */
+/**
+ * Grupos e ordem da navegação, no modelo Diátaxis (tutorial, guias de tarefa, referência, explicação); cada
+ * página é o nome do arquivo sem `.md`. O título da página (o `#` do Markdown) é o mesmo na navegação, nos
+ * cartões e nos links entre páginas.
+ */
 export const docGroups = [
-  { id: 'start', guides: ['modbus'] },
-  { id: 'masters', guides: ['codesys', 'openplc', 'tia-portal', 'python'] },
-  { id: 'reference', guides: ['com0com'] },
+  { id: 'start', guides: ['primeiros-passos', 'conceitos'] },
+  { id: 'masters', guides: ['modbus', 'codesys', 'openplc', 'tia-portal', 'python'] },
+  {
+    id: 'usage',
+    guides: ['tela-da-planta', 'graficos', 'monitor-e-log', 'configuracoes', 'exportar'],
+  },
+  { id: 'reference', guides: ['caldeira', 'mapa-e-escala', 'problemas'] },
 ] as const;
 export type DocGroupId = (typeof docGroups)[number]['id'];
-
-/** Situação de cada guia (vem de `docs/guias/README.md`): testado de ponta a ponta ou só escrito. */
-export const guideStatus: Record<string, 'tested' | 'untested'> = {
-  modbus: 'tested',
-  codesys: 'tested',
-  python: 'tested',
-  com0com: 'tested',
-  openplc: 'untested',
-  'tia-portal': 'untested',
-};
 
 export interface DocHeading {
   depth: number;

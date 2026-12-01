@@ -123,7 +123,7 @@ const screens: readonly Screen[] = [
     name: 't26-documentacao',
     path: '/docs',
     act: async (page) => {
-      await expect(page.getByTestId('doc-card-modbus')).toBeVisible();
+      await expect(page.getByTestId('doc-card-primeiros-passos')).toBeVisible();
     },
   },
   {

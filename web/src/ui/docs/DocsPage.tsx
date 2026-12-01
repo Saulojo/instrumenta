@@ -1,22 +1,28 @@
 import {
+  Activity,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
   BookOpen,
-  Cable,
   ChevronRight,
-  CircleCheck,
-  CircleDashed,
   CircuitBoard,
   Clock,
   Cpu,
+  Download,
   ExternalLink,
   Factory,
+  Flame,
   House,
+  LayoutDashboard,
+  LifeBuoy,
+  Lightbulb,
+  Map as MapIcon,
   Plug,
   Rocket,
   Search,
+  Settings,
   SquareTerminal,
+  Table,
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
@@ -25,10 +31,9 @@ import { Input } from '../../design/components';
 import { cx } from '../../design/components/cx';
 import { Icon } from '../../design/Icon';
 import { AppLink } from '../AppLink';
-import { translateDynamic } from '../format';
 import { docPath, docsPath, repoUrl } from '../links';
 import { searchText } from '../plant/TabLauncher';
-import { docGroups, docs, findDoc, guideStatus, type Doc, type DocGroupId } from './content';
+import { docGroups, docs, findDoc, type Doc, type DocGroupId } from './content';
 import { Markdown } from './Markdown';
 
 /** Guia pedido no caminho (`/docs/codesys` → `codesys`); nulo na página inicial da documentação. */
@@ -41,15 +46,25 @@ export function docSlugFromPath(path: string): string | null {
 const groupIcons: Record<DocGroupId, LucideIcon> = {
   start: Rocket,
   masters: Plug,
+  usage: LayoutDashboard,
   reference: BookOpen,
 };
 const guideIcons: Record<string, LucideIcon> = {
+  'primeiros-passos': Rocket,
+  conceitos: Lightbulb,
   modbus: Plug,
   codesys: Cpu,
   openplc: CircuitBoard,
   'tia-portal': Factory,
   python: SquareTerminal,
-  com0com: Cable,
+  'tela-da-planta': LayoutDashboard,
+  graficos: Activity,
+  'monitor-e-log': Table,
+  configuracoes: Settings,
+  exportar: Download,
+  caldeira: Flame,
+  'mapa-e-escala': MapIcon,
+  problemas: LifeBuoy,
 };
 const guideIcon = (slug: string): LucideIcon => guideIcons[slug] ?? BookOpen;
 
@@ -83,8 +98,9 @@ export default function DocsPage({ path }: DocsPageProps) {
   );
 }
 
-function navLabel(t: Parameters<typeof translateDynamic>[0], slug: string): string {
-  return translateDynamic(t, `docs.nav.${slug}`, slug);
+/** Título de uma página, o mesmo na navegação, nos cartões e no anterior/próximo. */
+function titleOf(slug: string): string {
+  return findDoc(slug)?.title ?? slug;
 }
 
 function DocsNav({ current }: { current: string | null }) {
@@ -164,7 +180,7 @@ function DocsNav({ current }: { current: string | null }) {
                 <Icon icon={guideIcon(r.doc.slug)} size={16} className="docs-nav__icon" />
                 <span>
                   {r.section && (
-                    <span className="docs-nav__result-guide">{navLabel(t, r.doc.slug)}</span>
+                    <span className="docs-nav__result-guide">{titleOf(r.doc.slug)}</span>
                   )}
                   {r.text}
                 </span>
@@ -193,7 +209,7 @@ function DocsNav({ current }: { current: string | null }) {
                         d.slug,
                         <>
                           <Icon icon={guideIcon(d.slug)} size={16} className="docs-nav__icon" />
-                          {navLabel(t, d.slug)}
+                          {titleOf(d.slug)}
                         </>,
                       )}
                     </li>
@@ -214,17 +230,6 @@ function DocsNav({ current }: { current: string | null }) {
       </details>
       <div className="docs-nav__full docs-nav__panel">{list}</div>
     </nav>
-  );
-}
-
-function StatusChip({ slug }: { slug: string }) {
-  const { t } = useTranslation();
-  const status = guideStatus[slug] ?? 'untested';
-  return (
-    <span className={cx('docs-status', `docs-status--${status}`)}>
-      <Icon icon={status === 'tested' ? CircleCheck : CircleDashed} size={16} />
-      {t(`docs.status.${status}`)}
-    </span>
   );
 }
 
@@ -263,7 +268,6 @@ function DocsHome() {
             <span className="docs-featured__title">{featured.title}</span>
             <span className="docs-featured__summary">{featured.summary}</span>
             <span className="docs-card__meta">
-              <StatusChip slug={featured.slug} />
               <ReadingTime doc={featured} />
             </span>
           </span>
@@ -275,7 +279,7 @@ function DocsHome() {
       )}
 
       {docGroups
-        .filter((group) => group.id !== 'start')
+        .filter((group) => group.guides.some((slug) => slug !== featured?.slug))
         .map((group) => (
           <section
             key={group.id}
@@ -288,7 +292,7 @@ function DocsHome() {
             </h2>
             <ul className="docs-home__cards">
               {docs
-                .filter((d) => d.group === group.id)
+                .filter((d) => d.group === group.id && d !== featured)
                 .map((d) => (
                   <li key={d.slug}>
                     <AppLink
@@ -305,7 +309,6 @@ function DocsHome() {
                       <span className="docs-card__title">{d.title}</span>
                       <span className="docs-card__summary">{d.summary}</span>
                       <span className="docs-card__meta">
-                        <StatusChip slug={d.slug} />
                         <ReadingTime doc={d} />
                       </span>
                     </AppLink>
@@ -342,7 +345,6 @@ function DocArticle({ doc }: { doc: Doc }) {
           <h1 className="doc__title">{doc.title}</h1>
         </div>
         <div className="doc__meta">
-          <StatusChip slug={doc.slug} />
           <ReadingTime doc={doc} />
           <a
             className="doc__source docs-meta"
@@ -368,7 +370,7 @@ function DocArticle({ doc }: { doc: Doc }) {
               <Icon icon={ArrowLeft} size={16} />
               {t('docs.previous')}
             </span>
-            {navLabel(t, previous.slug)}
+            {titleOf(previous.slug)}
           </AppLink>
         ) : (
           <span />
@@ -379,7 +381,7 @@ function DocArticle({ doc }: { doc: Doc }) {
               {t('docs.next')}
               <Icon icon={ArrowRight} size={16} />
             </span>
-            {navLabel(t, next.slug)}
+            {titleOf(next.slug)}
           </AppLink>
         )}
       </footer>
