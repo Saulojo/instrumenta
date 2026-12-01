@@ -723,7 +723,7 @@
     "home": "Documentação",
     "navLabel": "Guias",
     "searchLabel": "Buscar nos guias",
-    "searchPlaceholder": "Buscar: pareamento, Unit ID, CODESYS…",
+    "searchPlaceholder": "Buscar nos guias",
     "noResults": "Nada encontrado nos guias.",
     "groups": {
       "start": "Começar",
@@ -758,6 +758,11 @@
       "caution": "Cuidado"
     },
     "notFoundTitle": "Guia não encontrado",
-    "notFoundText": "Este endereço não corresponde a nenhum guia. Veja a lista na documentação."
+    "notFoundText": "Este endereço não corresponde a nenhum guia. Veja a lista na documentação.",
+    "startHere": "Comece por aqui",
+    "read": "Ler o guia",
+    "minutes_one": "{{count}} min de leitura",
+    "minutes_other": "{{count}} min de leitura",
+    "backToTop": "Voltar ao topo"
   }
 }

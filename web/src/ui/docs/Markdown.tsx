@@ -1,4 +1,12 @@
-import { Check, Copy, Link as LinkIcon } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  Info,
+  Lightbulb,
+  Link as LinkIcon,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { lexer, type Token, type Tokens } from 'marked';
@@ -25,13 +33,16 @@ function inline(tokens: readonly Token[] | undefined, fallback = ''): ReactNode 
   return tokens.map((token, index) => <Inline key={index} token={token} />);
 }
 
-/** Alerta do GitHub (`> [!NOTE]`) no começo de uma citação → tom do aviso. */
-const alertTones: Record<string, NoticeTone> = {
-  NOTE: 'info',
-  TIP: 'info',
-  IMPORTANT: 'attention',
-  WARNING: 'attention',
-  CAUTION: 'attention',
+/** Alerta do GitHub (`> [!NOTE]`) no começo de uma citação → tom, ícone e classe do aviso. */
+const alerts: Record<
+  string,
+  { tone: NoticeTone; icon: LucideIcon; kind: 'note' | 'tip' | 'warning' }
+> = {
+  NOTE: { tone: 'info', icon: Info, kind: 'note' },
+  TIP: { tone: 'info', icon: Lightbulb, kind: 'tip' },
+  IMPORTANT: { tone: 'attention', icon: TriangleAlert, kind: 'warning' },
+  WARNING: { tone: 'attention', icon: TriangleAlert, kind: 'warning' },
+  CAUTION: { tone: 'attention', icon: TriangleAlert, kind: 'warning' },
 };
 
 function Block({ token }: { token: Token }) {
@@ -131,20 +142,26 @@ function Heading({ token }: { token: Tokens.Heading }) {
 function Callout({ token }: { token: Tokens.Blockquote }) {
   const { t } = useTranslation();
   const [first, ...rest] = token.tokens;
-  let tone: NoticeTone = 'info';
+  let alert: (typeof alerts)[string] = { tone: 'info', icon: Info, kind: 'note' };
   let title: string | undefined;
   let body = token.tokens;
   if (first?.type === 'paragraph') {
     const match = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*/.exec(first.raw);
     if (match?.[1]) {
-      tone = alertTones[match[1]] ?? 'info';
+      alert = alerts[match[1]] ?? alert;
       title = t(`docs.alerts.${match[1].toLowerCase() as 'note'}`);
       const text = first.raw.slice(match[0].length);
-      body = [...(text.trim() ? (lexerParagraph(text) as Token[]) : []), ...rest];
+      body = [...(text.trim() ? lexerParagraph(text) : []), ...rest];
     }
   }
   return (
-    <Notice tone={tone} live="none" title={title} className="doc__callout">
+    <Notice
+      tone={alert.tone}
+      icon={alert.icon}
+      live="none"
+      title={title}
+      className={`doc__callout doc__callout--${alert.kind}`}
+    >
       {blocks(body)}
     </Notice>
   );

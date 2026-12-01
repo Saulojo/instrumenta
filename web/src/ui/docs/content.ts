@@ -50,6 +50,8 @@ export interface Doc {
   summary: string;
   tokens: Token[];
   headings: DocHeading[];
+  /** Tempo de leitura estimado, em minutos (cerca de 180 palavras por minuto, contando tabelas e código). */
+  minutes: number;
 }
 
 /**
@@ -119,7 +121,9 @@ function parse(slug: string, group: DocGroupId, source: string): Doc {
   const title = headings.find((h) => h.depth === 1)?.text ?? slug;
   const first = tokens.find((t): t is Tokens.Paragraph => t.type === 'paragraph');
   const summary = first ? (plain(first.tokens, first.text).split(/(?<=\.)\s/)[0] ?? '') : '';
-  return { slug, group, title, summary, tokens, headings };
+  const words = source.split(/\s+/).filter(Boolean).length;
+  const minutes = Math.max(1, Math.round(words / 180));
+  return { slug, group, title, summary, tokens, headings, minutes };
 }
 
 function load(): Doc[] {

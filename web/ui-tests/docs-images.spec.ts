@@ -11,7 +11,12 @@ import { fixedNow, mockServer, plantPath, settle, useTheme, type Messages } from
  *   DOCS_IMAGES=1 npm run ui -- docs-images
  */
 const outDir = fileURLToPath(new URL('../../docs/guias/img/', import.meta.url));
-const shot = (locator: Locator, name: string) => locator.screenshot({ path: join(outDir, name) });
+/** Recorte de um elemento; diálogos sem o canto arredondado (senão o fundo escurecido aparece nas pontas). */
+const shot = (locator: Locator, name: string) =>
+  locator.screenshot({
+    path: join(outDir, name),
+    style: '.ui-dialog { border-radius: 0; box-shadow: none; }',
+  });
 
 test.skip(!process.env.DOCS_IMAGES, 'só com DOCS_IMAGES=1');
 test.use({ viewport: { width: 1280, height: 900 } });
