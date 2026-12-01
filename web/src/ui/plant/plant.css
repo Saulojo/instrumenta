@@ -3,6 +3,15 @@
  * (T07), menu de nova aba (T23), menu da planta (T24), pareamento (T05b) e estados E01–E06. Valores do
  * protótipo da D1, só por tokens.
  */
+
+/* Entradas (parte H): o detalhe do instrumento desliza da direita; o conteúdo de uma aba esmaece ao trocar. */
+@keyframes plant-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--space-6));
+  }
+}
+
 .plant {
   display: flex;
   flex-direction: column;
@@ -51,6 +60,9 @@
   margin-bottom: var(--space-1);
   border-radius: var(--radius-md);
   color: var(--color-text);
+  transition-property: background-color;
+  transition-duration: var(--motion-duration-fast);
+  transition-timing-function: var(--motion-easing-standard);
 }
 
 .plant-tabbar__home:hover {
@@ -79,6 +91,9 @@
   color: var(--color-text);
   background: transparent;
   cursor: pointer;
+  transition-property: background-color, border-color;
+  transition-duration: var(--motion-duration-fast);
+  transition-timing-function: var(--motion-easing-standard);
 }
 
 .plant-menu__button:hover,
@@ -265,11 +280,15 @@
   text-decoration: none;
   background: var(--color-surface);
   cursor: pointer;
+  transition-property: background-color, border-color, box-shadow;
+  transition-duration: var(--motion-duration-fast);
+  transition-timing-function: var(--motion-easing-standard);
 }
 
 .launcher__item:hover {
   border-color: var(--color-accent);
   background: var(--color-surface-sunken);
+  box-shadow: var(--shadow-raised);
 }
 
 .launcher__item--instrument {
@@ -287,6 +306,14 @@
   border-radius: var(--radius-md);
   color: var(--color-accent);
   background: var(--color-surface-sunken);
+  transition-property: background-color, color;
+  transition-duration: var(--motion-duration-fast);
+  transition-timing-function: var(--motion-easing-standard);
+}
+
+.launcher__item:hover .launcher__icon {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
 }
 
 .launcher__text {
@@ -318,6 +345,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  animation-name: ui-fade-in;
+  animation-duration: var(--motion-duration-base);
+  animation-timing-function: var(--motion-easing-standard);
 }
 
 .process__main {
@@ -538,6 +568,9 @@
   width: min(26rem, 100%);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-popover);
+  animation-name: plant-slide-in;
+  animation-duration: var(--motion-duration-base);
+  animation-timing-function: var(--motion-easing-enter);
 }
 
 .plant-faceplate__link {
@@ -550,6 +583,9 @@
   text-decoration: underline;
   background: transparent;
   cursor: pointer;
+  transition-property: color;
+  transition-duration: var(--motion-duration-fast);
+  transition-timing-function: var(--motion-easing-standard);
 }
 
 /* Pareamento (T05b) */
@@ -584,6 +620,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  animation-name: ui-fade-in;
+  animation-duration: var(--motion-duration-base);
+  animation-timing-function: var(--motion-easing-standard);
 }
 
 .plant-tool__title {
@@ -708,6 +747,14 @@
   text-decoration: underline;
   background: transparent;
   cursor: pointer;
+  transition-property: color;
+  transition-duration: var(--motion-duration-fast);
+  transition-timing-function: var(--motion-easing-standard);
+}
+
+.plant-faceplate__link:hover,
+.connection__link:hover {
+  color: var(--color-accent-hover);
 }
 
 .connection__guide {
@@ -808,6 +855,9 @@
   border: var(--line-width-border) solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
+  transition-property: border-color, box-shadow;
+  transition-duration: var(--motion-duration-base);
+  transition-timing-function: var(--motion-easing-standard);
 }
 
 .settings-bar--dirty {

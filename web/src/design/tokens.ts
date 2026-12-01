@@ -55,6 +55,15 @@ export const tokens = {
   shadow: {
     popover: '0 4px 16px rgb(0 0 0 / 18%)',
     dialog: '0 8px 24px rgb(0 0 0 / 25%)',
+    raised: '0 2px 8px rgb(0 0 0 / 12%)',
+  },
+  motion: {
+    'duration-fast': '120ms',
+    'duration-base': '180ms',
+    'duration-slow': '260ms',
+    'easing-standard': 'cubic-bezier(0.2, 0, 0, 1)',
+    'easing-enter': 'cubic-bezier(0, 0, 0, 1)',
+    'easing-exit': 'cubic-bezier(0.3, 0, 1, 1)',
   },
   color: {
     light: {

@@ -131,6 +131,24 @@ describe('regra de tokens de design (stylelint)', () => {
     expect(await stylelintRules(css)).toEqual([]);
   });
 
+  it('movimento: reprova duração fixa e a forma abreviada; aceita os tokens --motion-*', async () => {
+    expect(await stylelintRules('a {\n  transition-duration: 300ms;\n}\n')).toContain(
+      'scale-unlimited/declaration-strict-value',
+    );
+    expect(await stylelintRules('a {\n  transition: color 0.2s;\n}\n')).toContain(
+      'property-disallowed-list',
+    );
+    const css = [
+      'a {',
+      '  transition-property: color;',
+      '  transition-duration: var(--motion-duration-fast);',
+      '  transition-timing-function: var(--motion-easing-standard);',
+      '}',
+      '',
+    ].join('\n');
+    expect(await stylelintRules(css)).toEqual([]);
+  });
+
   it('aceita valores vindos de tokens', async () => {
     const rules = await stylelintRules(
       'a {\n  color: var(--color-text);\n  padding: var(--space-2);\n}\n',

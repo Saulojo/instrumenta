@@ -66,3 +66,26 @@ h2 {
   color: var(--color-alarm-1-text);
   background: var(--color-alarm-1-surface);
 }
+
+/* Links: o sublinhado aparece e some suave (motion.css cuida dos componentes). */
+a {
+  text-decoration-color: currentcolor;
+  transition-property: color, text-decoration-color;
+  transition-duration: var(--motion-duration-fast);
+  transition-timing-function: var(--motion-easing-standard);
+}
+
+/*
+ * "Reduzir movimento" no sistema (WCAG 2.3.3): nenhuma transição nem animação. Fica por último, para valer sobre
+ * as regras dos componentes e das telas.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

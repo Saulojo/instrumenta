@@ -5,6 +5,7 @@ import './design/tokens.css';
 import './design/base.css';
 import './design/components.css';
 import './design/process.css';
+import './design/motion.css';
 import './ui/site.css';
 import './ui/plant/plant.css';
 import { applyTheme } from './design/theme';

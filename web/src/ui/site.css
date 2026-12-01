@@ -73,6 +73,9 @@
   font-weight: var(--font-weight-medium);
   color: var(--color-text);
   text-decoration: none;
+  transition-property: background-color, color;
+  transition-duration: var(--motion-duration-fast);
+  transition-timing-function: var(--motion-easing-standard);
 }
 
 .global-bar__link:hover {
@@ -168,6 +171,15 @@
   border: var(--line-width-border) solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
+  transition-property: border-color, box-shadow;
+  transition-duration: var(--motion-duration-base);
+  transition-timing-function: var(--motion-easing-standard);
+}
+
+.scenario-card:hover,
+.scenario-card:focus-within {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-raised);
 }
 
 .scenario-card__sketch {

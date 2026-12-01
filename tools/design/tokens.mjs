@@ -28,7 +28,16 @@ export const paths = {
 };
 
 /** Seções de tokens que não são cor, na ordem em que aparecem no CSS. */
-export const scalarSections = ['font', 'font-size', 'space', 'radius', 'line-width', 'size', 'shadow'];
+export const scalarSections = [
+  'font',
+  'font-size',
+  'space',
+  'radius',
+  'line-width',
+  'size',
+  'shadow',
+  'motion',
+];
 
 /** Comentário de cada grupo no CSS (o stylelint só aceita linha em branco antes de um comentário). */
 const sectionTitles = {
@@ -39,6 +48,7 @@ const sectionTitles = {
   'line-width': 'Espessuras de traço (bordas, tubulações, tendências, foco)',
   size: 'Alvos de toque e clique (WCAG 2.5.8; VR)',
   shadow: 'Sombras',
+  motion: 'Movimento: durações e curvas das transições (paradas com "reduzir movimento")',
 };
 
 const header = [

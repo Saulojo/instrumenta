@@ -73,9 +73,13 @@ export async function mockServer(page: Page, options: MockOptions = {}): Promise
   return messages;
 }
 
-/** Espera as fontes e o fim de qualquer transição antes de olhar a tela. */
+/** Espera as fontes e o fim das animações de entrada antes de olhar a tela. */
 export async function settle(page: Page): Promise<void> {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  // Entradas de menus, diálogos e abas (parte H): olha a tela só depois de terminarem.
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))),
+  );
   await page.waitForTimeout(100);
 }
 

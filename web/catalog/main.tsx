@@ -5,6 +5,7 @@ import '../src/design/tokens.css';
 import '../src/design/base.css';
 import '../src/design/components.css';
 import '../src/design/process.css';
+import '../src/design/motion.css';
 import './catalog.css';
 import { initI18n } from '../src/locales';
 import { Catalog } from './Catalog';

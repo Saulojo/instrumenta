@@ -210,9 +210,8 @@
 }
 
 .ui-switch[aria-checked='true'] .ui-switch__thumb {
-  right: var(--line-width-control);
-  left: auto;
   background: var(--color-on-accent);
+  transform: translateX(var(--space-4));
 }
 
 .ui-switch:disabled {

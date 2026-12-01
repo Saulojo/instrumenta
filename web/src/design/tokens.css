@@ -56,6 +56,15 @@
   /* Sombras */
   --shadow-popover: 0 4px 16px rgb(0 0 0 / 18%);
   --shadow-dialog: 0 8px 24px rgb(0 0 0 / 25%);
+  --shadow-raised: 0 2px 8px rgb(0 0 0 / 12%);
+
+  /* Movimento: durações e curvas das transições (paradas com "reduzir movimento") */
+  --motion-duration-fast: 120ms;
+  --motion-duration-base: 180ms;
+  --motion-duration-slow: 260ms;
+  --motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --motion-easing-enter: cubic-bezier(0, 0, 0, 1);
+  --motion-easing-exit: cubic-bezier(0.3, 0, 1, 1);
 }
 
 /* Tema claro: o padrão, e o de qualquer trecho com data-theme='light' (ex.: o catálogo). */
