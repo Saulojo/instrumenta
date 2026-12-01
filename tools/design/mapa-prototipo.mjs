@@ -6,6 +6,8 @@
  * e do professor". O script lê docs/design/mapa-de-telas.md e as fontes dos Artifacts em
  * docs/design/fontes/ e confere:
  *   1. a tabela de telas tem T01 a T25 (e T05b), cada uma com a prancha de wireframe (wf:) e de protótipo (pt:);
+ *      telas criadas depois do protótipo (T26 em diante) dizem "sem prancha (criada na …)" e ficam fora das
+ *      conferências de prancha;
  *   2. cada prancha citada existe no canvas.json do Artifact e tem o arquivo .dc.html;
  *   3. cada estado E01 a E10 tem prancha no protótipo (parágrafo "Pranchas dos estados no protótipo");
  *   4. nenhum link entre pranchas ("X.dc.html", no HTML ou no código) aponta para arquivo que não existe;
@@ -29,7 +31,7 @@ export const TASK_ENDS = {
   T5: 'T18-Painel',
 };
 
-/** Lê a tabela "Telas" do mapa: [{ id, name, wf, pt }]. */
+/** Lê a tabela "Telas" do mapa: [{ id, name, wf, pt, afterPrototype }]. */
 export function parseScreens(markdown) {
   const screens = [];
   for (const line of markdown.split(/\r?\n/)) {
@@ -37,7 +39,13 @@ export function parseScreens(markdown) {
     if (!match) continue;
     const wf = /wf: `([^`]+)`/.exec(line);
     const pt = /pt: `([^`]+)`/.exec(line);
-    screens.push({ id: match[1], name: match[2], wf: wf ? wf[1] : null, pt: pt ? pt[1] : null });
+    screens.push({
+      id: match[1],
+      name: match[2],
+      wf: wf ? wf[1] : null,
+      pt: pt ? pt[1] : null,
+      afterPrototype: /sem prancha \(criada na /.test(line),
+    });
   }
   return screens;
 }
@@ -141,23 +149,33 @@ export function checkAll(markdown, wireframes, prototype) {
   add(
     'Tabela tem T01 a T25',
     expected.filter((id) => !ids.has(id)).map((id) => id + ' ausente'),
-    `${screens.length} linhas (T01 a T25 e T05b)`,
+    `${screens.length} linhas (T01 a T25, T05b e as telas criadas depois)`,
   );
 
   const exists = (art, name) => art.boards.has(name) && art.files.has(name);
+  const later = screens.filter((s) => s.afterPrototype);
+  if (later.length > 0) {
+    add(
+      'Telas criadas depois do protótipo (sem prancha, marcadas no mapa)',
+      [],
+      later.map((s) => s.id).join(', '),
+    );
+  }
   add(
     'Cada tela tem prancha de wireframe que existe',
     screens
+      .filter((s) => !s.afterPrototype)
       .filter((s) => !s.wf || !exists(wireframes, s.wf))
       .map((s) => `${s.id}: ${s.wf ?? 'sem wf:'}`),
-    `${screens.length} de ${screens.length}`,
+    `${screens.length - later.length} de ${screens.length - later.length}`,
   );
   add(
     'Cada tela tem prancha no protótipo que existe',
     screens
+      .filter((s) => !s.afterPrototype)
       .filter((s) => !s.pt || !exists(prototype, s.pt))
       .map((s) => `${s.id}: ${s.pt ?? 'sem pt:'}`),
-    `${screens.length} de ${screens.length}`,
+    `${screens.length - later.length} de ${screens.length - later.length}`,
   );
 
   const states = parseStateBoards(markdown);

@@ -80,6 +80,7 @@ export async function settle(page: Page): Promise<void> {
   await page.evaluate(() =>
     Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))),
   );
+  await page.waitForFunction(() => [...document.images].every((image) => image.complete));
   await page.waitForTimeout(100);
 }
 

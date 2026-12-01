@@ -564,7 +564,8 @@
     "label": "Menu principal",
     "homeLink": "IndustrialSim Web, página inicial",
     "scenarios": "Cenários",
-    "help": "Ajuda e guias"
+    "help": "Ajuda e guias",
+    "docs": "Documentação"
   },
   "home": {
     "eyebrow": "Simulador de processo contínuo · ensino e pesquisa",
@@ -713,5 +714,50 @@
     "marksHint": "Marcas no eixo do tempo: distúrbios, pausas, reinícios, valores forçados e mudanças de configuração. Arraste para dar zoom num trecho, ou use os botões + e −.",
     "empty": "Nenhum sinal escolhido para este gráfico.",
     "plotLabel": "Gráfico {{name}}: use as setas para mover o cursor e Esc para tirá-lo"
+  },
+  "docs": {
+    "loading": "Carregando a documentação…",
+    "eyebrow": "Documentação · aberta, sem login",
+    "heading": "Documentação do IndustrialSim Web",
+    "intro": "Guias passo a passo para conectar o seu mestre Modbus à planta, com o mapa de registradores, a escala dos sinais e o pareamento. Comece pelo guia geral e depois siga o do seu mestre.",
+    "home": "Documentação",
+    "navLabel": "Guias",
+    "searchLabel": "Buscar nos guias",
+    "searchPlaceholder": "Buscar: pareamento, Unit ID, CODESYS…",
+    "noResults": "Nada encontrado nos guias.",
+    "groups": {
+      "start": "Começar",
+      "masters": "Conectar o mestre",
+      "reference": "Referência"
+    },
+    "nav": {
+      "modbus": "Conectar um mestre à planta",
+      "codesys": "CODESYS",
+      "openplc": "OpenPLC",
+      "tia-portal": "TIA Portal (MB_CLIENT)",
+      "python": "Python (pymodbus)",
+      "com0com": "HART pelo PACTware (com0com)"
+    },
+    "status": {
+      "tested": "Testado",
+      "untested": "Não testado"
+    },
+    "onThisPage": "Nesta página",
+    "anchor": "Link para a seção {{section}}",
+    "previous": "Anterior",
+    "next": "Próximo",
+    "viewSource": "Ver este guia no GitHub",
+    "code": "código",
+    "copied": "Copiado",
+    "zoomImage": "Ampliar a imagem: {{caption}}",
+    "alerts": {
+      "note": "Observação",
+      "tip": "Dica",
+      "important": "Importante",
+      "warning": "Atenção",
+      "caution": "Cuidado"
+    },
+    "notFoundTitle": "Guia não encontrado",
+    "notFoundText": "Este endereço não corresponde a nenhum guia. Veja a lista na documentação."
   }
 }

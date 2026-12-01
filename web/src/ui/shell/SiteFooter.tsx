@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fetchHealth, type HealthResponse } from '../../net/health';
-import { guidesUrl } from '../links';
+import { AppLink } from '../AppLink';
+import { docsPath } from '../links';
 
 type HealthState = { kind: 'loading' } | { kind: 'ok'; health: HealthResponse } | { kind: 'error' };
 
@@ -34,9 +35,7 @@ export function SiteFooter({ load = fetchHealth }: SiteFooterProps) {
   return (
     <footer className="site-footer">
       <div className="site-footer__inner">
-        <a href={guidesUrl} target="_blank" rel="noopener">
-          {t('home.footer.guides')}
-        </a>
+        <AppLink to={docsPath}>{t('home.footer.guides')}</AppLink>
         <span className="site-footer__status" data-testid="health-status" data-state={state.kind}>
           {state.kind === 'loading' && t('home.footer.statusLoading')}
           {state.kind === 'error' && t('home.footer.statusDown')}

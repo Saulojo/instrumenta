@@ -1,9 +1,9 @@
-import { Activity, Box, ExternalLink, Plug, type LucideIcon } from 'lucide-react';
+import { Activity, ArrowRight, Box, Plug, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Chip } from '../../design/components';
 import { Icon } from '../../design/Icon';
 import { AppLink } from '../AppLink';
-import { guidesUrl, scenariosPath } from '../links';
+import { docsPath, scenariosPath } from '../links';
 import { ScenarioList, type ScenarioListProps } from '../scenarios/ScenarioList';
 import { ScenarioSketch } from '../scenarios/ScenarioSketch';
 
@@ -80,16 +80,10 @@ export function HomePage(props: Pick<ScenarioListProps, 'load' | 'create' | 'onC
               </li>
             ))}
           </ul>
-          <a
-            href={guidesUrl}
-            target="_blank"
-            rel="noopener"
-            className="home__link"
-            aria-label={`${t('home.guidesLink')} (${t('common.opensNewTab')})`}
-          >
+          <AppLink to={docsPath} className="home__link">
             {t('home.guidesLink')}
-            <Icon icon={ExternalLink} size={16} />
-          </a>
+            <Icon icon={ArrowRight} size={16} />
+          </AppLink>
         </div>
       </section>
     </div>

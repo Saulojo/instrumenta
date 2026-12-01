@@ -35,7 +35,7 @@ describe('Conexão (T05)', () => {
     expect(screen.getByTestId('guide-steps')).toHaveTextContent('device_id=1');
     expect(screen.getByRole('link', { name: /Guia completo: Python/ })).toHaveAttribute(
       'href',
-      expect.stringContaining('/docs/guias/python.md'),
+      '/docs/python',
     );
   });
 

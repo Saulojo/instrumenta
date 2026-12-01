@@ -33,16 +33,16 @@ afterEach(() => {
 });
 
 describe('barra global (T02)', () => {
-  it('marca Cenários na página de cenários e abre os guias em nova aba', () => {
+  it('marca Cenários na página de cenários e leva à documentação do site (T26)', () => {
     render(<GlobalBar path="/scenarios" />);
     const nav = screen.getByRole('navigation', { name: 'Menu principal' });
     expect(within(nav).getByRole('link', { name: 'Cenários' })).toHaveAttribute(
       'aria-current',
       'page',
     );
-    const help = within(nav).getByRole('link', { name: 'Ajuda e guias (abre em nova aba)' });
-    expect(help).toHaveAttribute('target', '_blank');
-    expect(help.getAttribute('href')).toContain('/docs/guias');
+    const docsLink = within(nav).getByRole('link', { name: 'Documentação' });
+    expect(docsLink).toHaveAttribute('href', '/docs');
+    expect(docsLink).not.toHaveAttribute('target');
     expect(screen.getByRole('link', { name: 'IndustrialSim Web, página inicial' })).toHaveAttribute(
       'href',
       '/',

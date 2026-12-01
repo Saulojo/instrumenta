@@ -5,7 +5,7 @@ import { Menu, type MenuEntry } from '../../design/components';
 import { useDismiss } from '../../design/components/useDismiss';
 import { Icon } from '../../design/Icon';
 import { useTheme } from '../../design/theme';
-import { guidesUrl, scenariosPath } from '../links';
+import { docsPath, scenariosPath } from '../links';
 import { navigate } from '../navigation';
 import { themeMenuItems } from '../shell/ThemeMenu';
 
@@ -41,10 +41,10 @@ export function PlantMenu({ name, scenarioName, port }: PlantMenuProps) {
     'separator',
     {
       id: 'help',
-      label: t('nav.help'),
+      label: t('nav.docs'),
       icon: ExternalLink,
       hint: t('common.opensNewTab'),
-      href: guidesUrl,
+      href: docsPath,
       target: '_blank',
     },
     'separator',

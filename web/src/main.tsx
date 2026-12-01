@@ -8,6 +8,7 @@ import './design/process.css';
 import './design/motion.css';
 import './ui/site.css';
 import './ui/plant/plant.css';
+import './ui/docs/docs.css';
 import { applyTheme } from './design/theme';
 import { initI18n } from './locales';
 import { App } from './ui/App';

@@ -120,6 +120,21 @@ const screens: readonly Screen[] = [
   { name: 't01-inicio', path: '/', themes: ['light', 'dark'] },
   { name: 't03-cenarios', path: '/scenarios' },
   {
+    name: 't26-documentacao',
+    path: '/docs',
+    act: async (page) => {
+      await expect(page.getByTestId('doc-card-modbus')).toBeVisible();
+    },
+  },
+  {
+    name: 't26-guia',
+    path: '/docs/modbus',
+    themes: ['light', 'dark'],
+    act: async (page) => {
+      await expect(page.getByTestId('doc')).toBeVisible();
+    },
+  },
+  {
     name: 't04-criar-planta',
     path: '/scenarios',
     act: async (page) => {

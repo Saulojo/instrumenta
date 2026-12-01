@@ -14,9 +14,14 @@ const devServerUrl = 'http://localhost:5080';
 // desenvolvimento, `npm run catalog`; `npm run build:catalog` gera dist/catalog para os testes de captura.
 const catalogOutDir = fileURLToPath(new URL('./dist/catalog', import.meta.url));
 
+// Documentação do site (T26): os guias de docs/guias entram no build; o Vite só lê fora de web/ o que for
+// liberado aqui.
+const guidesDir = fileURLToPath(new URL('../docs/guias', import.meta.url));
+
 export default defineConfig(({ mode }) => ({
   plugins: [react()],
   server: {
+    fs: { allow: ['.', guidesDir] },
     proxy: {
       // ws: o WebSocket da planta também passa pelo proxy (Etapa 7).
       '/api': { target: devServerUrl, ws: true },

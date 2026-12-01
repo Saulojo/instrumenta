@@ -16,15 +16,15 @@ import type {
   WelcomeMessage,
 } from '../../net/contracts.generated';
 import { translateDynamic } from '../format';
-import { guidesUrl } from '../links';
+import { docPath } from '../links';
 import { ioMapPath } from '../navigation';
 
-/** Guias de conexão por mestre: textos em `connection.guides`, guia completo em `docs/guias`. */
+/** Guias de conexão por mestre: passos curtos em `connection.guides`; o guia completo na documentação (T26). */
 export const masterGuides = [
-  { id: 'codesys', file: 'codesys.md', steps: 4 },
-  { id: 'openplc', file: 'openplc.md', steps: 4 },
-  { id: 'tia', file: 'tia-portal.md', steps: 4 },
-  { id: 'python', file: 'python.md', steps: 3 },
+  { id: 'codesys', doc: 'codesys', steps: 4 },
+  { id: 'openplc', doc: 'openplc', steps: 4 },
+  { id: 'tia', doc: 'tia-portal', steps: 4 },
+  { id: 'python', doc: 'python', steps: 3 },
 ] as const;
 type GuideId = (typeof masterGuides)[number]['id'];
 
@@ -172,7 +172,7 @@ export function ConnectionTab({
               ))}
             </ol>
             <a
-              href={`${guidesUrl}/${chosen.file}`}
+              href={docPath(chosen.doc)}
               target="_blank"
               rel="noopener"
               className="connection__link connection__external"
