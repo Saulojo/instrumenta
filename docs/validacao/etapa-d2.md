@@ -37,7 +37,7 @@ Dependências novas no web, todas sem GPL nem licença comercial:
 | H | `docs/design/tokens.json` (D2-2), `web/src/design/motion.css`, `base.css`, `site.css`, `plant.css` | Movimento e acabamento, pedido na revisão: tokens de movimento (durações de 120, 180 e 260 ms e curvas) e a sombra de destaque; hover e clique nos controles, entradas de menus, diálogos, avisos e do detalhe do instrumento, esmaecer ao trocar de aba. Valores de processo, alarmes e tendências não animam (ISA-101); com "reduzir movimento", nada se mexe (WCAG 2.3.3). O lint exige os tokens nas durações e curvas. |
 | I | `web/src/ui/docs`, `docs/guias` | Documentação no site (T26), pedida na revisão no lugar do link para o GitHub: `/docs`, pública e sem login, com navegação, busca, sumário, figuras com zoom, avisos e código com Copiar. Os guias continuam em `docs/guias/*.md`; o guia geral foi reescrito para usar as telas, com imagens geradas pelos testes. |
 
-### Decisões novas (a registrar no descritivo)
+### Decisões novas (registradas no descritivo em 02/12/2026)
 
 Propostas de texto, numeradas a partir da última do descritivo (D51):
 
@@ -107,7 +107,7 @@ Pranchas do protótipo: https://claude.ai/artifact/BATxECGZStkjMLSwVSitZk (link 
 | T23 Nova aba | `T23-NovaAba` | [claro](etapa-d2/telas/t23-nova-aba-claro.png) | Sim | Configurador HART e Programa Ladder ocultos até as Etapas 17 e 22. Corrigido na revisão do autor (01/12): os cartões da mesma linha têm a mesma altura, como no protótipo |
 | T24 Menu da planta | `T24-MenuPlanta` | [claro](etapa-d2/telas/t24-menu-da-planta-claro.png) | Sim, com diferenças | Sem Minhas plantas, Turmas, renomear, idioma e conta até as Etapas 10 a 13. O aviso diz o que vale hoje: sem ninguém, a planta é encerrada em 30 minutos (D35) |
 | T25 Gráficos | `T25-Graficos` | [claro](etapa-d2/telas/t25-graficos-claro.png), [escuro](etapa-d2/telas/t25-graficos-escuro.png) | Sim, com diferenças | Sem "+ Gráfico", zoom por arraste, marcas de eventos e escala em engenharia (linhas em % da faixa; valores em engenharia na legenda e no cursor). O cursor mostra os valores na legenda, e não num balão. A posição da FV-103 não entra (sem faixa no cenário) |
-| T26 Documentação | sem prancha (criada na D2, D58) | [início](etapa-d2/telas/t26-documentacao-claro.png), [guia claro](etapa-d2/telas/t26-guia-claro.png), [guia escuro](etapa-d2/telas/t26-guia-escuro.png) | Aprovada pelo autor | Desenho novo, seguindo a identidade visual: navegação num painel com ícones e busca (atalho "/"), destaque "Comece por aqui", cartões com a situação e o tempo de leitura, o guia num painel em largura de leitura, "Nesta página" à direita; em telas estreitas, a navegação vira lista recolhível |
+| T26 Documentação | sem prancha (criada na D2, D58) | [início](etapa-d2/telas/t26-documentacao-claro.png), [guia claro](etapa-d2/telas/t26-guia-claro.png), [guia escuro](etapa-d2/telas/t26-guia-escuro.png) | Aprovada pelo autor | Desenho novo, seguindo a identidade visual: navegação num painel com ícones e busca (atalho "/"), destaque "Comece por aqui", cartões com o resumo e o tempo de leitura, o guia num painel em largura de leitura, "Nesta página" à direita; em telas estreitas, a navegação vira lista recolhível |
 | E05 Pausada | `EB-Pausada` | [claro](etapa-d2/telas/e05-pausada-claro.png) | Sim | E09 (professor observando) só com as turmas (Etapa 12) |
 | E06 Avisos | `EC-Avisos` | [versão](etapa-d2/telas/e06-versao-incompativel-claro.png), [encerrada](etapa-d2/telas/e06-planta-encerrada-claro.png) | Sim | "Reconectando" verificado por teste de unidade (aparece depois de 1 s, com a hora em que os valores pararam); E08 (visitante perto do limite) só com as contas |
 
@@ -164,4 +164,4 @@ Testes novos na etapa: 12 no .NET (prioridade de alarme no cenário e no WebSock
 1. ~~Capturas de referência geradas no CI e juntadas à branch.~~ Feito.
 2. ~~Duas rodadas do CI sem diferença (critério 5).~~ Feito.
 3. ~~Revisão lado a lado confirmada pelo autor (critério 3).~~ Feito em 01/12/2026.
-4. Marcar os critérios em `docs/plano.md`, atualizar "Estado atual" e registrar D52 a D57 em `docs/descritivo.md`; abrir o pull request.
+4. ~~Marcar os critérios em `docs/plano.md`, atualizar "Estado atual" e registrar D52 a D59 em `docs/descritivo.md`; abrir o pull request.~~ Feito em 02/12/2026, com a confirmação do autor.
