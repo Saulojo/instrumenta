@@ -11,6 +11,9 @@ builder.Services.AddSimulation(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
 
+// IP real do navegador quando o servidor está atrás do Caddy (Etapa 9A); antes de tudo que lê o IP.
+app.UseForwardedHeaders(ProxyHeaders.CreateOptions());
+
 // Build do web (Vite) copiado para wwwroot.
 app.UseDefaultFiles();
 app.UseStaticFiles();
