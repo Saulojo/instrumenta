@@ -191,7 +191,7 @@ Dentro de cada sessão, planta, Modbus, HART e soft-PLC leem e escrevem a mesma 
 | `IndustrialSim.Accounts` | Contas (ASP.NET Core Identity), plantas salvas, compartilhamento e papéis, turmas, limites de uso; acesso ao PostgreSQL via EF Core. |
 | `IndustrialSim.Contracts` | Mensagens cliente–servidor; fonte dos tipos TypeScript gerados. |
 | `IndustrialSim.Server` | Host ASP.NET Core: arquivos estáticos, WebSocket, API REST, autenticação. |
-| `IndustrialSim.SimRun` | Linha de comando que roda um cenário sem servidor, para testes e validação. |
+| `IndustrialSim.SimRun` | Linha de comando que roda um cenário sem servidor, para testes e validação, e faz o ensaio de carga contra um servidor publicado (`carga-rede`, Etapa 9A). |
 | `IndustrialSim.Plc` | Runtime do soft-PLC e leitura de PLCopen XML (Fase 4). |
 
 **Módulos do frontend (`web/src`)**
@@ -221,7 +221,7 @@ industrialsim-web/
 │     ├─ scenario.json
 │     └─ model.glb
 ├─ tools/         (implementações de referência em Python para validação cruzada)
-├─ deploy/        (publicação, serviços systemd, Caddyfile e firewall da VM Linux)
+├─ deploy/        (pacote, instalação e atualização, systemd, Caddyfile, logs e firewall da VM Linux; roteiro em docs/implantacao.md)
 └─ docs/
    ├─ descritivo.md, plano.md
    ├─ guias/      (conexão com TIA Portal, CODESYS, OpenPLC, Python, PACTware)
