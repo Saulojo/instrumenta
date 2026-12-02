@@ -133,6 +133,28 @@ public sealed record LoopMetricsResponse(
     DurationStats StepCost);
 
 /// <summary>
+/// Processo do servidor e máquina em que ele roda (<c>GET /api/simulation/host</c>, Etapa 9A): o ensaio de carga
+/// lê de fora da VM a CPU e a memória que ela gasta.
+/// </summary>
+/// <param name="Os">Sistema operacional.</param>
+/// <param name="Architecture">Arquitetura do processo (ex.: <c>Arm64</c>, <c>X64</c>).</param>
+/// <param name="ProcessorCount">Processadores lógicos que o processo enxerga.</param>
+/// <param name="ProcessUptimeSeconds">Tempo desde o início do processo.</param>
+/// <param name="ProcessCpuSeconds">CPU gasta pelo processo desde o início, somando todos os núcleos.</param>
+/// <param name="ProcessWorkingSetBytes">Memória física do processo.</param>
+/// <param name="MachineMemoryTotalBytes">Memória da máquina; nula se o sistema não informa.</param>
+/// <param name="MachineMemoryAvailableBytes">Memória ainda disponível na máquina; nula se o sistema não informa.</param>
+public sealed record HostMetricsResponse(
+    string Os,
+    string Architecture,
+    int ProcessorCount,
+    double ProcessUptimeSeconds,
+    double ProcessCpuSeconds,
+    long ProcessWorkingSetBytes,
+    long? MachineMemoryTotalBytes,
+    long? MachineMemoryAvailableBytes);
+
+/// <summary>
 /// Erro da API: só um código estável; a interface traduz o código pelos arquivos de idioma (RNF11).
 /// </summary>
 /// <param name="Code">Código do erro (<see cref="ApiErrorCodes"/>).</param>

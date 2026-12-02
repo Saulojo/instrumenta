@@ -111,6 +111,17 @@ export interface HistoryMessage {
   outputs: number[][];
 }
 
+export interface HostMetricsResponse {
+  os: string;
+  architecture: string;
+  processorCount: number;
+  processUptimeSeconds: number;
+  processCpuSeconds: number;
+  processWorkingSetBytes: number;
+  machineMemoryTotalBytes: number | null;
+  machineMemoryAvailableBytes: number | null;
+}
+
 export interface IncompatibleMessage {
   type: 'incompatible';
   serverProtocolVersion: number;
