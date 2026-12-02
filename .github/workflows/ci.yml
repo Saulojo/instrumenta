@@ -17,13 +17,14 @@ concurrency:
 
 jobs:
   dotnet:
-    # Windows é o sistema do servidor do laboratório (D10); Linux continua para manter o código multiplataforma.
+    # Linux ARM64 é o sistema do servidor (VM da Oracle Cloud, D10, Etapa 9A), com o determinismo conferido nele
+    # pelos mesmos testes; Linux x64 serve à VM do PC do laboratório (Etapa 9B) e Windows, ao desenvolvimento.
     name: .NET (build e testes, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest, ubuntu-24.04-arm]
     steps:
       - uses: actions/checkout@v7
 
@@ -44,7 +45,7 @@ jobs:
         run: dotnet test --no-build --configuration Release
 
   # A proteção da main exige um check chamado ".NET (build e testes)". Este job resume a matriz acima e só
-  # passa se o .NET passou no Windows e no Linux (com "always", uma falha na matriz vira falha aqui, e não
+  # passa se o .NET passou no Windows e nos dois Linux (com "always", uma falha na matriz vira falha aqui, e não
   # um job pulado, que contaria como aprovado).
   dotnet-summary:
     name: .NET (build e testes)
@@ -52,8 +53,54 @@ jobs:
     needs: [dotnet]
     if: always()
     steps:
-      - name: Windows e Linux passaram
+      - name: Windows, Linux x64 e Linux ARM64 passaram
         run: test "${{ needs.dotnet.result }}" = "success"
+
+  package:
+    # Etapa 9A: o pacote de implantação (web + servidor self-contained) sai para os dois sistemas das VMs (D10),
+    # com as versões travadas. O artefato é o que vai para a VM (docs/implantacao.md).
+    name: Pacote de implantação (${{ matrix.rid }})
+    runs-on: ubuntu-latest
+    needs: [dotnet-summary, web]
+    strategy:
+      fail-fast: false
+      matrix:
+        rid: [linux-arm64, linux-x64]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: server/**/packages.lock.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Scripts de implantação (ShellCheck, já instalado no runner)
+        run: shellcheck deploy/*.sh
+
+      - name: Pacote
+        run: bash deploy/empacotar.sh ${{ matrix.rid }} artifacts
+
+      - name: O pacote tem o servidor, o site e os cenários
+        run: |
+          tar -tzf artifacts/industrialsim-*-${{ matrix.rid }}.tar.gz > conteudo.txt
+          grep -q '/IndustrialSim.Server$' conteudo.txt
+          grep -q '/wwwroot/index.html$' conteudo.txt
+          grep -q '/scenarios/caldeira/scenario.json$' conteudo.txt
+          grep -q '/VERSAO$' conteudo.txt
+          (cd artifacts && sha256sum -c industrialsim-*-${{ matrix.rid }}.tar.gz.sha256)
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pacote-${{ matrix.rid }}
+          path: artifacts/
+          if-no-files-found: error
 
   hart-poc:
     name: Prova HART da Etapa 2 (build e testes)
