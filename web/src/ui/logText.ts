@@ -13,7 +13,12 @@ export function logArgument(entry: LogEntryInfo, name: string): string {
 }
 
 /** Texto de um valor de configuração do log, pelo nome da configuração (D16: termos traduzidos). */
-function settingValue(t: TFunction, language: string, setting: string, value: string): string {
+export function settingValue(
+  t: TFunction,
+  language: string,
+  setting: string,
+  value: string,
+): string {
   switch (setting) {
     case 'format':
       return translateDynamic(t, `settings.values.format.${value}`, value);

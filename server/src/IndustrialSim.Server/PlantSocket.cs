@@ -131,6 +131,7 @@ internal sealed partial class PlantSocketSession(
         LogOpened(logger, plantId);
 
         await SendAsync(Welcome(plant), stop.Token);
+        await SendAsync(History(plant.History()), stop.Token);
         Task receiving = ReceiveCommandsAsync(plant, stop);
         try
         {
@@ -559,8 +560,14 @@ internal sealed partial class PlantSocketSession(
         [.. snapshot.Inputs.Select(v => (float)v)],
         [.. snapshot.Outputs.Select(v => (float)v)]);
 
+    private static HistoryMessage History(HistorySnapshot history) => new(
+        history.Run,
+        [.. history.Samples.Select(s => s.Time)],
+        [.. history.Samples.Select(s => (IReadOnlyList<float>)s.Inputs)],
+        [.. history.Samples.Select(s => (IReadOnlyList<float>)s.Outputs)]);
+
     private static AlarmsMessage Alarms(AlarmSet alarms) =>
-        new([.. alarms.Active.Select(a => new ActiveAlarm(a.Signal, a.SinceSeconds, a.SinceUtc))]);
+        new([.. alarms.Active.Select(a => new ActiveAlarm(a.Signal, a.SinceSeconds, a.SinceUtc, a.Priority))]);
 
     [LoggerMessage(EventId = 2000, Level = LogLevel.Information, Message = "Planta {PlantId}: IHM conectada pelo WebSocket.")]
     private static partial void LogOpened(ILogger logger, Guid plantId);

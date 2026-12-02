@@ -1,11 +1,19 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import './design/fonts';
 import './design/tokens.css';
 import './design/base.css';
-import './design/hmi.css';
+import './design/components.css';
+import './design/process.css';
+import './design/motion.css';
+import './ui/site.css';
+import './ui/plant/plant.css';
+import './ui/docs/docs.css';
+import { applyTheme } from './design/theme';
 import { initI18n } from './locales';
 import { App } from './ui/App';
 
+applyTheme();
 await initI18n();
 
 const container = document.getElementById('root');

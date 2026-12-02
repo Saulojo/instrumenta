@@ -40,9 +40,15 @@ public static partial class ScenarioSchemaWriter
         writer.WriteStartObject("alarm");
         writer.WriteString("type", "object");
         writer.WriteBoolean("additionalProperties", false);
-        WriteStringArray(writer, "required", ["signal"]);
+        WriteStringArray(writer, "required", ["signal", "priority"]);
         writer.WriteStartObject("properties");
         WriteSimple(writer, "signal", "string", "Nome da saída externa.");
+        writer.WriteStartObject("priority");
+        writer.WriteString("type", "integer");
+        writer.WriteNumber("minimum", AlarmPriority.Highest);
+        writer.WriteNumber("maximum", AlarmPriority.Lowest);
+        writer.WriteString("description", "Prioridade do alarme (D50): 1 é a mais alta, 3 a mais baixa. A IHM a mostra por cor, forma e número.");
+        writer.WriteEndObject();
         writer.WriteEndObject();
         writer.WriteEndObject();
     }

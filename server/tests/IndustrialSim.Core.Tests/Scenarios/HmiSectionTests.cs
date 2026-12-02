@@ -51,6 +51,21 @@ public class HmiSectionTests(ITestOutputHelper output)
             "hmi.alarms[1].signal",
             ["'LSLL-101' já foi usado em hmi.alarms[0]"]),
 
+        ["alarme sem prioridade (D50)"] = new(
+            hmi => hmi["alarms"]![2]!.AsObject().Remove("priority"),
+            "hmi.alarms[2].priority",
+            ["campo obrigatório ausente", "de 1 (mais alta) a 3 (mais baixa)"]),
+
+        ["alarme com prioridade fora da faixa"] = new(
+            hmi => hmi["alarms"]![0]!["priority"] = 4,
+            "hmi.alarms[0].priority",
+            ["prioridade 4 fora da faixa"]),
+
+        ["alarme com prioridade não inteira"] = new(
+            hmi => hmi["alarms"]![1]!["priority"] = 1.5,
+            "hmi.alarms[1].priority",
+            ["esperado um inteiro de 1 (mais alta) a 3 (mais baixa)"]),
+
         ["alarmes com tipo errado"] = new(
             hmi => hmi["alarms"] = "LSLL-101",
             "hmi.alarms",
@@ -110,14 +125,24 @@ public class HmiSectionTests(ITestOutputHelper output)
         Assert.Equal(new DisturbanceDefinition("FV-103_command", 0.0, 1.0, string.Empty, 1.0), disturbance);
     }
 
-    /// <summary>A caldeira tem FV-103 como distúrbio e as chaves de nível, pressão e alívio como alarmes.</summary>
+    /// <summary>
+    /// A caldeira tem FV-103 como distúrbio e as chaves de nível, pressão e alívio como alarmes; prioridades da D50:
+    /// LSLL-101, LSHH-101 e PSH-101 = 2; PSV-101 aberta = 3 (aprovado pelo autor na Etapa D2).
+    /// </summary>
     [Fact]
     public void CaldeiraHmiSection_HasSteamValveDisturbanceAndSwitchAlarms()
     {
         HmiDefinition hmi = ScenarioLoader.Load(ScenarioFiles.ReadProduct("caldeira/scenario.json")).Hmi!;
 
         Assert.Equal([new DisturbanceDefinition("FV-103_command", 0.0, 1.0, "%", 100.0)], hmi.Disturbances);
-        Assert.Equal(["LSLL-101", "LSHH-101", "PSH-101", "PSV-101_open"], hmi.Alarms.Select(a => a.Signal));
+        Assert.Equal(
+            [
+                new AlarmDefinition("LSLL-101", 2),
+                new AlarmDefinition("LSHH-101", 2),
+                new AlarmDefinition("PSH-101", 2),
+                new AlarmDefinition("PSV-101_open", 3),
+            ],
+            hmi.Alarms);
     }
 
     private sealed record InvalidCase(Action<JsonNode> Break, string ExpectedPath, string[] ExpectedFragments);

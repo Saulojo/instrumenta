@@ -38,6 +38,13 @@ test('lê as linhas da tabela de telas com wf: e pt:', () => {
   );
 });
 
+test('tela criada depois do protótipo fica marcada e sem prancha', () => {
+  const [screen] = parseScreens('| T26 | Documentação | `/docs` | D2 | todos | — | A | não | sem prancha (criada na D2) |');
+  assert.equal(screen.id, 'T26');
+  assert.equal(screen.afterPrototype, true);
+  assert.equal(screen.pt, null);
+});
+
 test('lê as pranchas de cada estado e ignora o nome do ajuste', () => {
   const states = parseStateBoards(
     'Pranchas dos estados no protótipo: E01 em `X`; E03 e E10 em `Y` e `Z`; E07 em `W` (ajuste `estado`).',

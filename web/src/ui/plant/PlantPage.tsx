@@ -1,21 +1,35 @@
+import { House, Pause, RefreshCw, X } from 'lucide-react';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ioMapCsvUrl, recordingUrl } from '../../net/api';
-import { PlantStore, type PlantStoreOptions } from '../../net/plantStore';
-import { formatNumber, socketErrorText, translateDynamic } from '../format';
-import { ioMapPath, navigate } from '../navigation';
-import { AlarmPanel } from './AlarmPanel';
-import { CaldeiraSynoptic } from './CaldeiraSynoptic';
-import { ConnectionPanel } from './ConnectionPanel';
-import { DisturbancePanel } from './DisturbancePanel';
-import { ForcedPanel } from './ForcedPanel';
-import { LogPanel } from './LogPanel';
-import { MastersPanel } from './MastersPanel';
-import { MonitorPanel } from './MonitorPanel';
+import {
+  Button,
+  Notice,
+  TabStrip,
+  ToastProvider,
+  useToast,
+  type StripTab,
+} from '../../design/components';
+import { Icon } from '../../design/Icon';
+import { ModbusAreas } from '../../net/contracts.generated';
+import { logLimit, PlantStore, type PlantStoreOptions } from '../../net/plantStore';
+import { AppLink } from '../AppLink';
+import { formatNumber, signalLabel, socketErrorText, translateDynamic } from '../format';
+import { chartPresets, chartSignals } from './charts';
+import { ConnectionTab } from './ConnectionTab';
+import { GraphsTab } from './GraphsTab';
+import { LogTab } from './LogTab';
+import { masterInfo, useDelayed, useRecentExceptions } from './masterState';
+import { MonitorTab } from './MonitorTab';
 import { PairingDialog } from './PairingDialog';
-import { SettingsPanel } from './SettingsPanel';
-import { SignalTable } from './SignalTable';
-import { TrendChart } from './TrendChart';
+import { PlantGone } from './PlantGone';
+import { PlantMenu } from './PlantMenu';
+import { ProcessTab } from './ProcessTab';
+import { SettingsTab } from './SettingsTab';
+import { transmitters } from './signals';
+import { StatusBar } from './StatusBar';
+import { TabLauncher } from './TabLauncher';
+import { tabIcons, type PlantTabId } from './tabs';
+import { usePlantTabs } from './usePlantTabs';
 
 export interface PlantPageProps {
   plantId: string;
@@ -23,27 +37,33 @@ export interface PlantPageProps {
   storeOptions?: PlantStoreOptions;
 }
 
-/** Sinais mostrados na tendência, quando o cenário os tem. */
-const trendSignals = ['LT-101', 'PT-101', 'FT-101', 'FT-102'];
-
-/** Seções da página da planta; a escolhida fica no fragmento da URL (#monitor, #log…). */
-const TABS = ['process', 'communication', 'monitor', 'log'] as const;
-export type PlantTab = (typeof TABS)[number];
-
-function tabFromHash(): PlantTab {
-  const hash = window.location.hash.replace('#', '');
-  return (TABS as readonly string[]).includes(hash) ? (hash as PlantTab) : 'process';
-}
+/** Atraso antes de avisar da queda do WebSocket, para não piscar em quedas curtas (E06). */
+export const reconnectNoticeDelayMs = 1000;
 
 /**
- * IHM de uma planta: na seção do processo, sinóptico, tendências, alarmes, distúrbios e valores forçados; na
- * de comunicação, as configurações e os mestres; o monitor de registradores e o log de comunicação (Etapa 8).
+ * Planta (D49): sem barra global; no lugar dela, a barra de abas (⌂, menu da planta, Processo fixa, abas das
+ * ferramentas e +) e a barra de estado, sempre visíveis. Os avisos (pausada, reconectando, erro) valem para
+ * qualquer aba.
  */
-export function PlantPage({ plantId, storeOptions }: PlantPageProps) {
+export function PlantPage(props: PlantPageProps) {
+  return (
+    <ToastProvider>
+      <PlantScreen {...props} />
+    </ToastProvider>
+  );
+}
+
+function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
   const { t, i18n } = useTranslation();
+  const toast = useToast();
   const [store] = useState(() => new PlantStore(plantId, storeOptions));
   const view = useSyncExternalStore(store.subscribe, store.getSnapshot);
-  const [tab, setTab] = useState<PlantTab>(tabFromHash);
+  const tabs = usePlantTabs(plantId);
+  const [instrument, setInstrument] = useState<string | null>(null);
+  const [dismissedPairing, setDismissedPairing] = useState<string | null>(null);
+  const [frozenSince, setFrozenSince] = useState<Date | null>(null);
+  /** Sinais mostrados na aba Gráficos; nulo até o welcome (aí, os dos gráficos do cenário). */
+  const [chartSelection, setChartSelection] = useState<ReadonlySet<string> | null>(null);
   const subscribeMonitor = useCallback((enabled: boolean) => store.setMonitor(enabled), [store]);
   const release = useCallback(
     (area: string, signal: string) => store.releaseInput(area, signal),
@@ -57,223 +77,287 @@ export function PlantPage({ plantId, storeOptions }: PlantPageProps) {
 
   const { welcome, state, status } = view;
   const scenarioId = welcome?.plant.scenarioId ?? '';
-  const fatal = status === 'failed' || status === 'incompatible';
+  const scenarioName = translateDynamic(t, `scenarios.names.${scenarioId}`, scenarioId);
+  const plantName = welcome
+    ? t('plantBar.temporaryName', { scenario: scenarioName })
+    : t('plantBar.loadingName');
   const connected = status === 'connected';
+  const canCommand = connected && state !== null;
   const paused = state?.status === 'paused';
+
+  const recentExceptions = useRecentExceptions(view.modbus?.exceptionResponses);
+  const master = masterInfo(view.modbus, recentExceptions);
+  const reconnecting = status === 'reconnecting';
+  const reconnectShown = useDelayed(reconnecting, reconnectNoticeDelayMs);
+  const showSocket = reconnecting ? reconnectShown : !connected;
+  if (reconnecting && frozenSince === null) setFrozenSince(new Date());
+  if (!reconnecting && frozenSince !== null) setFrozenSince(null);
+
   const pending = view.modbus?.pendingRequests[0] ?? null;
+  const pairingOpen = pending !== null && connected && dismissedPairing !== pending.id;
   const replaces =
     view.settings?.settings.masterPolicy === 'single' ? (view.modbus?.authorizedMasters ?? []) : [];
 
-  function chooseTab(next: PlantTab) {
-    setTab(next);
-    window.history.replaceState(null, '', `#${next}`);
+  const instruments = welcome
+    ? transmitters(welcome).map((o) => ({
+        signal: o.name,
+        label: signalLabel(t, scenarioId, o.name),
+      }))
+    : [];
+
+  const defaultSelection = (): ReadonlySet<string> => {
+    if (!welcome) return new Set();
+    const signals = chartSignals(welcome);
+    return new Set([
+      ...chartPresets(scenarioId, signals).flatMap((p) => p.signals),
+      ...signals.filter((s) => s.group === 'discrete' && s.source === 'outputs').map((s) => s.name),
+    ]);
+  };
+  const selected = chartSelection ?? defaultSelection();
+
+  function toggleChartSignal(signal: string) {
+    const next = new Set(selected);
+    if (next.has(signal)) next.delete(signal);
+    else next.add(signal);
+    setChartSelection(next);
   }
 
-  function restart() {
-    if (window.confirm(t('plant.restartConfirm'))) {
-      store.restart();
+  function showInChart(signal: string) {
+    if (!selected.has(signal)) setChartSelection(new Set([...selected, signal]));
+    tabs.select('trends');
+  }
+
+  function openInstrument(signal: string | null) {
+    setInstrument(signal);
+    if (signal !== null) tabs.select('process');
+  }
+
+  function force(signal: string, value: number) {
+    if (store.forceInput(ModbusAreas.inputRegister, signal, value)) {
+      const unit = welcome?.outputs.find((o) => o.name === signal)?.unit ?? '';
+      const text = formatNumber(i18n.language, value);
+      toast.show(t('hmi.forcedToast', { signal, value: unit ? `${text} ${unit}` : text }));
     }
   }
 
+  const stripTabs: StripTab[] = tabs.tabs.map((id) => ({
+    id,
+    label: t(`plant.tabs.${id}`),
+    href: `#${id}`,
+    icon: tabIcons[id],
+    pinned: id === 'process',
+  }));
+
+  const gone = status === 'incompatible' || status === 'failed';
+
   return (
     <div className="plant" data-plant-id={plantId}>
-      <div className="plant__bar">
-        <h2 className="plant__title">
-          {t('plant.heading', {
-            scenario: translateDynamic(t, `scenarios.names.${scenarioId}`, scenarioId),
-          })}
-        </h2>
-        <span
-          className={`chip ${connected ? '' : 'chip--abnormal'}`}
-          data-testid="connection-status"
-          data-status={status}
-          role="status"
-        >
-          {t(`connection.status.${status}`)}
-        </span>
-        {state && (
-          <>
-            <span className="plant__fact">
-              {t('plant.statusLabel')}:{' '}
-              <span
-                className={paused ? 'chip chip--abnormal' : ''}
-                data-testid="plant-status"
-                data-status={state.status}
+      <h1 className="ui-visually-hidden">{plantName}</h1>
+      <header className="plant__top">
+        <TabStrip
+          label={t('plant.tabsLabel')}
+          tabs={gone ? [] : stripTabs}
+          activeId={tabs.active}
+          onSelect={(id) => tabs.select(id as PlantTabId)}
+          onClose={(id) => tabs.close(id as PlantTabId)}
+          onMove={(id, index) => tabs.move(id as PlantTabId, index)}
+          leading={
+            <>
+              <AppLink
+                to="/"
+                className="plant-tabbar__home"
+                aria-label={t('plantBar.leaveHome')}
+                title={t('plantBar.leaveHome')}
               >
-                {t(`plant.status.${state.status as 'running'}`)}
-              </span>
-            </span>
-            <span className="plant__fact">
-              {t('plant.simulatedTime')}:{' '}
-              <span className="value" data-testid="simulated-time" data-value={state.time}>
-                {t('plant.seconds', { value: formatNumber(i18n.language, state.time) })}
-              </span>
-            </span>
-            <span className="plant__fact">
-              {t('plant.run')}:{' '}
-              <span className="value" data-testid="run" data-value={state.run}>
-                {state.run}
-              </span>
-            </span>
+                <Icon icon={House} />
+              </AppLink>
+              <PlantMenu
+                name={plantName}
+                scenarioName={scenarioName}
+                port={view.modbus?.port ?? welcome?.plant.modbusPort ?? null}
+              />
+            </>
+          }
+          trailing={
+            welcome && !gone ? (
+              <TabLauncher
+                plantId={plantId}
+                openTabs={tabs.tabs}
+                instruments={instruments}
+                onOpenTool={(id) => tabs.select(id)}
+                onOpenInstrument={openInstrument}
+              />
+            ) : undefined
+          }
+        />
+        <StatusBar
+          plantId={plantId}
+          view={view}
+          master={master}
+          canCommand={canCommand}
+          showSocket={showSocket}
+          onAnswerPairing={
+            pending && dismissedPairing === pending.id ? () => setDismissedPairing(null) : undefined
+          }
+          onPause={() => store.pause()}
+          onResume={() => store.resume()}
+          onRestart={() => store.restart()}
+        />
+      </header>
+
+      <main className="plant__main">
+        {gone ? (
+          <PlantGone status={status} errorCode={view.errorCode} incompatible={view.incompatible} />
+        ) : (
+          <>
+            {reconnectShown && frozenSince && (
+              <Notice icon={RefreshCw} title={t('connection.status.reconnecting')}>
+                {t('notices.frozenSince', {
+                  time: new Intl.DateTimeFormat(i18n.language, { timeStyle: 'medium' }).format(
+                    frozenSince,
+                  ),
+                })}
+              </Notice>
+            )}
+            {view.errorCode && (
+              <Notice
+                live="alert"
+                data-testid="socket-error"
+                actions={
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    icon={X}
+                    iconOnly
+                    onClick={() => store.dismissError()}
+                  >
+                    {t('notices.dismiss')}
+                  </Button>
+                }
+              >
+                {socketErrorText(t, view.errorCode)}
+              </Notice>
+            )}
+            {paused && (
+              <Notice icon={Pause} data-testid="paused-notice">
+                <strong>{t('notices.pausedTitle')}</strong> {t('notices.pausedText')}
+              </Notice>
+            )}
+
+            <div
+              className={
+                reconnectShown ? 'plant__content plant__content--frozen' : 'plant__content'
+              }
+            >
+              {!welcome || !state ? (
+                <p className="plant__loading" role="status">
+                  {t(`connection.status.${status}`)}
+                </p>
+              ) : (
+                <>
+                  {tabs.active === 'process' && (
+                    <ProcessTab
+                      view={{ ...view, welcome, state }}
+                      noMaster={master.state === 'none' || master.state === 'pending'}
+                      canCommand={canCommand}
+                      instrument={instrument}
+                      onOpenInstrument={openInstrument}
+                      onOpenConnection={() => tabs.select('connection')}
+                      onShowInMonitor={() => tabs.select('monitor')}
+                      onShowInChart={showInChart}
+                      onOpenTrends={() => tabs.select('trends')}
+                      onDisturbance={(input, value) => store.setDisturbance(input, value)}
+                      onForce={force}
+                      onRelease={release}
+                    />
+                  )}
+
+                  {tabs.active === 'trends' && (
+                    <section className="plant-tool" aria-labelledby="tool-trends">
+                      <h2 id="tool-trends" className="ui-visually-hidden">
+                        {t('plant.tabs.trends')}
+                      </h2>
+                      <GraphsTab
+                        welcome={welcome}
+                        history={view.history}
+                        historyLength={view.historyLength}
+                        selected={selected}
+                        onToggle={toggleChartSignal}
+                      />
+                    </section>
+                  )}
+
+                  {tabs.active === 'connection' && (
+                    <ConnectionTab
+                      welcome={welcome}
+                      modbus={view.modbus}
+                      settings={view.settings}
+                      disabled={!connected}
+                      onRevoke={(address) => store.revokeMaster(address)}
+                      onOpenSettings={() => tabs.select('settings')}
+                      onOpenLog={() => tabs.select('log')}
+                    />
+                  )}
+
+                  {tabs.active === 'settings' && view.settings && (
+                    <section className="plant-tool" aria-labelledby="tool-settings">
+                      <h2 id="tool-settings" className="ui-visually-hidden">
+                        {t('plant.tabs.settings')}
+                      </h2>
+                      <SettingsTab
+                        welcome={welcome}
+                        settings={view.settings}
+                        disabled={!connected}
+                        onApply={(changes) => store.updateSettings(changes)}
+                      />
+                    </section>
+                  )}
+
+                  {tabs.active === 'monitor' && (
+                    <section className="plant-tool" aria-labelledby="tool-monitor">
+                      <h2 id="tool-monitor" className="ui-visually-hidden">
+                        {t('plant.tabs.monitor')}
+                      </h2>
+                      <MonitorTab
+                        scenarioId={scenarioId}
+                        layout={view.monitorLayout}
+                        monitor={view.monitor}
+                        writes={view.monitorWrites}
+                        paused={paused}
+                        disabled={!connected}
+                        onSubscribe={subscribeMonitor}
+                        onForce={(area, signal, value) => store.forceInput(area, signal, value)}
+                        onRelease={release}
+                        onOpenInstrument={openInstrument}
+                        onShowInChart={showInChart}
+                        instruments={instruments.map((i) => i.signal)}
+                      />
+                    </section>
+                  )}
+
+                  {tabs.active === 'log' && (
+                    <section className="plant-tool" aria-labelledby="tool-log">
+                      <h2 id="tool-log" className="ui-visually-hidden">
+                        {t('plant.tabs.log')}
+                      </h2>
+                      <LogTab scenarioId={scenarioId} log={view.log} limit={logLimit} />
+                    </section>
+                  )}
+                </>
+              )}
+            </div>
           </>
         )}
-        <span className="plant__actions">
-          <a className="button" href={recordingUrl(plantId)} download data-testid="download-csv">
-            {t('plant.downloadCsv')}
-          </a>
-          <a className="button" href={ioMapCsvUrl(plantId)} download data-testid="io-map-csv">
-            {t('plant.ioMapCsv')}
-          </a>
-          <a
-            className="button"
-            href={ioMapPath(plantId)}
-            target="_blank"
-            rel="noopener"
-            data-testid="io-map-pdf"
-          >
-            {t('plant.ioMapPdf')}
-          </a>
-          <button
-            type="button"
-            className="button"
-            disabled={!connected || !state}
-            data-testid="pause"
-            onClick={() => (paused ? store.resume() : store.pause())}
-          >
-            {paused ? t('plant.resume') : t('plant.pause')}
-          </button>
-          <button type="button" className="button" disabled={!connected} onClick={restart}>
-            {t('plant.restart')}
-          </button>
-        </span>
-      </div>
+      </main>
 
-      {view.incompatible && (
-        <p role="alert" className="panel__alarm" data-testid="incompatible">
-          {t('connection.incompatible', {
-            client: view.incompatible.clientProtocolVersion,
-            server: view.incompatible.serverProtocolVersion,
-          })}
-        </p>
-      )}
-      {view.errorCode && (
-        <p role="alert" className="panel__alarm" data-testid="socket-error">
-          {socketErrorText(t, view.errorCode)}
-        </p>
-      )}
-      {paused && (
-        <p role="status" className="panel__alarm" data-testid="paused-notice">
-          {t('plant.pausedNotice')}
-        </p>
-      )}
-      {fatal && (
-        <p className="panel__row">
-          <button type="button" className="button" onClick={() => navigate('/')}>
-            {t('connection.backHome')}
-          </button>
-        </p>
-      )}
-
-      {welcome && state && (
-        <>
-          <div className="tabs" role="tablist" aria-label={t('plant.tabsLabel')}>
-            {TABS.map((name) => (
-              <button
-                key={name}
-                type="button"
-                role="tab"
-                id={`tab-${name}`}
-                aria-selected={tab === name}
-                aria-controls={`panel-${name}`}
-                className={tab === name ? 'tabs__tab tabs__tab--active' : 'tabs__tab'}
-                data-testid={`tab-${name}`}
-                onClick={() => chooseTab(name)}
-              >
-                {t(`plant.tabs.${name}`)}
-              </button>
-            ))}
-          </div>
-
-          <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-            {tab === 'process' && (
-              <div className="plant__grid">
-                <div className="stack">
-                  {scenarioId === 'caldeira' ? (
-                    <CaldeiraSynoptic welcome={welcome} state={state} forced={view.forced} />
-                  ) : (
-                    <SignalTable welcome={welcome} state={state} forced={view.forced} />
-                  )}
-                  <TrendChart
-                    welcome={welcome}
-                    trend={view.trend}
-                    signals={trendSignals.filter((name) =>
-                      welcome.outputs.some((o) => o.name === name),
-                    )}
-                  />
-                </div>
-                <div className="stack">
-                  <ForcedPanel
-                    welcome={welcome}
-                    forced={view.forced}
-                    disabled={!connected}
-                    onRelease={release}
-                  />
-                  <ConnectionPanel welcome={welcome} modbus={view.modbus} />
-                  <AlarmPanel scenarioId={scenarioId} alarms={view.alarms} />
-                  <DisturbancePanel
-                    welcome={welcome}
-                    state={state}
-                    disabled={!connected}
-                    onChange={(input, value) => store.setDisturbance(input, value)}
-                  />
-                </div>
-              </div>
-            )}
-
-            {tab === 'communication' && (
-              <div className="plant__grid">
-                {view.settings && (
-                  <SettingsPanel
-                    welcome={welcome}
-                    modbus={view.modbus}
-                    settings={view.settings}
-                    disabled={!connected}
-                    onApply={(changes) => store.updateSettings(changes)}
-                  />
-                )}
-                <MastersPanel
-                  modbus={view.modbus}
-                  disabled={!connected}
-                  onRevoke={(address) => store.revokeMaster(address)}
-                />
-              </div>
-            )}
-
-            {tab === 'monitor' && (
-              <MonitorPanel
-                scenarioId={scenarioId}
-                layout={view.monitorLayout}
-                monitor={view.monitor}
-                writes={view.monitorWrites}
-                paused={paused}
-                disabled={!connected}
-                onSubscribe={subscribeMonitor}
-                onForce={(area, signal, value) => store.forceInput(area, signal, value)}
-                onRelease={release}
-              />
-            )}
-
-            {tab === 'log' && <LogPanel scenarioId={scenarioId} log={view.log} />}
-          </div>
-        </>
-      )}
-
-      {pending && connected && (
+      {pending && pairingOpen && (
         <PairingDialog
           request={pending}
+          port={view.modbus?.port ?? welcome?.plant.modbusPort ?? 0}
           replaces={replaces}
           onAccept={() => store.acceptPairing(pending.id)}
           onRefuse={() => store.refusePairing(pending.id)}
+          onDismiss={() => setDismissedPairing(pending.id)}
         />
       )}
     </div>

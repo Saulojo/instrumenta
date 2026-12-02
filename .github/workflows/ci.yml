@@ -4,6 +4,9 @@ name: CI
 on:
   push:
   pull_request:
+  # Manual: refaz as capturas de referência das telas (job "Telas"), só na main (exigência do GitHub). Nas
+  # outras branches, um commit com "[atualizar capturas]" na mensagem faz o mesmo.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -94,6 +97,30 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  design:
+    # Etapa D2: tokens gerados em dia com docs/design/tokens.json, contraste WCAG 2.2 AA de cada par usado
+    # (D48) e mapa de telas conferido contra o protótipo da D1. Só Node, sem dependências.
+    name: Design (tokens, contraste e mapa de telas)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Testes dos scripts de design
+        run: node --test tools/design/
+
+      - name: Tokens gerados em dia
+        run: node tools/design/tokens.mjs --check
+
+      - name: Contraste WCAG 2.2 AA
+        run: node tools/design/contraste.mjs
+
+      - name: Mapa de telas contra o protótipo
+        run: node tools/design/mapa-prototipo.mjs
+
   e2e:
     # Etapa 7: a IHM no Chromium contra o servidor de verdade (laço, Modbus e WebSocket); um teste por
     # critério de validação da etapa.
@@ -123,6 +150,56 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Testes de ponta a ponta
         run: npm run e2e
+
+  ui:
+    # Etapa D2: cada tela com dados fixos (ui-tests), sem o servidor. O axe sem violações graves e as capturas
+    # comparadas com as de referência, geradas neste mesmo contêiner (mesmas fontes e o mesmo Chromium).
+    name: Telas (acessibilidade e capturas)
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.65.1-noble
+    defaults:
+      run:
+        working-directory: web
+    env:
+      UPDATE_SCREENSHOTS: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[atualizar capturas]') }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+      - name: Builds do site e do catálogo
+        run: npm run build && npm run build:catalog
+
+      - name: Telas (axe e capturas comparadas)
+        if: env.UPDATE_SCREENSHOTS != 'true'
+        run: npm run ui
+
+      - name: Capturas de referência refeitas
+        if: env.UPDATE_SCREENSHOTS == 'true'
+        run: npm run ui -- --update-snapshots=all
+
+      # Para juntar ao repositório: baixe o artefato e confira as imagens antes do commit.
+      - name: Capturas (referência nova ou atual)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: capturas-de-referencia
+          path: web/ui-tests/__screenshots__/
+          if-no-files-found: ignore
+
+      - name: Relatório e diferenças
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: relatorio-telas
+          path: |
+            web/playwright-report/
+            web/test-results/
 
   integration:
     name: Integração (servidor servindo o web)

@@ -80,7 +80,7 @@ Fonte: ANSI/ISA-101.01-2015, consultada por meio de Hollifield et al., *The High
 
 ## Tipografia
 
-- **IBM Plex Sans** para a interface e **IBM Plex Mono** para valores, endereços, tags e contagens.
+- **IBM Plex Sans** para a interface e **IBM Plex Mono** para valores, endereços, tags e contagens. Servidas pelo próprio site (`@fontsource/ibm-plex-sans` e `@fontsource/ibm-plex-mono` 5.3.0, OFL-1.1), sem chamada a serviço de fontes externo.
   - As duas têm licença SIL Open Font License 1.1 (permissiva, não é GPL nem comercial).
   - Na D2, os arquivos das fontes são servidos pelo próprio site, sem carregar do Google Fonts durante o uso. Assim não há pedido a terceiros (LGPD) e tudo funciona na rede do laboratório.
 - **Números sempre em mono:** os dígitos têm a mesma largura, então colunas e valores não "dançam" a 20 atualizações por segundo. A unidade vem depois do valor, em peso normal. O separador decimal segue o idioma; as unidades não mudam.
@@ -107,7 +107,7 @@ Fonte: ANSI/ISA-101.01-2015, consultada por meio de Hollifield et al., *The High
 
 ## Ícones e símbolos
 
-- **Interface:** [Lucide](https://lucide.dev), licença ISC (alguns ícones herdados do Feather, licença MIT). Traço de 2 px, 20 px. Lista prevista na prancha "Tipografia, símbolos e ícones". A versão exata é fixada na D2.
+- **Interface:** [Lucide](https://lucide.dev), licença ISC (alguns ícones herdados do Feather, licença MIT). Traço de 2 px, 20 px. Lista prevista na prancha "Tipografia, símbolos e ícones". Versão fixada na D2: `lucide-react` 1.84.0.
 - **Ícone sozinho** só nos botões de aba (×, +) e no ⌂, sempre com nome acessível (`aria-label`).
 - **Processo:** símbolos próprios, no estilo da ISA-5.1, traço em `equipment`: bomba, válvula de controle, balão de instrumento, tubulão, chave. O ícone de interface nunca substitui o símbolo de processo.
 
@@ -123,3 +123,7 @@ Fonte: ANSI/ISA-101.01-2015, consultada por meio de Hollifield et al., *The High
   - falha: `fault` e `fault-surface`;
   - famílias de fonte, escala de tamanhos, `line-width-*` e `size-target-*`.
 - **Contraste no CI:** o verificador `tools/design/contraste.mjs` pode entrar no CI na D2, para uma mudança de cor nunca reprovar em silêncio.
+
+## Painéis 3D e VR (Babylon GUI)
+
+Os estilos dos painéis sobre a cena 3D (Etapa 14) e em VR (Etapa 19) saem dos mesmos tokens, em `web/src/design/babylon.ts` (Etapa D2): `babylonGuiTheme('light' | 'dark')` devolve as propriedades dos controles do Babylon GUI (painel, títulos, valores em mono, botões, foco, faixas de alarme por prioridade, forçado, falha, cores das tendências e alvos mínimos de 24 px na tela e 64 px em VR). As regras de cor da IHM valem igual: cinza no normal, cor só no anormal, nunca só a cor.

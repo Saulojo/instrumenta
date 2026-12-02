@@ -1,64 +1,79 @@
-import { useEffect, useRef } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
+import { Button, Dialog, Notice } from '../../design/components';
 import type { PairingRequestResponse } from '../../net/contracts.generated';
+import { useNow } from './useNow';
 
 export interface PairingDialogProps {
   request: PairingRequestResponse;
+  /** Porta Modbus da planta, onde o pedido chegou. */
+  port: number;
   /** Mestres que aceitar o pedido vai desconectar (modo um mestre por vez, D42). */
-  replaces?: readonly string[];
+  replaces?: readonly string[] | undefined;
   onAccept(): void;
   onRefuse(): void;
+  /** Fechar sem responder (Esc ou ×): o aviso fica na barra de estado até o prazo (E02). */
+  onDismiss(): void;
 }
 
-/** Pergunta se o IP do mestre pode conectar à planta (D38). */
-export function PairingDialog({ request, replaces = [], onAccept, onRefuse }: PairingDialogProps) {
+/**
+ * Pedido de conexão Modbus (T05b, D38): de onde vem, quando chegou e em quanto tempo fecha sozinho. Aceite só
+ * se for o seu mestre.
+ */
+export function PairingDialog({
+  request,
+  port,
+  replaces = [],
+  onAccept,
+  onRefuse,
+  onDismiss,
+}: PairingDialogProps) {
   const { t, i18n } = useTranslation();
-  const acceptRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    acceptRef.current?.focus();
-  }, [request.id]);
-
-  const expires = new Intl.DateTimeFormat(i18n.language, { timeStyle: 'medium' }).format(
-    new Date(request.expiresUtc),
+  const now = useNow();
+  const arrived = new Intl.DateTimeFormat(i18n.language, { timeStyle: 'medium' }).format(
+    new Date(request.requestedUtc),
   );
+  const seconds = Math.max(0, Math.ceil((Date.parse(request.expiresUtc) - now) / 1000));
 
   return (
-    <div className="dialog-backdrop">
-      <div
-        className="dialog"
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="pairing-title"
-        aria-describedby="pairing-question"
-        data-testid="pairing-dialog"
-      >
-        <h3 id="pairing-title" className="panel__title">
-          {t('pairing.title')}
-        </h3>
-        <p id="pairing-question" className="panel__row">
-          {t('pairing.question', { address: request.address })}
-        </p>
-        {replaces.length > 0 && (
-          <p className="panel__alarm" data-testid="pairing-replaces">
-            {t('pairing.replaceWarning', { address: replaces.join(', ') })}
-          </p>
-        )}
-        <p className="panel__hint">{t('pairing.hint', { time: expires })}</p>
-        <div className="dialog__actions">
-          <button type="button" className="button" onClick={onRefuse}>
-            {t('pairing.refuse')}
-          </button>
-          <button
-            ref={acceptRef}
-            type="button"
-            className="button button--primary"
-            onClick={onAccept}
-          >
+    <Dialog
+      open
+      onClose={onDismiss}
+      title={t('pairing.title')}
+      data-testid="pairing-dialog"
+      footer={
+        <>
+          <Button onClick={onRefuse}>{t('pairing.refuse')}</Button>
+          <Button variant="primary" data-autofocus onClick={onAccept}>
             {t('pairing.accept')}
-          </button>
-        </div>
+          </Button>
+        </>
+      }
+    >
+      <div className="pairing">
+        <p className="pairing__question">
+          <Trans
+            i18nKey="pairing.question"
+            values={{ address: request.address }}
+            components={{ strong: <strong className="ui-value" /> }}
+          />
+        </p>
+        <dl className="pairing__facts">
+          <dt>{t('pairing.portLabel')}</dt>
+          <dd className="ui-value">{port}</dd>
+          <dt>{t('pairing.arrivedAt')}</dt>
+          <dd className="ui-value">{arrived}</dd>
+          <dt>{t('pairing.closesIn')}</dt>
+          <dd className="ui-value" data-testid="pairing-seconds">
+            {t('plant.seconds', { value: seconds })}
+          </dd>
+        </dl>
+        {replaces.length > 0 && (
+          <Notice live="none" data-testid="pairing-replaces">
+            {t('pairing.replaceWarning', { address: replaces.join(', ') })}
+          </Notice>
+        )}
+        <p className="ui-field__hint">{t('pairing.hint')}</p>
       </div>
-    </div>
+    </Dialog>
   );
 }

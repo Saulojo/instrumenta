@@ -96,6 +96,7 @@ public sealed class PlantFeedTests : IDisposable
         ActiveAlarmInfo watchdog = Assert.Single(snapshot.Alarms.Active);
         Assert.Equal("watchdog", watchdog.Signal);
         Assert.Equal(0.1, watchdog.SinceSeconds, 9); // dispara no 10º passo sem heartbeat
+        Assert.Equal(1, watchdog.Priority); // D50: o watchdog é sempre prioridade 1
         long version = snapshot.Alarms.Version;
 
         // Watchdog desligado (o estado seguro corta o combustível e o nível pararia de cair) e bomba desligada:
@@ -110,7 +111,9 @@ public sealed class PlantFeedTests : IDisposable
         }
 
         snapshot = Latest(subscription);
-        Assert.Equal(["LSLL-101"], snapshot.Alarms.Active.Select(a => a.Signal));
+        ActiveAlarmInfo lowLevel = Assert.Single(snapshot.Alarms.Active);
+        Assert.Equal("LSLL-101", lowLevel.Signal);
+        Assert.Equal(2, lowLevel.Priority); // a prioridade vem do scenario.json (D50)
         Assert.True(snapshot.Alarms.Version > version);
     }
 
@@ -140,6 +143,29 @@ public sealed class PlantFeedTests : IDisposable
         string[] lines = File.ReadAllLines(plant.RecordingPath!);
         Assert.Equal("#format=industrialsim-recording/1", lines[0]);
         Assert.StartsWith("1,0.01,", lines.First(l => char.IsDigit(l[0])), StringComparison.Ordinal);
+    }
+
+    /// <summary>D47: o histórico guarda cada estado publicado, mesmo sem ninguém olhando, e o reinício o zera.</summary>
+    [Fact]
+    public void History_RecordsEveryPublishedState_WithoutSubscribers_AndRestartClearsIt()
+    {
+        PlantInstance plant = Create();
+        Step(plant, 100);
+
+        HistorySnapshot history = plant.History();
+        Assert.Equal(0, history.Run);
+        Assert.Equal(20, history.Samples.Count); // a cada 5 passos
+        Assert.Equal(0.05, history.Samples[0].Time, 12);
+        Assert.Equal(1.0, history.Samples[^1].Time, 12);
+        Assert.Equal(plant.Scenario.Definition.Outputs.Count, history.Samples[^1].Outputs.Length);
+        Assert.Equal((float)plant.Io.Plant.GetOutput(0), history.Samples[^1].Outputs[0]);
+
+        Assert.True(plant.Restart());
+        Assert.Empty(plant.History().Samples);
+        Step(plant, 10);
+        HistorySnapshot restarted = plant.History();
+        Assert.Equal(1, restarted.Run);
+        Assert.Equal([0.05, 0.1], restarted.Samples.Select(s => Math.Round(s.Time, 9)));
     }
 
     /// <summary>O reinício dá o mesmo resultado que uma planta nova com os mesmos comandos (mesmo hash).</summary>

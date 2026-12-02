@@ -11,12 +11,18 @@ import {
   state,
   welcome,
 } from '../../net/testData';
-import { rawText } from './MonitorPanel';
+import { rawText } from './monitorData';
 import { PlantPage } from './PlantPage';
-import { settingsChanges } from './SettingsPanel';
+import { settingsChanges } from './SettingsTab';
+
+/** Abre uma ferramenta pelo + (T23). */
+function openTool(id: string) {
+  fireEvent.click(screen.getByTestId('new-tab'));
+  fireEvent.click(screen.getByTestId(`launch-${id}`));
+}
 
 function renderPlant() {
-  window.location.hash = '';
+  window.history.replaceState(null, '', `/plants/${plantId}`);
   render(
     <PlantPage
       plantId={plantId}
@@ -44,11 +50,10 @@ describe('PlantPage: configurações, monitor, log e pausa (Etapa 8)', () => {
 
   it('aplica só as configurações mudadas', () => {
     const socket = renderPlant();
-    fireEvent.click(screen.getByTestId('tab-communication'));
+    openTool('settings');
 
-    expect(screen.getByTestId('settings-port')).toHaveTextContent('15003');
     expect(screen.getByTestId('settings-apply')).toBeDisabled();
-    fireEvent.change(screen.getByTestId('settings-format'), { target: { value: 'float32' } });
+    fireEvent.click(screen.getByTestId('settings-format-float32'));
     fireEvent.change(screen.getByTestId('settings-unit-id'), { target: { value: '17' } });
     fireEvent.click(screen.getByTestId('settings-apply'));
 
@@ -63,15 +68,16 @@ describe('PlantPage: configurações, monitor, log e pausa (Etapa 8)', () => {
       masterPolicy: null,
     });
 
-    // O servidor confirma: a tela passa a mostrar o que vale, sem nada pendente.
+    // O servidor confirma: a tela passa a mostrar o que vale, sem nada pendente, e avisa.
     act(() => socket.receive(settings({ format: 'float32', unitId: 17 })));
-    expect(screen.getByTestId('settings-format')).toHaveValue('float32');
+    expect(screen.getByTestId('settings-format-float32')).toBeChecked();
     expect(screen.getByTestId('settings-apply')).toBeDisabled();
+    expect(screen.getByText('2 configurações aplicadas.')).toBeInTheDocument();
   });
 
   it('não aplica um Unit ID fora de 1 a 255', () => {
     renderPlant();
-    fireEvent.click(screen.getByTestId('tab-communication'));
+    openTool('settings');
     fireEvent.change(screen.getByTestId('settings-unit-id'), { target: { value: '300' } });
     expect(screen.getByTestId('settings-apply')).toBeDisabled();
 
@@ -86,7 +92,7 @@ describe('PlantPage: configurações, monitor, log e pausa (Etapa 8)', () => {
 
   it('o monitor liga ao abrir, mostra autor e notação, destaca o forçado e força uma entrada', () => {
     const socket = renderPlant();
-    fireEvent.click(screen.getByTestId('tab-monitor'));
+    openTool('monitor');
     expect(socket.sent.at(-1)).toEqual({ type: 'subscribeMonitor', enabled: true });
 
     act(() => {
@@ -104,17 +110,23 @@ describe('PlantPage: configurações, monitor, log e pausa (Etapa 8)', () => {
 
     const level = screen.getByTestId('monitor-input-register-LT-101-analog');
     expect(level).toHaveAttribute('data-forced', 'true');
-    expect(level).toHaveClass('monitor__row--forced');
+    expect(level).toHaveClass('ui-table__row--forced');
     expect(level).toHaveTextContent('FORÇADO');
-    fireEvent.click(within(level).getByRole('button', { name: 'Liberar' }));
+    fireEvent.click(within(level).getByTestId('row-actions-LT-101'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Liberar' }));
     expect(socket.sent.at(-1)).toEqual({
       type: 'releaseInput',
       area: 'input-register',
       signal: 'LT-101',
     });
 
+    // Forçar pelo menu da linha: o diálogo propõe o valor oposto ao atual.
     const lshh = screen.getByTestId('monitor-discrete-input-LSHH-101-digital');
-    fireEvent.click(within(lshh).getByRole('button', { name: 'Forçar' }));
+    fireEvent.click(
+      within(lshh).getByRole('button', { name: 'Ações de LSHH-101 · Nível muito alto' }),
+    );
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Forçar valor…' }));
+    fireEvent.click(screen.getByTestId('force-LSHH-101'));
     expect(socket.sent.at(-1)).toEqual({
       type: 'forceInput',
       area: 'discrete-input',
@@ -138,9 +150,11 @@ describe('PlantPage: configurações, monitor, log e pausa (Etapa 8)', () => {
     expect(screen.getByTestId('forced-LT-101')).toHaveTextContent(
       'LT-101 · Nível do tubulão: 0,300 m',
     );
-    const reading = document.querySelector('text[data-signal="LT-101"]');
-    expect(reading).toHaveAttribute('data-forced', 'true');
+    const reading = screen.getByTestId('tag-LT-101');
+    expect(reading).toHaveAttribute('data-state', 'forced');
     expect(reading).toHaveTextContent('FORÇADO');
+    // O sinóptico mostra o que o mestre lê: o valor forçado, não a medição da planta (0,600 m).
+    expect(reading).toHaveTextContent('0,300 m');
   });
 
   it('pausar manda o comando; pausada, a planta mostra o aviso e o botão retoma', () => {
@@ -149,9 +163,10 @@ describe('PlantPage: configurações, monitor, log e pausa (Etapa 8)', () => {
     expect(socket.sent.at(-1)).toEqual({ type: 'pause' });
 
     act(() => socket.receive({ ...state(12.5), status: 'paused' }));
-    expect(screen.getByTestId('plant-status')).toHaveTextContent('Pausada');
+    expect(screen.getByTestId('plant-status')).toHaveTextContent('PAUSADA');
+    expect(screen.getByTestId('paused-notice')).toHaveTextContent('Planta pausada:');
+    openTool('monitor');
     expect(screen.getByTestId('paused-notice')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('tab-monitor'));
     expect(screen.getByTestId('monitor-paused')).toHaveTextContent('Planta pausada');
 
     fireEvent.click(screen.getByTestId('pause'));
@@ -160,7 +175,7 @@ describe('PlantPage: configurações, monitor, log e pausa (Etapa 8)', () => {
 
   it('o log mostra os eventos traduzidos, o mais novo primeiro, com autor e contagem', () => {
     const socket = renderPlant();
-    fireEvent.click(screen.getByTestId('tab-log'));
+    openTool('log');
     expect(screen.getByTestId('log')).toHaveTextContent('Nenhum evento ainda.');
 
     act(() =>
@@ -216,13 +231,14 @@ describe('PlantPage: configurações, monitor, log e pausa (Etapa 8)', () => {
     );
   });
 
-  it('exporta o mapa de I/O em CSV e abre a página do PDF', () => {
+  it('o Mapa de I/O do menu de nova aba abre a página de impressão numa aba do navegador', () => {
     renderPlant();
-    expect(screen.getByTestId('io-map-csv')).toHaveAttribute(
+    fireEvent.click(screen.getByTestId('new-tab'));
+    expect(screen.getByTestId('launch-io-map')).toHaveAttribute(
       'href',
-      `/api/plants/${plantId}/io-map.csv`,
+      `/plants/${plantId}/io-map`,
     );
-    expect(screen.getByTestId('io-map-pdf')).toHaveAttribute('href', `/plants/${plantId}/io-map`);
+    expect(screen.getByTestId('launch-io-map')).toHaveAttribute('target', '_blank');
   });
 });
 

@@ -1,0 +1,15 @@
+{
+  "seconds": 60.034,
+  "framesReceived": 1262,
+  "statesPerSecond": 20.005330312822736,
+  "messagesByType": {
+    "state": 1201,
+    "log": 1,
+    "modbus": 60
+  },
+  "payloadBytes": 262865,
+  "payloadKbitPerSecond": 35.02881700369791,
+  "withFrameHeadersKbitPerSecond": 35.70150248192691,
+  "sentFrames": 70,
+  "sentKbitPerSecond": 0.661625079121831
+}

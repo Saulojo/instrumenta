@@ -71,6 +71,7 @@ Fidelidade no protótipo: **A** alta (identidade visual, dados realistas, intera
 | T23 | Nova aba (menu do +: abrir ferramenta ou instrumento) | sobre a planta | D2 | todos | — | A | não | wf: `T23-NovaAba` · pt: `T23-NovaAba` |
 | T24 | Menu da planta (sair, outras plantas, turmas, idioma, tema, conta) | sobre a planta | D2 | todos | — | A | não | wf: `T24-MenuPlanta` · pt: `T24-MenuPlanta` |
 | T25 | Gráficos (tendências grandes: vários gráficos, escolha de sinais, janela até toda a sessão, zoom, cursor, marcas de eventos, exportar trecho) | `/plants/{id}#trends` | D2 | todos | 2–4 | A | parcial (tendência pequena em Processo) | wf: `T25-Graficos` · pt: `T25-Graficos` |
+| T26 | Documentação (guias de conexão e referência, com imagens, busca e sumário; pública, sem login) | `/docs`, `/docs/{guia}` | D2 | todos | — | A | não | sem prancha (criada na D2, depois do protótipo; desenho registrado em `docs/validacao/etapa-d2.md`) |
 
 Fora do mapa por ora (sem tela própria na D1): conta e privacidade (exportar e excluir conta, LGPD, Etapas 10 e 13), termos de uso, editor FBD (Etapa 23, segue o modelo do T22), reprodução de ensaio gravado (entra como ação em T14 ou T06 quando a etapa existir).
 

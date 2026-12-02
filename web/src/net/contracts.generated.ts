@@ -10,6 +10,7 @@ export interface ActiveAlarm {
   signal: string;
   sinceTime: number;
   sinceUtc: string;
+  priority: number;
 }
 
 export const AlarmSignals = {
@@ -41,6 +42,7 @@ export const ApiErrorCodes = {
   modbusPortsExhausted: 'modbus-ports-exhausted',
   pairingRequestNotFound: 'pairing-request-not-found',
   masterNotFound: 'master-not-found',
+  invalidSettings: 'invalid-settings',
 } as const;
 
 export type ClientMessage =
@@ -99,6 +101,14 @@ export interface HealthResponse {
 export interface HelloMessage {
   type: 'hello';
   protocolVersion: number;
+}
+
+export interface HistoryMessage {
+  type: 'history';
+  run: number;
+  times: number[];
+  inputs: number[][];
+  outputs: number[][];
 }
 
 export interface IncompatibleMessage {
@@ -313,6 +323,8 @@ export interface PlantCreateRequest {
   scenarioId: string;
   noiseSeed: number | null;
   record: boolean;
+  format: string | null;
+  unitId: number | null;
 }
 
 export interface PlantSettingsInfo {
@@ -326,7 +338,7 @@ export interface PlantSettingsInfo {
 }
 
 export const PlantSocketProtocol = {
-  version: 2,
+  version: 4,
   path: '/api/plants/{id}/ws',
 } as const;
 
@@ -391,12 +403,21 @@ export interface RevokeMasterCommand {
   address: string;
 }
 
+export interface ScenarioIoSummary {
+  coils: number;
+  discreteInputs: number;
+  holdingRegisters: number;
+  inputRegisters: number;
+  diagnosticRegisters: number;
+}
+
 export interface ScenarioSummary {
   id: string;
   stepSeconds: number;
   noiseSeed: number;
   inputs: string[];
   outputs: string[];
+  io: ScenarioIoSummary | null;
 }
 
 export type ServerMessage =
@@ -404,6 +425,7 @@ export type ServerMessage =
   | IncompatibleMessage
   | SocketErrorMessage
   | StateMessage
+  | HistoryMessage
   | ModbusStatusMessage
   | AlarmsMessage
   | SettingsMessage

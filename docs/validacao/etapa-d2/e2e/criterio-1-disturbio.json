@@ -1,0 +1,19 @@
+{
+  "simulatedTime": [
+    0.05,
+    1.1500000000000001
+  ],
+  "distinctLevelReadings": 10,
+  "steamFlowKgPerS": [
+    1.9955117,
+    3.3019845
+  ],
+  "pressureBar": [
+    9.99636,
+    9.272943
+  ],
+  "trendPoints": [
+    84,
+    263
+  ]
+}

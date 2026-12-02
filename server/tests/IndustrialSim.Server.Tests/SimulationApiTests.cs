@@ -25,6 +25,9 @@ public class SimulationApiTests
         Assert.Equal(101UL, caldeira.NoiseSeed);
         Assert.Contains("FV-101_command", caldeira.Inputs);
         Assert.Contains("LT-101", caldeira.Outputs);
+
+        // Etapa D2: resumo do mapa Modbus para o cartão do cenário (T03), como no descritivo.
+        Assert.Equal(new ScenarioIoSummary(Coils: 1, DiscreteInputs: 6, HoldingRegisters: 3, InputRegisters: 6, DiagnosticRegisters: 10), caldeira.Io);
     }
 
     [Fact]
@@ -88,6 +91,45 @@ public class SimulationApiTests
 
         HttpResponseMessage notAGuid = await client.GetAsync("/api/plants/123", Cancel);
         Assert.Equal(HttpStatusCode.NotFound, notAGuid.StatusCode);
+    }
+
+    /// <summary>Etapa D2 (T04): formato analógico e Unit ID escolhidos ao criar a planta.</summary>
+    [Fact]
+    public async Task Create_AppliesTheInitialFormatAndUnitId()
+    {
+        using var factory = new SimulationFactory();
+        using HttpClient client = factory.CreateClient();
+
+        HttpResponseMessage created = await client.PostAsJsonAsync(
+            "/api/plants",
+            new PlantCreateRequest("caldeira", Format: AnalogFormats.Float32, UnitId: 7),
+            Cancel);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        PlantSummary plant = (await created.Content.ReadFromJsonAsync<PlantSummary>(Cancel))!;
+
+        InstanceManager manager = factory.Services.GetRequiredService<InstanceManager>();
+        Assert.True(manager.TryGet(plant.Id, out PlantInstance? instance));
+        Assert.Equal(IndustrialSim.IO.AnalogFormat.Float32, instance.Settings.Io.Format);
+        Assert.Equal(7, instance.Settings.UnitId);
+    }
+
+    [Theory]
+    [InlineData("counts99999", null)]
+    [InlineData(null, 0)]
+    [InlineData(null, 256)]
+    public async Task Create_WithInvalidSettings_Returns400AndCreatesNothing(string? format, int? unitId)
+    {
+        using var factory = new SimulationFactory();
+        using HttpClient client = factory.CreateClient();
+
+        HttpResponseMessage response = await client.PostAsJsonAsync(
+            "/api/plants",
+            new PlantCreateRequest("caldeira", Format: format, UnitId: unitId),
+            Cancel);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(ApiErrorCodes.InvalidSettings, (await response.Content.ReadFromJsonAsync<ApiError>(Cancel))!.Code);
+        Assert.Empty((await client.GetFromJsonAsync<PlantSummary[]>("/api/plants", Cancel))!);
     }
 
     [Fact]

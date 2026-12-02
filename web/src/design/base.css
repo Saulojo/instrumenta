@@ -7,7 +7,7 @@ body {
   margin: 0;
   font-family: var(--font-family-base);
   font-size: var(--font-size-md);
-  line-height: var(--line-height-base);
+  line-height: var(--font-line-height-base);
   color: var(--color-text);
   background: var(--color-bg);
 }
@@ -15,7 +15,7 @@ body {
 h1,
 h2 {
   margin: 0;
-  line-height: var(--line-height-tight);
+  line-height: var(--font-line-height-tight);
 }
 
 .app {
@@ -40,7 +40,7 @@ h2 {
 
 .panel {
   padding: var(--space-4);
-  border: 1px solid var(--color-border);
+  border: var(--line-width-border) solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
 }
@@ -63,6 +63,29 @@ h2 {
   margin: 0;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
-  color: var(--color-alarm);
-  background: var(--color-alarm-surface);
+  color: var(--color-alarm-1-text);
+  background: var(--color-alarm-1-surface);
+}
+
+/* Links: o sublinhado aparece e some suave (motion.css cuida dos componentes). */
+a {
+  text-decoration-color: currentcolor;
+  transition-property: color, text-decoration-color;
+  transition-duration: var(--motion-duration-fast);
+  transition-timing-function: var(--motion-easing-standard);
+}
+
+/*
+ * "Reduzir movimento" no sistema (WCAG 2.3.3): nenhuma transição nem animação. Fica por último, para valer sobre
+ * as regras dos componentes e das telas.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
 }

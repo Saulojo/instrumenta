@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import { expect, type Locator, type Page, type TestInfo } from '@playwright/test';
 
 /**
  * Evidências dos critérios de validação. Com EVIDENCE_DIR definido (ex.: ../docs/validacao/etapa-08), as
@@ -28,10 +28,25 @@ export async function record(testInfo: TestInfo, name: string, data: object): Pr
   }
 }
 
-/** Abre uma planta nova da caldeira pela tela inicial e espera a IHM conectar. */
+/**
+ * Cria a planta pelo caminho da interface (Etapa D2): cenários (T03), "Abrir planta" no cartão da caldeira e
+ * "Abrir planta" no diálogo (T04), com a comunicação padrão.
+ */
+export async function createPlantFromScenarios(page: Page): Promise<void> {
+  await page.goto('/scenarios');
+  await page
+    .getByRole('article', { name: 'Caldeira com tubulão' })
+    .getByRole('button', { name: 'Abrir planta' })
+    .click();
+  await page
+    .getByRole('dialog', { name: 'Abrir planta' })
+    .getByRole('button', { name: 'Abrir planta' })
+    .click();
+}
+
+/** Abre uma planta nova da caldeira pela seleção de cenários e espera a IHM conectar. */
 export async function openPlant(page: Page): Promise<string> {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Abrir planta' }).click();
+  await createPlantFromScenarios(page);
   await page.waitForURL(/\/plants\/[0-9a-f-]+$/);
   await expect(page.getByTestId('connection-status')).toHaveAttribute('data-status', 'connected');
   return new URL(page.url()).pathname.split('/').at(-1) ?? '';
@@ -47,4 +62,30 @@ export async function numberAttribute(
 
 export async function modbusPort(page: Page): Promise<number> {
   return Number(await page.getByTestId('modbus-port').textContent());
+}
+
+/**
+ * Vai para uma ferramenta da planta (D49): pela aba, se já estiver aberta; senão, pelo menu de nova aba (+).
+ */
+export async function openTool(
+  page: Page,
+  id: 'connection' | 'settings' | 'monitor' | 'log',
+): Promise<void> {
+  const tab = page.getByTestId(`tab-${id}`);
+  if ((await tab.count()) > 0) {
+    await tab.click();
+  } else {
+    await page.getByTestId('new-tab').click();
+    await page.getByTestId(`launch-${id}`).click();
+  }
+  await expect(tab).toHaveAttribute('aria-current', 'page');
+}
+
+/** Um item do menu Exportar da barra de estado (ensaio CSV, mapa de I/O CSV ou PDF), com o menu aberto. */
+export async function exportItem(
+  page: Page,
+  id: 'download-csv' | 'io-map-csv' | 'io-map-pdf',
+): Promise<Locator> {
+  await page.getByTestId('export-menu').click();
+  return page.getByTestId(id);
 }

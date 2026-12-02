@@ -4,7 +4,15 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { recordingsDir } from '../playwright.config';
 import { PlantSocketProtocol } from '../src/net/contracts.generated';
-import { evidence, modbusPort, numberAttribute, openPlant, record } from './evidence';
+import {
+  createPlantFromScenarios,
+  evidence,
+  exportItem,
+  modbusPort,
+  numberAttribute,
+  openPlant,
+  record,
+} from './evidence';
 import { ModbusMaster } from './modbusMaster';
 
 /** Critérios de validação da Etapa 7, com o servidor de verdade (evidências: ver `evidence.ts`). */
@@ -163,8 +171,7 @@ test('critério 4: um cliente com outra versão do protocolo recebe a mensagem d
     });
   });
 
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Abrir planta' }).click();
+  await createPlantFromScenarios(page);
   await expect(page.getByTestId('connection-status')).toHaveText('Versão incompatível');
   await expect(page.getByTestId('incompatible')).toHaveText(
     `Esta página usa a versão 99 do protocolo, mas o servidor usa a versão ${PlantSocketProtocol.version}. Recarregue a página (Ctrl+F5) para carregar a versão atual.`,
@@ -182,7 +189,7 @@ test('critério 5: o CSV baixado tem os mesmos dados da gravação do servidor',
   await page.waitForTimeout(5000);
 
   const downloading = page.waitForEvent('download');
-  await page.getByTestId('download-csv').click();
+  await (await exportItem(page, 'download-csv')).click();
   const download = await downloading;
   const path = await download.path();
   const downloaded = readFileSync(path);
@@ -271,4 +278,38 @@ test('critério 6: a banda do WebSocket por cliente fica abaixo de 100 kbit/s', 
     sentFrames: frames.sent,
     sentKbitPerSecond: ((frames.sentBytes + frames.sent * 8) * 8) / 1000 / seconds,
   });
+});
+
+test('D47: quem abre a planta depois vê nos Gráficos o histórico desde o início da sessão', async ({
+  page,
+  context,
+}, testInfo) => {
+  const plantId = await openPlant(page);
+  await page.waitForTimeout(4000);
+  const timeFirst = await numberAttribute(page, 'simulated-time');
+
+  // Outra aba do navegador (a dupla, o professor): a planta já roda há 4 s.
+  const late = await context.newPage();
+  const opened = Date.now();
+  await late.goto(`/plants/${plantId}#trends`);
+  await expect(late.getByTestId('graphs')).toBeVisible();
+  const points = Number(await late.getByTestId('graphs').getAttribute('data-points'));
+  const shownAfterMs = Date.now() - opened;
+  await late.getByTestId('chart-window-session').click();
+  const plot = late.getByRole('group', { name: /Gráfico Malha de nível/ });
+  await plot.focus();
+  await late.keyboard.press('Home');
+  const firstText = (await late.getByTestId('chart-cursor').textContent()) ?? '';
+
+  expect(points).toBeGreaterThanOrEqual(Math.floor(timeFirst / 0.05) - 5);
+  expect(firstText).toBe('t = 0,050 s');
+  await record(testInfo, 'd47-historico', {
+    plantId,
+    simulatedTimeWhenLateClientOpened: timeFirst,
+    historyPointsOnArrival: points,
+    pageReadyAfterMs: shownAfterMs,
+    firstSampleShown: firstText,
+  });
+  await evidence(late, testInfo, 'd47-graficos');
+  await late.close();
 });

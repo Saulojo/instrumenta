@@ -6,18 +6,46 @@ namespace IndustrialSim.Contracts;
 /// <param name="NoiseSeed">Semente padrão do ruído dos instrumentos.</param>
 /// <param name="Inputs">Entradas externas da planta.</param>
 /// <param name="Outputs">Saídas externas da planta.</param>
+/// <param name="Io">Resumo do mapa Modbus (Etapa D2, cartão do cenário em T03); nulo se o cenário não tem mapa.</param>
 public sealed record ScenarioSummary(
     string Id,
     double StepSeconds,
     ulong NoiseSeed,
     IReadOnlyList<string> Inputs,
-    IReadOnlyList<string> Outputs);
+    IReadOnlyList<string> Outputs,
+    ScenarioIoSummary? Io);
+
+/// <summary>
+/// Quantos pontos o mapa Modbus de um cenário tem em cada área, contando os do watchdog (estado na entrada
+/// discreta e heartbeat no holding register).
+/// </summary>
+/// <param name="Coils">Coils.</param>
+/// <param name="DiscreteInputs">Entradas discretas.</param>
+/// <param name="HoldingRegisters">Holding registers (sinais e heartbeat).</param>
+/// <param name="InputRegisters">Input registers dos sinais analógicos.</param>
+/// <param name="DiagnosticRegisters">Input registers do bloco de diagnóstico (2 por valor <c>float32</c>).</param>
+public sealed record ScenarioIoSummary(
+    int Coils,
+    int DiscreteInputs,
+    int HoldingRegisters,
+    int InputRegisters,
+    int DiagnosticRegisters);
 
 /// <summary>Corpo de <c>POST /api/plants</c>.</summary>
 /// <param name="ScenarioId">Cenário a rodar.</param>
 /// <param name="NoiseSeed">Semente do ruído; nula para usar a do cenário.</param>
 /// <param name="Record">Gravar o ensaio em CSV desde o primeiro passo.</param>
-public sealed record PlantCreateRequest(string ScenarioId, ulong? NoiseSeed = null, bool Record = false);
+/// <param name="Format">
+/// Formato analógico inicial (<see cref="AnalogFormats"/>); nulo para o padrão. Etapa D2: o diálogo de criar planta
+/// (T04) deixa escolher a comunicação com o mestre já na criação.
+/// </param>
+/// <param name="UnitId">Unit ID inicial, de 1 a 255; nulo para o padrão (1).</param>
+public sealed record PlantCreateRequest(
+    string ScenarioId,
+    ulong? NoiseSeed = null,
+    bool Record = false,
+    string? Format = null,
+    int? UnitId = null);
 
 /// <summary>Situação de uma planta: <c>running</c>, <c>paused</c>, <c>faulted</c> ou <c>ended</c>.</summary>
 public static class PlantStatuses
@@ -121,6 +149,9 @@ public static class ApiErrorCodes
     public const string ModbusPortsExhausted = "modbus-ports-exhausted";
     public const string PairingRequestNotFound = "pairing-request-not-found";
     public const string MasterNotFound = "master-not-found";
+
+    /// <summary>Formato ou Unit ID inválido ao criar a planta.</summary>
+    public const string InvalidSettings = "invalid-settings";
 }
 
 /// <summary>Uma linha do mapa de I/O exportado (<c>GET /api/plants/{id}/io-map</c> e <c>io-map.csv</c>).</summary>

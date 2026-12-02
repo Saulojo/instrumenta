@@ -440,12 +440,12 @@ A trilha de design define como o simulador se apresenta: menu, seleção de cen�
 
 **Validação**
 
-- [ ] Nenhuma cor, fonte ou espaçamento fora dos tokens (verificado no lint).
-- [ ] O catálogo mostra todos os componentes nos dois temas.
-- [ ] Menu, seleção de cenários e telas das Etapas 7 e 8 conferem com o protótipo (revisão lado a lado registrada).
-- [ ] Teste automático de acessibilidade (ex.: axe) sem violações graves.
-- [ ] Testes de captura de tela estáveis no CI.
-- [ ] Todos os testes de ponta a ponta das Etapas 7 e 8 continuam passando.
+- [x] Nenhuma cor, fonte ou espaçamento fora dos tokens (verificado no lint). *(`npm run lint` com ESLint e Stylelint; regras provadas por `tests/lint-rules.test.ts`; contraste 98 de 98.)*
+- [x] O catálogo mostra todos os componentes nos dois temas. *(34 componentes em 14 seções; catálogo numa página própria do Vite em vez do Storybook, D52.)*
+- [x] Menu, seleção de cenários e telas das Etapas 7 e 8 conferem com o protótipo (revisão lado a lado registrada). *(Confirmada pelo autor em 01/12/2026; revisão em `docs/validacao/etapa-d2.md`.)*
+- [x] Teste automático de acessibilidade (ex.: axe) sem violações graves. *(29 testes, nenhuma violação de nenhum nível.)*
+- [x] Testes de captura de tela estáveis no CI. *(Job "Telas" no contêiner do Playwright; duas comparações seguidas sem diferença depois de cada mudança visual, D53.)*
+- [x] Todos os testes de ponta a ponta das Etapas 7 e 8 continuam passando. *(13 de 13, com o novo do histórico da sessão.)*
 
 ## Fase 2 — Plataforma aberta e colaboração
 

@@ -69,7 +69,15 @@ export const welcome: WelcomeMessage = {
     },
   ],
   outputs: [
-    { name: 'LT-101', kind: 'analog', unit: 'm', unitFactor: 1, lrv: 0, urv: 1.2, modbus: null },
+    {
+      name: 'LT-101',
+      kind: 'analog',
+      unit: 'm',
+      unitFactor: 1,
+      lrv: 0,
+      urv: 1.2,
+      modbus: { area: 'input-register', address: 0, classicAddress: 30001 },
+    },
     {
       name: 'PT-101',
       kind: 'analog',

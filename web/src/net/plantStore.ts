@@ -13,6 +13,7 @@ import type {
   UpdateSettingsCommand,
   WelcomeMessage,
 } from './contracts.generated';
+import { SessionHistory, type SessionHistoryOptions, type TrendPoint } from './sessionHistory';
 import {
   PlantSocket,
   plantSocketUrl,
@@ -20,11 +21,7 @@ import {
   type PlantSocketOptions,
 } from './plantSocket';
 
-/** Um ponto da tendência: tempo simulado (s) e as saídas da planta em SI, na ordem do `welcome`. */
-export interface TrendPoint {
-  time: number;
-  outputs: readonly number[];
-}
+export type { TrendPoint } from './sessionHistory';
 
 /** O que a IHM mostra de uma planta; trocado por inteiro a cada mudança (para o React). */
 export interface PlantView {
@@ -36,8 +33,12 @@ export interface PlantView {
   /** Último código de erro recebido do servidor (fatal ou não). */
   errorCode: string | null;
   incompatible: IncompatibleMessage | null;
-  /** Pontos da tendência, do mais antigo ao mais novo (janela de `trendWindowSeconds`). */
-  trend: readonly TrendPoint[];
+  /**
+   * Histórico da sessão (D47), do mais antigo ao mais novo: o que o servidor mandou ao conectar e os estados
+   * seguintes. O mesmo vetor cresce no lugar; `historyLength` muda a cada ponto novo.
+   */
+  history: readonly TrendPoint[];
+  historyLength: number;
   /** Configurações de comunicação (Etapa 8). */
   settings: SettingsMessage | null;
   /** Entradas forçadas. */
@@ -61,8 +62,8 @@ export const logLimit = 500;
 export interface PlantStoreOptions extends PlantSocketOptions {
   /** URL do WebSocket; por padrão, a da planta no host da página. */
   url?: string;
-  /** Janela da tendência, em segundos de tempo simulado. */
-  trendWindowSeconds?: number;
+  /** Redução do histórico (os testes encurtam a janela recente). */
+  history?: SessionHistoryOptions;
 }
 
 const initialView: PlantView = {
@@ -73,7 +74,8 @@ const initialView: PlantView = {
   alarms: [],
   errorCode: null,
   incompatible: null,
-  trend: [],
+  history: [],
+  historyLength: 0,
   settings: null,
   forced: [],
   monitorLayout: null,
@@ -90,8 +92,7 @@ export class PlantStore {
   private view: PlantView = initialView;
   private readonly listeners = new Set<() => void>();
   private readonly socket: PlantSocket;
-  private readonly trendWindowSeconds: number;
-  private trend: TrendPoint[] = [];
+  private readonly history: SessionHistory;
   private run: number | null = null;
   private monitorEnabled = false;
 
@@ -99,7 +100,7 @@ export class PlantStore {
     readonly plantId: string,
     options: PlantStoreOptions = {},
   ) {
-    this.trendWindowSeconds = options.trendWindowSeconds ?? 120;
+    this.history = new SessionHistory(options.history);
     this.socket = new PlantSocket(
       options.url ?? plantSocketUrl(plantId),
       {
@@ -167,6 +168,11 @@ export class PlantStore {
     return this.socket.send({ type: 'releaseInput', area, signal });
   }
 
+  /** Tira da tela o último erro (não fatal) do servidor. */
+  dismissError(): void {
+    this.update({ errorCode: null });
+  }
+
   pause(): boolean {
     return this.socket.send({ type: 'pause' });
   }
@@ -213,6 +219,20 @@ export class PlantStore {
       case 'state':
         this.addState(message);
         break;
+      case 'history':
+        this.run = message.run;
+        this.history.replace(
+          message.times.map((time, i) => ({
+            time,
+            inputs: message.inputs[i] ?? [],
+            outputs: message.outputs[i] ?? [],
+          })),
+        );
+        this.update({
+          history: this.history.points,
+          historyLength: this.history.points.length,
+        });
+        break;
       case 'modbus':
         this.update({ modbus: message });
         break;
@@ -231,19 +251,14 @@ export class PlantStore {
   private addState(state: StateMessage): void {
     if (this.run !== state.run) {
       this.run = state.run;
-      this.trend = [];
+      this.history.clear();
     }
-
-    const last = this.trend.at(-1);
-    if (last === undefined || state.time > last.time) {
-      this.trend.push({ time: state.time, outputs: state.outputs });
-      const start = state.time - this.trendWindowSeconds;
-      let drop = 0;
-      while (drop < this.trend.length && (this.trend[drop]?.time ?? 0) < start) drop++;
-      if (drop > 0) this.trend.splice(0, drop);
-    }
-
-    this.update({ state, trend: [...this.trend] });
+    this.history.add({ time: state.time, inputs: state.inputs, outputs: state.outputs });
+    this.update({
+      state,
+      history: this.history.points,
+      historyLength: this.history.points.length,
+    });
   }
 
   private update(changes: Partial<PlantView>): void {

@@ -82,6 +82,7 @@ public sealed class PlantInstance : IRealTimeStepper
     private DateTimeOffset _lastActivityUtc;
     private readonly List<PlantSubscription> _subscribers = [];
     private readonly PlantAlarms _alarms;
+    private readonly PlantHistory _history = new();
     private readonly int _publishEverySteps;
     private readonly (string Path, int SampleEverySteps)? _recording;
     private RecordingFile? _recordingFile;
@@ -370,10 +371,25 @@ public sealed class PlantInstance : IRealTimeStepper
             Io.Step();
             _recorder?.OnStepCompleted();
             _alarms.Evaluate(Io.Plant, Io.WatchdogTripped, _time);
-            if (_subscribers.Count > 0 && Io.Plant.Clock.StepCount % _publishEverySteps == 0)
+            if (Io.Plant.Clock.StepCount % _publishEverySteps == 0)
             {
-                PublishLocked();
+                // O histórico da sessão (D47) guarda cada estado publicado, com ou sem alguém olhando.
+                PlantSnapshot snapshot = CreateSnapshotLocked();
+                _history.Add(snapshot.SimulatedSeconds, snapshot.Inputs, snapshot.Outputs);
+                PublishLocked(snapshot);
             }
+        }
+    }
+
+    /// <summary>
+    /// Histórico da sessão (D47): os estados publicados desde a criação ou o último reinício, os mais antigos
+    /// reduzidos a 1 por segundo.
+    /// </summary>
+    public HistorySnapshot History()
+    {
+        lock (_sync)
+        {
+            return new HistorySnapshot(_run, _history.Samples());
         }
     }
 
@@ -448,6 +464,7 @@ public sealed class PlantInstance : IRealTimeStepper
             stepCount = Io.Plant.Clock.StepCount;
             Io.ReplacePlant(ScenarioPlant.Create(Scenario.Definition, noiseSeed: NoiseSeed));
             _alarms.Clear();
+            _history.Clear();
             run = ++_run;
 
             previousFile = _recordingFile;
@@ -710,14 +727,14 @@ public sealed class PlantInstance : IRealTimeStepper
         return new PlantSnapshot(plant.Clock.StepCount, plant.Clock.TimeSeconds, _run, _status, Io.WatchdogTripped, inputs, outputs, _alarms.Current);
     }
 
-    private void PublishLocked()
+    private void PublishLocked(PlantSnapshot? ready = null)
     {
         if (_subscribers.Count == 0)
         {
             return;
         }
 
-        PlantSnapshot snapshot = CreateSnapshotLocked();
+        PlantSnapshot snapshot = ready ?? CreateSnapshotLocked();
         foreach (PlantSubscription subscriber in _subscribers)
         {
             subscriber.Publish(snapshot);

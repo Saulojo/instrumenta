@@ -11,19 +11,28 @@
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
-    "lint": "eslint . && stylelint \"src/**/*.css\" && prettier --check .",
+    "lint": "node ../tools/design/tokens.mjs --check && eslint . && stylelint \"src/**/*.css\" \"catalog/**/*.css\" && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
     "contracts": "dotnet run --project ../server/src/IndustrialSim.SimRun -- --contratos src/net/contracts.generated.ts",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "ui": "playwright test -c playwright.ui.config.ts",
+    "tokens": "node ../tools/design/tokens.mjs",
+    "catalog": "vite --open /catalog.html",
+    "build:catalog": "vite build --mode catalog"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@fontsource/ibm-plex-sans": "5.3.0",
     "i18next": "27.1.1",
+    "lucide-react": "1.84.0",
+    "marked": "18.4.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-i18next": "18.0.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.1",
     "@testing-library/dom": "10.4.2",

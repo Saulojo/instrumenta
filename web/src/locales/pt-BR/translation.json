@@ -1,15 +1,24 @@
 {
+  "common": {
+    "close": "Fechar",
+    "cancel": "Cancelar",
+    "opensNewTab": "abre em nova aba",
+    "tryAgain": "Tentar de novo",
+    "copy": "Copiar",
+    "back": "Voltar",
+    "edit": "Editar",
+    "remove": "Remover",
+    "notNow": "Agora não",
+    "actions": "Ações",
+    "breadcrumb": "Caminho",
+    "defaultTag": "padrão"
+  },
   "app": {
     "title": "IndustrialSim Web",
     "subtitle": "Simulador de plantas industriais de processo contínuo",
-    "home": "Início"
-  },
-  "health": {
-    "heading": "Servidor",
-    "loading": "Consultando o servidor…",
-    "version": "Versão: <value>{{version}}</value>",
-    "serverTime": "Hora do servidor: <value>{{time}}</value>",
-    "error": "Não foi possível falar com o servidor."
+    "home": "Início",
+    "brandMain": "IndustrialSim",
+    "brandSuffix": "Web"
   },
   "scenarios": {
     "heading": "Abrir uma planta",
@@ -23,6 +32,26 @@
     },
     "descriptions": {
       "caldeira": "Controle de nível (LT-101 → FV-101) e de pressão (PT-101 → FV-102) no seu CLP; a carga é a válvula de vapor FV-103."
+    },
+    "packagesNote": "Novos cenários entram como pacotes de arquivos (modelo 3D e descrição), sem mudar o site.",
+    "sketch": {
+      "caldeira": "Esquema da caldeira: bomba, tubulão, queimador e saída de vapor"
+    },
+    "ioHeading": "Mapa Modbus",
+    "tags": {
+      "caldeira": {
+        "loops": "Malhas LIC-101 e PIC-101",
+        "advanced": "Avançado: nível a três elementos",
+        "hart": "4 instrumentos HART"
+      }
+    },
+    "ioSummary": {
+      "caldeira": {
+        "coil": "bomba",
+        "discrete-input": "chaves e estados",
+        "holding-register": "válvulas e heartbeat",
+        "input-register": "medições e diagnóstico"
+      }
     }
   },
   "errors": {
@@ -33,7 +62,8 @@
       "instance-limit-reached": "O servidor está com o máximo de plantas abertas. Tente de novo em alguns minutos.",
       "modbus-ports-exhausted": "Não há porta Modbus livre no servidor. Tente de novo em alguns minutos.",
       "invalid-request": "Pedido inválido.",
-      "network": "Não foi possível falar com o servidor."
+      "network": "Não foi possível falar com o servidor.",
+      "invalid-settings": "Formato analógico ou Unit ID inválido; a planta não foi criada."
     },
     "socket": {
       "plant-not-found": "Planta não encontrada. Ela pode ter expirado ou sido encerrada.",
@@ -60,10 +90,65 @@
       "closed": "Desconectado"
     },
     "incompatible": "Esta página usa a versão {{client}} do protocolo, mas o servidor usa a versão {{server}}. Recarregue a página (Ctrl+F5) para carregar a versão atual.",
-    "backHome": "Abrir outra planta"
+    "backHome": "Abrir outra planta",
+    "dataHeading": "Dados para configurar no seu mestre",
+    "changeInSettings": "Mudar em Configurações",
+    "addressingHint": "Endereços em base 0 (CODESYS, OpenPLC, pymodbus) ou na notação clássica (MB_CLIENT e muitos SCADAs: coil 0 = 1, input register 0 = 30001).",
+    "howToConnect": "Como conectar",
+    "chooseMaster": "Escolha o seu mestre",
+    "guideLink": "Guia completo: {{name}}",
+    "guides": {
+      "codesys": {
+        "name": "CODESYS",
+        "step1": "No dispositivo Ethernet, adicione um Modbus TCP Client (“Master” antes da V3.5 SP22) e marque Reconexão automática.",
+        "step2": "Embaixo dele, adicione um Modbus TCP Server com o IP {{address}} e a porta {{port}}; o Unit-ID ({{unitId}}) fica na aba de parâmetros.",
+        "step3": "Crie os canais em base 0: Read Input Registers 0 a 5, Write Single Register 0 e 10, Write Single Coil 0.",
+        "step4": "Baixe e rode o programa. Nesta página, aceite o pedido de conexão do seu IP."
+      },
+      "openplc": {
+        "name": "OpenPLC",
+        "step1": "No OpenPLC Editor, crie um Remote Device com protocolo Modbus, transporte TCP/IP.",
+        "step2": "Use o IP {{address}}, a porta {{port}} e o Slave ID {{unitId}}.",
+        "step3": "Em IO Tag Mapping, leia os input registers 0 a 5 (função 4) e escreva o holding register 0, o 10 e o coil 0.",
+        "step4": "Rode no OpenPLC Runtime v4 (o Simulator do Editor não abre conexões TCP) e aceite o pedido nesta página."
+      },
+      "tia": {
+        "name": "TIA Portal · MB_CLIENT",
+        "step1": "Crie uma variável TCON_IP_v4 com o IP {{address}} e a porta {{port}} para cada MB_CLIENT.",
+        "step2": "O MB_CLIENT usa o Unit ID 255 por padrão: ponha MB_UNIT_ID := {{unitId}} no DB de instância, ou mude o Unit ID da planta para 255 em Configurações.",
+        "step3": "Endereços na notação clássica: input registers a partir de 30001, holding registers a partir de 40001.",
+        "step4": "Baixe o programa e aceite o pedido de conexão nesta página."
+      },
+      "python": {
+        "name": "Python · pymodbus",
+        "step1": "Instale o pymodbus e crie um ModbusTcpClient para {{address}}, porta {{port}}.",
+        "step2": "Leia os input registers 0 a 5 e escreva o holding register 0 (FV-101) e o 10 (heartbeat), com device_id={{unitId}} (slave={{unitId}} antes da versão 3.10).",
+        "step3": "Rode o script e aceite o pedido de conexão nesta página."
+      }
+    },
+    "masterMode": "Modo: {{mode}} · <btn>mudar</btn>",
+    "columns": {
+      "ip": "IP",
+      "since": "Desde",
+      "origin": "Origem",
+      "requestsPerSecond": "Req/s",
+      "exceptions": "Exceções",
+      "state": "Situação"
+    },
+    "served": "Requisições atendidas: {{count}}",
+    "waitingTitle": "Aguardando o seu mestre",
+    "waitingText": "Nenhuma conexão ainda. Quando o mestre conectar, aparece aqui um pedido para você aceitar.",
+    "refusedNotice": "Você recusou {{address}}. Ele fica bloqueado por {{seconds}} s.",
+    "troubleshootTitle": "Não conecta?",
+    "troubleshootText": "O pedido não apareceu: confira o IP e a porta, e se a rede libera a porta {{port}}. Mestre conectado mas sem dados: veja as exceções no <btn>log</btn> (Unit ID errado aparece como exceção 11).",
+    "viewIoMap": "Ver o mapa de I/O",
+    "authorizedHeading": "Mestres autorizados",
+    "authorized": "autorizada",
+    "trafficHeading": "Requisições Modbus",
+    "revokeTitle": "Retirar a autorização?",
+    "revokeYes": "Retirar"
   },
   "plant": {
-    "heading": "Planta {{scenario}}",
     "simulatedTime": "Tempo simulado",
     "run": "Reinícios",
     "statusLabel": "Situação",
@@ -73,23 +158,26 @@
       "ended": "Encerrada",
       "paused": "Pausada"
     },
-    "restart": "Reiniciar planta",
+    "restart": "Reiniciar…",
     "restartConfirm": "Reiniciar a planta no estado inicial do cenário? O mestre Modbus continua conectado e os comandos dele continuam valendo.",
     "downloadCsv": "Baixar ensaio (CSV)",
     "values": "Valores",
     "seconds": "{{value}} s",
     "pause": "Pausar",
     "resume": "Retomar",
-    "pausedNotice": "Planta pausada: o tempo simulado está parado. O mestre Modbus continua conectado e rodando; o que ele escrever vale quando a planta for retomada.",
     "ioMapCsv": "Mapa de I/O (CSV)",
     "ioMapPdf": "Mapa de I/O (PDF)",
-    "tabsLabel": "Seções da planta",
+    "tabsLabel": "Abas da planta",
     "tabs": {
       "process": "Processo",
-      "communication": "Comunicação",
+      "trends": "Gráficos",
+      "connection": "Conexão",
+      "settings": "Configurações",
       "monitor": "Monitor",
       "log": "Log"
-    }
+    },
+    "restartTitle": "Reiniciar a planta?",
+    "restartYes": "Reiniciar"
   },
   "modbus": {
     "heading": "Mestre Modbus",
@@ -105,24 +193,35 @@
   },
   "pairing": {
     "title": "Pedido de conexão Modbus",
-    "question": "Aceitar conexão de {{address}}?",
-    "hint": "Aceite só se for o seu mestre. Sem resposta, a conexão é fechada às {{time}}.",
+    "question": "Aceitar conexão de <strong>{{address}}</strong>?",
+    "hint": "Aceite só se for o seu mestre. Não sabe o IP do seu mestre? É o IP público da rede onde ele está; em caso de dúvida, recuse e veja o log.",
     "accept": "Aceitar",
     "refuse": "Recusar",
-    "replaceWarning": "Modo um mestre por vez: aceitar desconecta o mestre {{address}}."
+    "replaceWarning": "Modo um mestre por vez: aceitar desconecta o mestre {{address}}.",
+    "portLabel": "Porta da planta",
+    "arrivedAt": "Chegou às",
+    "closesIn": "Fecha sozinho em"
   },
   "alarms": {
-    "heading": "Alarmes",
     "none": "Nenhum alarme ativo",
-    "since": "desde t = {{time}} s"
+    "since": "desde t = {{time}} s",
+    "state": "ALARME",
+    "list": "Alarmes",
+    "priority": "Prioridade {{priority}}",
+    "details": {
+      "caldeira": {
+        "watchdog": "FV-101 aberta, FV-102 fechada"
+      }
+    }
   },
   "disturbances": {
     "heading": "Distúrbios"
   },
   "trends": {
     "heading": "Tendências",
-    "window": "Últimos {{seconds}} s, em % da faixa de cada instrumento",
-    "empty": "Aguardando dados…"
+    "window": "em % da faixa · últimos {{minutes}} min",
+    "empty": "Aguardando dados…",
+    "label": "Tendência de {{signals}} nos últimos {{minutes}} min, em % da faixa"
   },
   "values": {
     "on": "Ligado",
@@ -154,17 +253,23 @@
   },
   "synoptic": {
     "caldeira": {
-      "title": "Sinóptico da caldeira",
-      "drum": "Tubulão TB-101",
-      "pump": "P-101",
+      "title": "Caldeira · tubulão TB-101",
       "burner": "Queimador",
       "feedwater": "Água de alimentação",
       "fuel": "Combustível",
-      "steam": "Vapor"
+      "steam": "Vapor",
+      "drumTag": "TB-101",
+      "shortLabels": {
+        "LT-101": "nível",
+        "PT-101": "pressão",
+        "FT-101": "água",
+        "FT-102": "vapor",
+        "FV-103": "carga"
+      }
     }
   },
   "settings": {
-    "heading": "Configurações de comunicação",
+    "heading": "Configurações",
     "serverAddress": "IP do servidor",
     "port": "Porta Modbus",
     "readOnly": "Definidos pelo servidor",
@@ -173,7 +278,7 @@
     "wordOrder": "Ordem das palavras do float32",
     "watchdog": "Watchdog",
     "watchdogEnabled": "Ligado",
-    "watchdogTimeout": "Tempo limite (s)",
+    "watchdogTimeout": "Tempo limite",
     "diagnostics": "Bloco de diagnóstico em unidades de engenharia",
     "diagnosticsEnabled": "Publicar",
     "masterPolicy": "Mestres permitidos",
@@ -200,12 +305,34 @@
         "true": "ligado",
         "false": "desligado"
       }
-    }
+    },
+    "formatHint": "Como o mestre lê as medições e escreve os comandos analógicos. Escolha o formato do cartão ou do controlador que você usa.",
+    "formatExample": "{{signal}} no topo da faixa ({{value}}, 20 mA) chega ao mestre como <strong>{{raw}}</strong>.",
+    "float32Extra": " em 2 registradores ({{first}}–{{last}}); cada sinal passa a ocupar 2",
+    "unitIdHint": "Requisições com outro Unit ID recebem a exceção 11. O MB_CLIENT da Siemens usa 255 por padrão.",
+    "unitIdLabel": "Unit ID da planta",
+    "unitIdRange": "de 1 a 255",
+    "watchdogHint": "Se o heartbeat (holding register 10) ficar parado, a planta vai ao estado seguro: FV-101 abre e FV-102 fecha.",
+    "diagnosticsHint": "Input registers 100 a 109 com nível, pressão, vazões e FV-103 em unidades de engenharia. Desligue em avaliações.",
+    "pendingRegion": "Alterações não aplicadas",
+    "pending_one": "{{count}} alteração não aplicada",
+    "pending_other": "{{count}} alterações não aplicadas",
+    "pendingChange": "{{setting}}: {{old}} → {{new}}",
+    "applied": "{{setting}} aplicado: {{value}}.",
+    "appliedHint": "O mestre já lê no formato novo.",
+    "viewInLog": "Ver no log",
+    "formatExampleFloat": "{{signal}} no topo da faixa chega ao mestre como <strong>{{raw}}</strong>, em 2 registradores; cada sinal passa a ocupar 2.",
+    "wordOrderHint": "Vale no formato float32: qual das duas palavras vem primeiro.",
+    "diagnosticsHeading": "Bloco de diagnóstico",
+    "timeoutError": "Use um número maior que 0 e até {{max}}.",
+    "noPending": "Sem alterações pendentes.",
+    "invalidPending": "Corrija os campos marcados antes de aplicar.",
+    "appliedMany": "{{count}} configurações aplicadas."
   },
   "masters": {
     "heading": "Mestres e conexões",
     "authorized": "IPs autorizados",
-    "revoke": "Retirar",
+    "revoke": "Retirar…",
     "revokeConfirm": "Retirar a autorização de {{address}}? As conexões dele serão fechadas.",
     "connections": "Conexões abertas",
     "pending": "aguardando pareamento",
@@ -241,12 +368,27 @@
       "value": "Engenharia",
       "lastWrite": "Última escrita",
       "force": "Forçar"
-    }
+    },
+    "notationShort": "Notação",
+    "searchLabel": "Buscar sinal",
+    "searchPlaceholder": "Buscar tag ou sinal",
+    "highlightRecent": "Destacar escritas recentes",
+    "rate": "Atualiza {{count}} vezes por segundo",
+    "direction": {
+      "write": "o mestre escreve",
+      "read": "o mestre lê"
+    },
+    "now": "agora",
+    "rowActions": "Ações da linha",
+    "forceValueMenu": "Forçar valor…",
+    "openDetail": "Abrir detalhe",
+    "viewInChart": "Ver no gráfico",
+    "rowActionsFor": "Ações de {{signal}}",
+    "forceTitle": "Forçar {{signal}}"
   },
   "forced": {
     "heading": "Valores forçados",
     "hint": "O mestre lê estes valores no lugar da medição, até serem liberados.",
-    "item": "{{signal}}: {{value}}",
     "release": "Liberar"
   },
   "log": {
@@ -277,7 +419,8 @@
       "input-released": "{{signal}} ({{area}}) liberado.",
       "paused": "Planta pausada no passo {{step}}.",
       "resumed": "Planta retomada no passo {{step}}.",
-      "restarted": "Planta reiniciada (reinício {{run}})."
+      "restarted": "Planta reiniciada (reinício {{run}}).",
+      "plant-created": "Planta criada a partir do cenário {{scenario}}."
     },
     "settings": {
       "format": "Formato analógico",
@@ -300,7 +443,18 @@
       "11": "Unit ID não atendido"
     },
     "unknownException": "desconhecida",
-    "seconds": "{{value}} s"
+    "seconds": "{{value}} s",
+    "filtersLabel": "Filtrar eventos",
+    "filters": {
+      "all": "Todos",
+      "connections": "Conexões",
+      "pairing": "Pareamento",
+      "exceptions": "Exceções Modbus · {{count}}",
+      "settings": "Configuração",
+      "plant": "Planta"
+    },
+    "window": "Últimos {{count}} eventos · os novos entram no topo",
+    "exceptionMark": "EXCEÇÃO"
   },
   "ioMap": {
     "heading": "Mapa de I/O · {{scenario}}",
@@ -309,20 +463,295 @@
     "back": "Voltar à planta",
     "loading": "Carregando o mapa…",
     "access": {
-      "read": "Leitura",
-      "write": "Escrita"
+      "read": "lê",
+      "write": "escreve"
     },
     "columns": {
       "area": "Área",
       "address": "Base 0",
       "classic": "Clássica",
-      "length": "Regs.",
       "signal": "Sinal",
-      "access": "Acesso",
       "dataType": "Tipo",
-      "raw": "Bruto (4–20 mA)",
+      "raw": "Bruto",
       "range": "Faixa",
-      "unit": "Unidade"
+      "unit": "Unidade",
+      "master": "Mestre"
+    },
+    "areas": {
+      "coil": "Coil",
+      "discrete-input": "Entrada discreta",
+      "holding-register": "Holding register",
+      "input-register": "Input register"
+    },
+    "format": "Formato",
+    "downloadCsv": "Baixar CSV",
+    "generatedAt": "gerado em {{date}}",
+    "rangeNotes": {
+      "counts27648": "A medição satura em 3,8 e 20,5 mA; abaixo de 4 mA o valor é negativo (ler como INT). Com o transmissor em falha (NAMUR NE43): 3,6 mA → −691; 21 mA → 29376.",
+      "counts10000": "A medição satura em 3,8 e 20,5 mA; abaixo de 4 mA o valor é negativo (ler como INT). Com o transmissor em falha (NAMUR NE43): 3,6 mA → −250; 21 mA → 10625.",
+      "counts32767": "A medição satura em 3,8 mA; acima de 20 mA o valor fica em 32767 (limite de INT). Abaixo de 4 mA, negativo (ler como INT). Com o transmissor em falha (NAMUR NE43): 3,6 mA → −819; 21 mA → 32767.",
+      "float32": "Valores em unidades de engenharia, 2 registradores por sinal (palavra alta primeiro). Falha NAMUR NE43 aparece como valor fora da faixa."
     }
+  },
+  "plantBar": {
+    "newTab": "Abrir nova aba",
+    "closeTab": "Fechar a aba {{name}}",
+    "tabOptions": "Opções da aba {{name}}",
+    "moveTabLeft": "Mover para a esquerda",
+    "moveTabRight": "Mover para a direita",
+    "themeValue": "Tema: {{theme}}",
+    "themes": {
+      "auto": "automático",
+      "light": "claro",
+      "dark": "escuro"
+    },
+    "leaveHome": "Sair da planta para o início",
+    "menu": "Menu da planta",
+    "temporaryName": "{{scenario}} (temporária)",
+    "loadingName": "Planta",
+    "scenarioPort": "{{scenario}} · porta Modbus {{port}}",
+    "home": "Início",
+    "openOther": "Abrir outra planta…",
+    "leaveHint": "Sair da planta não a desliga: sem ninguém nem mestre conectado, ela é encerrada em 30 minutos.",
+    "statusLabel": "Estado da planta",
+    "export": "Exportar",
+    "alarmsActive": "Alarmes ativos: {{count}}",
+    "noAlarms": "Sem alarmes",
+    "masterPending": "Pedido de conexão de {{address}}",
+    "masterErrors": "Mestre com exceções Modbus",
+    "pausedMark": "PAUSADA",
+    "answerPairing": "Responder"
+  },
+  "faceplate": {
+    "close": "Fechar detalhe",
+    "normal": "Normal",
+    "forceHeading": "Forçar valor",
+    "forceHint": "O mestre passa a ler este valor no lugar da medição, até você liberar.",
+    "transmitter": {
+      "level": "Transmissor de nível · HART",
+      "pressure": "Transmissor de pressão · HART",
+      "flow": "Transmissor de vazão · HART"
+    },
+    "percentOfRange": "% da faixa",
+    "range": "Faixa (LRV–URV)",
+    "modbusAddress": "Endereço no Modbus",
+    "modbusAddressValue": "{{area}} {{address}} ({{classic}})",
+    "viewInMonitor": "Ver no monitor",
+    "forceInputLabel": "Valor a forçar de {{tag}} ({{unit}})",
+    "openChart": "Gráfico",
+    "plantValue": "Medição da planta"
+  },
+  "hmi": {
+    "faultMark": "FALHA",
+    "noMaster": {
+      "title": "Conecte seu mestre Modbus",
+      "text": "A planta está rodando, mas nada a controla: ela não tem controle próprio.",
+      "openConnection": "Abrir a aba Conexão",
+      "guidesHint": "Quando o mestre conectar, a página pede para você aceitar o IP dele."
+    },
+    "synopticHint": "Clique numa medição para ver o detalhe do instrumento",
+    "sideLabel": "Distúrbios e valores forçados",
+    "running": "em operação",
+    "stopped": "parada",
+    "forcedNone": "Nenhum. Para forçar, abra o detalhe de um instrumento.",
+    "forcedToast": "{{signal}} forçado em {{value}}",
+    "disturbancesHint": "Vale no passo seguinte da simulação. Veja a resposta em Gráficos.",
+    "copiedAddress": "Endereço do servidor copiado",
+    "copiedPort": "Porta copiada",
+    "openTrendsTab": "Abrir na aba Gráficos"
+  },
+  "nav": {
+    "label": "Menu principal",
+    "homeLink": "IndustrialSim Web, página inicial",
+    "scenarios": "Cenários",
+    "help": "Ajuda e guias",
+    "docs": "Documentação"
+  },
+  "home": {
+    "eyebrow": "Simulador de processo contínuo · ensino e pesquisa",
+    "heading": "Uma planta industrial no navegador, controlada pelo seu CLP",
+    "intro": "Abra uma caldeira que roda no servidor e controle-a com qualquer mestre Modbus TCP: CLP real, CODESYS, OpenPLC, SCADA ou um script. Nada para instalar.",
+    "tryWithoutAccount": "Experimentar sem conta",
+    "howItWorks": "Como funciona",
+    "steps": {
+      "open": {
+        "title": "1. Abra uma planta",
+        "text": "Escolha um cenário. A física roda no servidor a cada 10 ms; a planta não tem controle próprio."
+      },
+      "connect": {
+        "title": "2. Conecte seu mestre",
+        "text": "Configure no seu mestre o servidor, a porta e o Unit ID que a planta mostra, e aceite o pedido de conexão."
+      },
+      "control": {
+        "title": "3. Controle e observe",
+        "text": "Feche as malhas no seu programa, provoque distúrbios e acompanhe gráficos, alarmes e registradores."
+      }
+    },
+    "scenariosHeading": "Cenários",
+    "worksWith": "Funciona com o mestre que você já usa",
+    "masters": {
+      "codesys": "CODESYS",
+      "openplc": "OpenPLC",
+      "tia": "TIA Portal · MB_CLIENT",
+      "plcsim": "PLCSIM Advanced",
+      "scada": "SCADA",
+      "nodered": "Node-RED",
+      "python": "Python · pymodbus"
+    },
+    "guidesLink": "Guias de conexão passo a passo",
+    "footer": {
+      "guides": "Documentação",
+      "status": "Projeto de iniciação científica · servidor no ar · versão {{version}}",
+      "statusLoading": "Projeto de iniciação científica · consultando o servidor…",
+      "statusDown": "Projeto de iniciação científica · servidor fora do ar"
+    }
+  },
+  "createPlant": {
+    "communication": "Comunicação com o mestre (pode mudar depois)",
+    "formatDefault": "{{format}} · padrão",
+    "unitIdHint": "De 1 a 255. Padrão 1.",
+    "unitIdError": "Use um número inteiro de 1 a 255.",
+    "opening": "Abrindo a planta…",
+    "reservingPort": "Reservando uma porta Modbus no servidor.",
+    "failedTitle": "Não foi possível abrir a planta",
+    "backToScenarios": "Voltar aos cenários"
+  },
+  "launcher": {
+    "title": "Abrir em nova aba",
+    "escHint": "Esc fecha",
+    "searchLabel": "Buscar ferramenta ou instrumento",
+    "searchPlaceholder": "Buscar: formato, monitor, LT-101…",
+    "groupTools": "Processo e comunicação",
+    "groupInstruments": "Instrumentos",
+    "openBadge": "aberta",
+    "noResults": "Nada encontrado para “{{query}}”.",
+    "footer": "Um clique abre a ferramenta numa aba (ou vai para ela, se já estiver aberta). As abas ficam lembradas neste navegador.",
+    "tools": {
+      "trends": {
+        "name": "Gráficos",
+        "description": "Tendências grandes da sessão, cursor e CSV"
+      },
+      "connection": {
+        "name": "Conexão",
+        "description": "IP, porta, Unit ID e mestres"
+      },
+      "settings": {
+        "name": "Configurações",
+        "description": "Formato analógico, Unit ID, watchdog"
+      },
+      "monitor": {
+        "name": "Monitor",
+        "description": "Registradores ao vivo e quem escreveu"
+      },
+      "log": {
+        "name": "Log",
+        "description": "Conexões, pareamentos, exceções, mudanças"
+      },
+      "ioMap": {
+        "name": "Mapa de I/O",
+        "description": "Endereços e escalas para imprimir ou PDF"
+      }
+    }
+  },
+  "notices": {
+    "frozenSince": "Os valores na tela estão parados desde {{time}}. A planta continua rodando no servidor, e o mestre Modbus continua conectado a ela.",
+    "pausedTitle": "Planta pausada:",
+    "pausedText": "o tempo simulado está parado. O mestre Modbus continua conectado e rodando; o que ele escrever vale quando a planta for retomada.",
+    "updatedTitle": "O site foi atualizado",
+    "reload": "Recarregar a página",
+    "endedTitle": "Esta planta não existe mais",
+    "endedText": "Ela pode ter expirado (sem ninguém nem mestre conectado por 30 minutos) ou sido encerrada no servidor.",
+    "failedTitle": "Não foi possível mostrar a planta",
+    "dismiss": "Fechar aviso"
+  },
+  "charts": {
+    "controls": "Controles dos gráficos",
+    "window": "Janela",
+    "windowLabel": "Janela de tempo",
+    "windows": {
+      "minutes": "{{count}} min",
+      "session": "Toda a sessão"
+    },
+    "scale": "Escala",
+    "percentOfRange": "% da faixa",
+    "engineering": "Engenharia",
+    "freeze": "Congelar",
+    "zoomIn": "Aproximar",
+    "zoomOut": "Afastar",
+    "addChart": "Gráfico",
+    "exportRange": "Exportar trecho (CSV)",
+    "signals": "Sinais",
+    "groups": {
+      "measurements": "Medições",
+      "valvePositions": "Válvulas: posição",
+      "masterCommands": "Comandos do mestre",
+      "discrete": "Discretos",
+      "disturbances": "Distúrbios"
+    },
+    "legendHint": "As linhas diferem pela cor e pelo traço, em % da faixa de cada instrumento. Histórico desde o início desta sessão da planta.",
+    "chartOptions": "Opções do gráfico {{name}}",
+    "presets": {
+      "level": {
+        "title": "Malha de nível",
+        "subtitle": "LT-101 · FV-101 comando e posição · FT-102"
+      },
+      "pressure": {
+        "title": "Malha de pressão",
+        "subtitle": "PT-101 · FV-103 · faixa normal ao fundo"
+      },
+      "measurements": {
+        "title": "Medições"
+      },
+      "discrete": {
+        "title": "Discretos"
+      }
+    },
+    "command": "cmd",
+    "position": "pos",
+    "axisMinutesAgo": "−{{count}} min",
+    "axisNow": "agora",
+    "cursorTime": "t = {{time}} s",
+    "marksHint": "Marcas no eixo do tempo: distúrbios, pausas, reinícios, valores forçados e mudanças de configuração. Arraste para dar zoom num trecho, ou use os botões + e −.",
+    "empty": "Nenhum sinal escolhido para este gráfico.",
+    "plotLabel": "Gráfico {{name}}: use as setas para mover o cursor e Esc para tirá-lo"
+  },
+  "docs": {
+    "loading": "Carregando a documentação…",
+    "eyebrow": "Documentação",
+    "heading": "Documentação do IndustrialSim Web",
+    "intro": "Tudo o que você precisa para abrir uma planta, ligar o seu mestre Modbus e usar a IHM: um tutorial para começar, guias passo a passo para cada mestre e a referência dos sinais, das escalas e dos problemas comuns.",
+    "home": "Documentação",
+    "navLabel": "Guias",
+    "searchLabel": "Buscar nos guias",
+    "searchPlaceholder": "Buscar nos guias",
+    "noResults": "Nada encontrado nos guias.",
+    "groups": {
+      "start": "Começar",
+      "masters": "Conectar o mestre",
+      "usage": "Usar a planta",
+      "reference": "Referência"
+    },
+    "onThisPage": "Nesta página",
+    "anchor": "Link para a seção {{section}}",
+    "previous": "Anterior",
+    "next": "Próximo",
+    "viewSource": "Ver este guia no GitHub",
+    "code": "código",
+    "copied": "Copiado",
+    "zoomImage": "Ampliar a imagem: {{caption}}",
+    "alerts": {
+      "note": "Observação",
+      "tip": "Dica",
+      "important": "Importante",
+      "warning": "Atenção",
+      "caution": "Cuidado"
+    },
+    "notFoundTitle": "Guia não encontrado",
+    "notFoundText": "Este endereço não corresponde a nenhum guia. Veja a lista na documentação.",
+    "startHere": "Comece por aqui",
+    "read": "Ler o guia",
+    "minutes_one": "{{count}} min de leitura",
+    "minutes_other": "{{count}} min de leitura",
+    "backToTop": "Voltar ao topo"
   }
 }

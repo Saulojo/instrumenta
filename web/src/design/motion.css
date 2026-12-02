@@ -1,0 +1,132 @@
+/*
+ * Movimento dos componentes (Etapa D2, parte H): hover, clique e entrada de menus, diálogos e avisos, só com os
+ * tokens --motion-*. Limites (ISA-101 C6 e identidade-visual.md): nada se mexe nos valores de processo, nos
+ * alarmes, nas barras de faixa nem nas tendências; nada pisca; nada repete. Com "reduzir movimento" no sistema,
+ * base.css zera as durações (WCAG 2.3.3).
+ */
+
+@keyframes ui-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ui-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--space-1))) scale(0.98);
+  }
+}
+
+@keyframes ui-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-2));
+  }
+}
+
+/* Botões: fundo, borda e cor mudam suave; afundam de leve ao clicar. */
+.ui-button,
+.ui-tabstrip__link,
+.ui-tabstrip__icon-button,
+.ui-segmented__option,
+.ui-menu__item,
+.ui-choice,
+.ui-chip {
+  transition-property: background-color, border-color, color, box-shadow, transform;
+  transition-duration: var(--motion-duration-fast);
+  transition-timing-function: var(--motion-easing-standard);
+}
+
+.ui-button:not(:disabled):active,
+.ui-tabstrip__icon-button:active {
+  transform: translateY(var(--line-width-border));
+}
+
+.ui-button:not(:disabled, .ui-button--primary, .ui-button--ghost):hover {
+  border-color: var(--color-text);
+}
+
+.ui-button--primary:not(:disabled):hover {
+  box-shadow: var(--shadow-raised);
+}
+
+.ui-segmented__option:not([aria-checked='true']):hover {
+  background: var(--color-surface-sunken);
+}
+
+.ui-choice:not(.ui-choice--checked, .ui-choice--disabled):hover {
+  border-color: var(--color-border-strong);
+}
+
+/* Interruptor: o botão desliza para o lado ligado. */
+.ui-switch__thumb {
+  transition-property: transform, background-color;
+  transition-duration: var(--motion-duration-base);
+  transition-timing-function: var(--motion-easing-standard);
+}
+
+.ui-switch__track {
+  transition-property: background-color, border-color;
+  transition-duration: var(--motion-duration-base);
+  transition-timing-function: var(--motion-easing-standard);
+}
+
+/* Linhas de tabela: o fundo acompanha o ponteiro (menos nas forçadas e nas recentes, que têm fundo próprio). */
+.ui-table tbody tr {
+  transition-property: background-color;
+  transition-duration: var(--motion-duration-fast);
+  transition-timing-function: var(--motion-easing-standard);
+}
+
+.ui-table tbody tr:not(.ui-table__group, .ui-table__row--forced, .ui-table__row--recent):hover {
+  background: var(--color-surface-sunken);
+}
+
+/* Etiqueta de medição clicável: só a borda (o valor nunca anima). */
+button.ui-tag {
+  transition-property: border-color, box-shadow;
+  transition-duration: var(--motion-duration-fast);
+  transition-timing-function: var(--motion-easing-standard);
+}
+
+button.ui-tag:hover {
+  box-shadow: var(--shadow-raised);
+}
+
+/* Entradas: menus e popovers caem de leve; diálogos sobem com o fundo escurecendo; avisos sobem. */
+.ui-popover {
+  transform-origin: top left;
+  animation-name: ui-pop-in;
+  animation-duration: var(--motion-duration-fast);
+  animation-timing-function: var(--motion-easing-enter);
+}
+
+.ui-popover--end {
+  transform-origin: top right;
+}
+
+.ui-dialog[open] {
+  animation-name: ui-rise-in;
+  animation-duration: var(--motion-duration-base);
+  animation-timing-function: var(--motion-easing-enter);
+}
+
+.ui-dialog[open]::backdrop {
+  animation-name: ui-fade-in;
+  animation-duration: var(--motion-duration-base);
+  animation-timing-function: var(--motion-easing-standard);
+}
+
+.ui-toast {
+  animation-name: ui-rise-in;
+  animation-duration: var(--motion-duration-base);
+  animation-timing-function: var(--motion-easing-enter);
+}
+
+/* Avisos que aparecem na página (pausada, reconectando, erro): só um esmaecer curto, sem chamar mais atenção. */
+.ui-notice {
+  animation-name: ui-fade-in;
+  animation-duration: var(--motion-duration-base);
+  animation-timing-function: var(--motion-easing-standard);
+}

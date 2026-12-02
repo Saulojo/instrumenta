@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Mark, Table } from '../../design/components';
 import type {
   ForcedInputInfo,
   SignalInfo,
@@ -31,30 +32,31 @@ export function SignalTable({ welcome, state, forced = [] }: SignalTableProps) {
   const text = useSignalText();
 
   return (
-    <section className="panel" aria-labelledby="values-heading">
-      <h3 id="values-heading" className="panel__title">
-        {t('plant.values')}
-      </h3>
-      <table className="signal-table">
-        <tbody>
-          {welcome.outputs.map((signal, i) => (
-            <tr key={signal.name}>
+    <Table caption={t('plant.values')} captionHidden>
+      <tbody>
+        {welcome.outputs.map((signal, i) => {
+          const isForced = forced.some((f) => f.signal === signal.name);
+          return (
+            <tr key={signal.name} className={isForced ? 'ui-table__row--forced' : undefined}>
               <th scope="row">{signalLabel(t, welcome.plant.scenarioId, signal.name)}</th>
               <td
-                className="value"
+                className="ui-table__num"
                 data-signal={signal.name}
                 data-value={state.outputs[i]}
-                data-forced={forced.some((f) => f.signal === signal.name)}
+                data-forced={isForced}
               >
                 {text(state.outputs[i] ?? 0, signal)}
-                {forced.some((f) => f.signal === signal.name) && (
-                  <span className="chip chip--forced monitor__flag">{t('monitor.forced')}</span>
+                {isForced && (
+                  <>
+                    {' '}
+                    <Mark kind="forced">{t('monitor.forced')}</Mark>
+                  </>
                 )}
               </td>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
+          );
+        })}
+      </tbody>
+    </Table>
   );
 }

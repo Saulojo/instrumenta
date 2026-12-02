@@ -4,7 +4,9 @@
   "rules": {
     "selector-class-pattern": [
       "^[a-z][a-z0-9]*(-[a-z0-9]+)*(__[a-z0-9]+(-[a-z0-9]+)*)?(--[a-z0-9]+(-[a-z0-9]+)*)?$",
-      { "message": "Use classes no padrão BEM em kebab-case (bloco__elemento--modificador)." }
+      {
+        "message": "Use classes no padrão BEM em kebab-case (bloco__elemento--modificador)."
+      }
     ],
     "scale-unlimited/declaration-strict-value": [
       [
@@ -20,7 +22,12 @@
         "/^padding/",
         "gap",
         "/radius$/",
-        "box-shadow"
+        "box-shadow",
+        "/^border(-(top|right|bottom|left))?-width$/",
+        "/^outline-(width|offset)$/",
+        "stroke-width",
+        "/^transition-(duration|timing-function|delay)$/",
+        "/^animation-(duration|timing-function|delay)$/"
       ],
       {
         "ignoreVariables": true,
@@ -33,9 +40,17 @@
           "initial",
           "unset",
           "transparent",
-          "currentcolor"
+          "currentcolor",
+          "0s"
         ],
-        "message": "Use um token de design (var(--...)) definido em src/design/tokens.css."
+        "message": "Use um token de design (var(--...)) definido em src/design/tokens.css.",
+        "expandShorthand": true
+      }
+    ],
+    "property-disallowed-list": [
+      ["transition", "animation"],
+      {
+        "message": "Use as propriedades separadas (transition-duration, animation-name…), com as durações e curvas dos tokens --motion-*."
       }
     ]
   },

@@ -7,7 +7,8 @@ namespace IndustrialSim.Sessions;
 /// <param name="Signal">Saída externa do cenário ou <see cref="PlantAlarms.WatchdogSignal"/>.</param>
 /// <param name="SinceSeconds">Tempo simulado em que ficou ativo (desde o último reinício).</param>
 /// <param name="SinceUtc">Horário em que ficou ativo.</param>
-public sealed record ActiveAlarmInfo(string Signal, double SinceSeconds, DateTimeOffset SinceUtc);
+/// <param name="Priority">Prioridade (D50): 1 é a mais alta, 3 a mais baixa.</param>
+public sealed record ActiveAlarmInfo(string Signal, double SinceSeconds, DateTimeOffset SinceUtc, int Priority);
 
 /// <summary>Alarmes ativos; <paramref name="Version"/> muda a cada entrada ou saída de alarme.</summary>
 public sealed record AlarmSet(long Version, IReadOnlyList<ActiveAlarmInfo> Active)
@@ -78,6 +79,7 @@ internal sealed class PlantAlarms
 
     private readonly string[] _signals;
     private readonly int[] _outputIndexes;
+    private readonly int[] _priorities;
     private readonly ActiveAlarmInfo?[] _active;
     private long _version;
 
@@ -86,6 +88,7 @@ internal sealed class PlantAlarms
         IReadOnlyList<AlarmDefinition> alarms = plant.Definition.Hmi?.Alarms ?? [];
         _signals = [.. alarms.Select(a => a.Signal), WatchdogSignal];
         _outputIndexes = [.. alarms.Select(a => plant.OutputIndex(a.Signal)), -1];
+        _priorities = [.. alarms.Select(a => a.Priority), AlarmPriority.Watchdog];
         _active = new ActiveAlarmInfo?[_signals.Length];
         Current = AlarmSet.Empty;
     }
@@ -108,7 +111,7 @@ internal sealed class PlantAlarms
                 continue;
             }
 
-            _active[i] = active ? new ActiveAlarmInfo(_signals[i], plant.Clock.TimeSeconds, time.GetUtcNow()) : null;
+            _active[i] = active ? new ActiveAlarmInfo(_signals[i], plant.Clock.TimeSeconds, time.GetUtcNow(), _priorities[i]) : null;
             changed = true;
         }
 

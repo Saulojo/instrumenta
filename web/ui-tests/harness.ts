@@ -1,0 +1,129 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Page, type TestInfo } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
+import fixture from './fixtures/caldeira.json' with { type: 'json' };
+
+/**
+ * Telas com dados fixos (Etapa D2, parte G): o servidor é trocado por respostas gravadas de uma planta de verdade
+ * (`record-fixtures.mjs`), para o axe e as capturas verem sempre a mesma coisa. A física continua só no
+ * servidor (D01): aqui não se calcula nada, só se repetem mensagens.
+ */
+export type Messages = typeof fixture.messages;
+type Message = Messages[keyof Messages] | { type: string; [key: string]: unknown };
+
+export const plantId = fixture.plant.id;
+export const plantPath = `/plants/${plantId}`;
+
+/** Hora fixa da página (prazo do pareamento, horários): 30 s depois da gravação da planta. */
+export const fixedNow = new Date(Date.parse(fixture.plant.createdUtc) + 30_000);
+
+export interface MockOptions {
+  /** Muda as mensagens antes de mandar (alarmes, forçados, pedido de pareamento…). */
+  edit?: (messages: Messages) => void;
+  /** Responde ao hello com `incompatible` ou com um erro fatal, em vez do welcome. */
+  refuse?: 'incompatible' | 'ended';
+}
+
+/** Troca a API e o WebSocket da planta por dados fixos. */
+export async function mockServer(page: Page, options: MockOptions = {}): Promise<Messages> {
+  const messages = structuredClone(fixture.messages);
+  options.edit?.(messages);
+  await page.clock.setFixedTime(fixedNow);
+  await page.route('**/api/health', (route) => route.fulfill({ json: fixture.health }));
+  await page.route('**/api/scenarios', (route) => route.fulfill({ json: fixture.scenarios }));
+  await page.route('**/api/plants/*/io-map', (route) => route.fulfill({ json: fixture.ioMap }));
+  await page.routeWebSocket(/\/api\/plants\/.+\/ws$/, (ws) => {
+    const send = (message: Message) => ws.send(JSON.stringify(message));
+    let timer: ReturnType<typeof setInterval> | undefined;
+    ws.onMessage((raw) => {
+      const message = JSON.parse(String(raw)) as { type: string; enabled?: boolean };
+      if (message.type === 'hello') {
+        if (options.refuse === 'incompatible') {
+          send({ type: 'incompatible', serverProtocolVersion: 5, clientProtocolVersion: 4 });
+          ws.close();
+          return;
+        }
+        if (options.refuse === 'ended') {
+          send({ type: 'error', code: 'plant-not-found', fatal: true });
+          ws.close();
+          return;
+        }
+        for (const type of [
+          'welcome',
+          'history',
+          'state',
+          'alarms',
+          'modbus',
+          'settings',
+          'forced',
+          'log',
+        ] as const) {
+          send(messages[type]);
+        }
+        // O mesmo estado a cada segundo: a página não dá a conexão como morta (3 s sem mensagens).
+        timer = setInterval(() => send(messages.state), 1000);
+      } else if (message.type === 'subscribeMonitor' && message.enabled) {
+        send(messages.monitorLayout);
+        send(messages.monitor);
+      }
+    });
+    ws.onClose(() => clearInterval(timer));
+  });
+  return messages;
+}
+
+/** Espera as fontes e o fim das animações de entrada antes de olhar a tela. */
+export async function settle(page: Page): Promise<void> {
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  // Entradas de menus, diálogos e abas (parte H): olha a tela só depois de terminarem.
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))),
+  );
+  await page.waitForFunction(() => [...document.images].every((image) => image.complete));
+  await page.waitForTimeout(100);
+}
+
+export type Theme = 'light' | 'dark';
+
+/** Escolhe o tema como a pessoa faria (preferência guardada), antes de abrir a página. */
+export async function useTheme(page: Page, theme: Theme): Promise<void> {
+  await page.emulateMedia({ colorScheme: theme });
+  await page.addInitScript(
+    (value) => window.localStorage.setItem('industrialsim:theme', value),
+    theme,
+  );
+}
+
+/**
+ * Acessibilidade (critério da D2): o axe com as regras WCAG 2.0, 2.1 e 2.2 nível A e AA, sem violação grave
+ * (impacto "serious" ou "critical"). As outras são anexadas ao relatório.
+ */
+export async function expectAccessible(
+  page: Page,
+  testInfo: TestInfo,
+  name: string,
+): Promise<void> {
+  const result = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  await testInfo.attach(`axe-${name}.json`, {
+    body: JSON.stringify(result.violations, null, 2),
+    contentType: 'application/json',
+  });
+  const serious = result.violations
+    .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+    .map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`);
+  expect(serious, `violações graves do axe em ${name}`).toEqual([]);
+}
+
+/** As capturas são comparadas só no Linux do CI (mesmo contêiner do Playwright; D2, decisão da parte G). */
+export const compareScreenshots = process.platform === 'linux';
+
+/** Guarda uma captura para a revisão lado a lado (REVIEW_DIR), em qualquer sistema. */
+export async function reviewShot(page: Page, name: string): Promise<void> {
+  const dir = process.env.REVIEW_DIR;
+  if (!dir) return;
+  mkdirSync(dir, { recursive: true });
+  await page.screenshot({ path: join(dir, `${name}.png`), fullPage: true });
+}

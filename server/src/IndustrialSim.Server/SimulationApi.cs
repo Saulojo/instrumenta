@@ -35,7 +35,24 @@ internal static class SimulationApi
             return Results.BadRequest(new ApiError(ApiErrorCodes.InvalidRequest));
         }
 
+        // Comunicação inicial (T04): conferida antes de criar, para um valor inválido não deixar planta criada.
+        PlantSettingsUpdate? settings = null;
+        if (request.Format is not null || request.UnitId is not null)
+        {
+            settings = ContractMapping.Update(new UpdateSettingsCommand(Format: request.Format, UnitId: request.UnitId));
+            if (settings is null)
+            {
+                return Results.BadRequest(new ApiError(ApiErrorCodes.InvalidSettings));
+            }
+        }
+
         CreatePlantResult result = manager.Create(new CreatePlantRequest(request.ScenarioId, request.NoiseSeed, OwnerId: null, request.Record));
+        if (result.Status == CreatePlantStatus.Created && result.Instance is { } created && settings is not null)
+        {
+            // Vale antes de qualquer mestre conectar: a conexão só é atendida depois do pareamento (D38).
+            created.UpdateSettings(settings);
+        }
+
         return result.Status switch
         {
             CreatePlantStatus.Created when result.Instance is { } instance =>
@@ -96,7 +113,15 @@ internal static class SimulationApi
         entry.Definition.StepSeconds,
         entry.Definition.NoiseSeed,
         [.. entry.Definition.Inputs.Select(i => i.Name)],
-        [.. entry.Definition.Outputs.Select(o => o.Name)]);
+        [.. entry.Definition.Outputs.Select(o => o.Name)],
+        entry.Definition.Io is { } io ? ToSummary(io) : null);
+
+    private static ScenarioIoSummary ToSummary(IndustrialSim.Core.Scenarios.IoDefinition io) => new(
+        io.Coils.Count,
+        io.DiscreteInputs.Count + (io.Watchdog?.StatusDiscreteInput is null ? 0 : 1),
+        io.HoldingRegisters.Count + (io.Watchdog is null ? 0 : 1),
+        io.InputRegisters.Count,
+        2 * (io.Diagnostics?.Values.Count ?? 0));
 
     internal static string ToStatus(InstanceStatus status) => status switch
     {
