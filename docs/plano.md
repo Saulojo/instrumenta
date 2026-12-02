@@ -43,7 +43,7 @@ E7  WebSocket e IHM
 E8  Config. e monitor
 E9  Implantação
 ◆ Marco 1: MVP com        ◆ Marco 2: aberto ao       ◆ Marco 3: 3D, HART e      ◆ Marco 4: Ladder e FBD
-  Modbus no laboratório     público, contas e turmas   VR funcionando             no soft-PLC
+  Modbus pela internet      público, contas e turmas   VR funcionando             no soft-PLC
 Trilha de design (entre E7 e E10): D1 Protótipo → D2 Sistema de design
 (◆ em E2 = portão de decisão do HART)
 ```
@@ -150,9 +150,9 @@ O navegador só repassa bytes nos dois sentidos; quem monta os quadros e respond
 - [x] A página de ponte abre a COM11 pela Web Serial e repassa bytes nos dois sentidos (teste com um terminal serial na COM10 e o servidor ecoando os bytes).
 - [x] O PACTware, com o DTM de modem HART na COM10, encontra o instrumento simulado (comando 0) e lê PV, corrente e faixa.
 - [x] O PACTware escreve faixa e amortecimento, e a mudança aparece no log do servidor e na leitura seguinte.
-- [ ] Tempo de resposta medido com o servidor local e com o servidor em outro PC da rede, comparado ao time-out do DTM. *(Parte local medida em 14 e 15/11/2026. A parte com outro PC fica para a Etapa 9B, quando o servidor estará no PC do laboratório; não havia segundo computador na Etapa 2.)*
+- [ ] Tempo de resposta medido com o servidor local e com o servidor em outro PC da rede, comparado ao time-out do DTM. *(Parte local medida em 14 e 15/11/2026. A parte com outro PC fica para a Etapa 9A, com o servidor na VM da nuvem (até 02/12/2026, Etapa 9B, no PC do laboratório); não havia segundo computador na Etapa 2.)*
 - [x] 30 minutos conectado sem queda nem erro de comunicação no PACTware.
-- [x] Resultado do portão de decisão (A, B ou C) registrado na D09 do descritivo, com revisão HART e parâmetros da serial definidos. *(Registrado como A provisório em 15/11/2026: S1 a S6 e S8 atendidos; S7 a confirmar na Etapa 9B.)*
+- [x] Resultado do portão de decisão (A, B ou C) registrado na D09 do descritivo, com revisão HART e parâmetros da serial definidos. *(Registrado como A provisório em 15/11/2026: S1 a S6 e S8 atendidos; S7 a confirmar na Etapa 9A.)*
 
 Evidências: `docs/validacao/etapa-02.md`.
 
@@ -337,59 +337,64 @@ Evidências: `docs/validacao/etapa-08.md`.
 
 ### Etapa 9 — Implantação (Marco 1: MVP)
 
-*(Replanejada em 21/11/2026: o servidor passa a rodar numa VM Linux no PC do laboratório (D10, alterada nesta data), e a etapa foi dividida em duas partes. As duas aguardam o PC do laboratório, que a universidade ainda está providenciando; enquanto isso, segue a trilha de design.)*
+*(Replanejada em 21/11/2026, com o servidor numa VM Linux no PC do laboratório e a etapa dividida em 9A e 9B. Replanejada de novo em 02/12/2026: a VM passa à Oracle Cloud, no plano gratuito (D10, alterada nesta data). A arquitetura não muda; muda onde a VM roda. A 9A leva o MVP ao ar nessa VM e passa a ser o Marco 1; a 9B, no PC do laboratório, fica opcional, para o caso de o servidor migrar para lá.)*
 
-Conversar com a TI antes da Etapa 9B; como DNS, certificado e IP público costumam demorar, vale abrir a conversa já.
+Vale perguntar à TI já se a rede do laboratório deixa sair conexões para a faixa de portas de planta (15000–15999): com o servidor na nuvem, os mestres do laboratório chegam a ele pela internet.
 
-#### Etapa 9A — Implantação reproduzível
+#### Etapa 9A — Implantação na nuvem (Marco 1: MVP)
 
-**Objetivo:** a implantação completa pronta e testada numa VM Linux, com roteiro que se repete sem surpresas no PC do laboratório e, depois, numa VM da universidade ou da nuvem.
+**Objetivo:** o MVP no ar numa VM Linux da Oracle Cloud, acessível pela internet com HTTPS válido, com roteiro que se repete sem surpresas noutra VM (outra nuvem, servidor da universidade ou PC do laboratório).
 
-**Depende de:** Etapa 8.
-
-**Máquina de teste:** a VM Linux no PC do laboratório. A etapa só começa quando ele chegar; não se monta VM de teste no PC de desenvolvimento (decisão do autor em 23/11/2026: a VM pesa demais nele).
+**Depende de:** Etapa 8. Do autor: conta na Oracle Cloud e domínio do projeto (criar conta e informar dados de pagamento ficam com ele).
 
 **Escopo**
 
-- VM Hyper-V com Ubuntu Server LTS (versão fixada nesta etapa), com núcleos e RAM reservados e início automático junto com o Windows.
-- Publicação do servidor com o web embutido (`dotnet publish` self-contained para `linux-x64`), instalado como serviço systemd com reinício automático; Caddy (repositório oficial) como proxy reverso, também como serviço, com HTTPS por certificado interno (`tls internal`) nesta parte.
+- VM Ampere A1 (ARM64) dentro do limite gratuito (2 OCPU e 12 GB), numa região no Brasil, com Ubuntu Server LTS (versão fixada nesta etapa); conta Pay As You Go com alerta de orçamento.
+- CI: testes .NET também em Linux ARM64.
+- Publicação do servidor com o web embutido (`dotnet publish` self-contained para `linux-arm64`; `linux-x64` continua publicável, para a 9B), instalado como serviço systemd com reinício automático; Caddy (repositório oficial) como proxy reverso, também como serviço, com HTTPS do Let's Encrypt no domínio do projeto.
 - O servidor recebe o IP real do navegador pelos cabeçalhos encaminhados do Caddy (aceitos só do loopback), para o log e o monitor (D44).
 - Logs persistidos com rotação (servidor e Caddy), com retenção curta.
-- Firewall da VM: 443 e 15000–15999; todo o resto fechado. A faixa 16000–16999 só abre se o HART-IP for adotado (ver D09).
+- Portas em duas camadas, nas regras de rede da Oracle e no firewall da VM: 443 e 15000–15999; todo o resto fechado. A faixa 16000–16999 só abre se o HART-IP for adotado (ver D09). Administração sem a porta 22 aberta à internet (ex.: serviço Bastion ou console da Oracle; o caminho é escolhido e registrado nesta etapa).
 - Ferramenta de teste de carga: cria plantas, autoriza e roda mestres Modbus simulados, lê as métricas do laço e registra CPU e RAM da VM.
-- Roteiro de implantação e atualização em `docs/implantacao.md` (criar a VM, instalar, atualizar, voltar versão), incluindo a lista do que pedir à TI (DNS, certificado, IP público ou VPN, banda de upload).
+- Roteiro em `docs/implantacao.md`: criar a conta e a VM, instalar, atualizar, voltar versão, recriar a VM do zero e migrar para outra VM (incluindo o PC do laboratório, na 9B).
 
 **Validação**
 
-- [ ] O site abre por HTTPS (certificado interno) a partir de outro computador (o hospedeiro da VM conta).
-- [ ] Ensaio completo com um mestre real (ex.: CODESYS) contra a VM: pareamento, malha de nível fechada no mestre, distúrbio pela IHM e CSV exportado.
-- [ ] Após reiniciar a VM, e também o hospedeiro, o serviço volta sozinho em menos de 2 minutos.
+- [ ] O site abre por HTTPS, com certificado válido, de fora da rede da VM (ex.: PC do autor e celular pela rede móvel).
+- [ ] Os testes .NET passam em Linux ARM64 no CI, incluindo os de determinismo (mesmo hash).
+- [ ] Ensaio completo com um mestre real (ex.: CODESYS) pela internet contra a VM: pareamento, malha de nível fechada no mestre, distúrbio pela IHM e CSV exportado; o monitor mostra o IP público do mestre.
+- [ ] Após reiniciar a VM, o serviço volta sozinho em menos de 2 minutos.
 - [ ] Teste de carga com 30 plantas e 30 clientes Modbus simulados por 30 minutos, sem erros e dentro das metas de tempo real (deriva < 0,1%, atraso do passo no p99 < 5 ms), com CPU e RAM da VM registradas.
 - [ ] Teste de carga crescente (30, 60, 100, 200 plantas e mestres…) até uma meta de tempo real, CPU ou RAM quebrar; o limite medido e o gargalo ficam registrados em `docs/implantacao.md`.
-- [ ] Uma varredura de portas feita de fora da VM mostra só as portas previstas.
+- [ ] Uma varredura de portas feita de fora mostra só as portas previstas.
+- [ ] Seguindo só `docs/implantacao.md`, a VM é recriada do zero e volta ao ar.
+- [ ] (Pendência da Etapa 2, critério S7) Com o servidor da prova HART (`tools/hart-poc`) na VM, atrás do Caddy na 443 (a Web Serial exige página segura), e a página de ponte no PC do autor, por uma conexão de internet comum: o tempo de resposta fica dentro do time-out do DTM e o PACTware lê e escreve; o resultado do portão é confirmado como A ou alterado para B na D09.
+- [ ] Marco 1 registrado na linha “Estado atual” do descritivo.
 
-#### Etapa 9B — Implantação no PC do laboratório (Marco 1: MVP)
+#### Etapa 9B — Implantação no PC do laboratório (opcional)
 
-**Objetivo:** o MVP no ar no PC do laboratório, acessível pela rede da universidade e, se a TI liberar, pela internet.
+*(Opcional desde 02/12/2026: só é feita se o servidor migrar para o PC do laboratório. O roteiro serve também para um servidor da universidade.)*
+
+**Objetivo:** a mesma implantação da 9A numa VM Linux no Hyper-V do PC do laboratório, acessível pela rede da universidade e, se a TI liberar, pela internet.
 
 **Depende de:** Etapa 9A, do PC do laboratório e da TI.
 
 **Escopo**
 
-- Levar a VM da 9A para o PC do laboratório (ou repetir o roteiro nele), com a VM na rede do laboratório (switch externo, IP próprio).
+- VM Hyper-V com o mesmo Ubuntu Server LTS da 9A, com núcleos e RAM reservados, início automático junto com o Windows e switch externo (IP próprio na rede do laboratório).
+- Instalação pelo roteiro da 9A, com a publicação para `linux-x64`.
 - Com a TI: DNS, certificado e IP público, ou acesso por VPN; liberação das portas só para a VM.
+- Migração dos dados da VM da nuvem (banco, a partir da Etapa 10) e troca do domínio para o novo IP.
 - Opcional: arquivos estáticos em CDN se a banda do laboratório limitar.
 - Atualizar `docs/implantacao.md` com o que mudou na instalação real.
 
 **Validação**
 
 - [ ] O site abre por HTTPS, com certificado válido, a partir de outro PC da rede (e de fora, se liberado).
-- [ ] Ensaio completo com um mestre real (ex.: CODESYS) num PC do laboratório, contra a VM do servidor. *(Alterado em 17/11/2026: o teste com CLP real ou PLCSIM Advanced foi retirado do plano.)*
+- [ ] Ensaio completo com um mestre real (ex.: CODESYS) num PC do laboratório, contra a VM do servidor.
 - [ ] Após reiniciar o PC do laboratório, o serviço volta sozinho em menos de 2 minutos.
 - [ ] Testes de carga da 9A (30 por 30 minutos e crescente) repetidos no PC do laboratório, dentro das metas.
 - [ ] Uma varredura de portas feita de fora mostra só as portas previstas.
-- [ ] (Pendência da Etapa 2, critério S7) Com o servidor da prova HART (`tools/hart-poc`) na VM do servidor e a página de ponte em outro PC da rede (e, se possível, por uma conexão de internet comum), o tempo de resposta fica dentro do time-out do DTM e o PACTware lê e escreve; o resultado do portão é confirmado como A ou alterado para B na D09.
-- [ ] Marco 1 registrado na linha “Estado atual” do descritivo.
 
 ## Trilha de design
 
@@ -455,7 +460,7 @@ Ao fim da Fase 2, qualquer pessoa, de qualquer lugar, cria conta (ou entra como 
 
 **Objetivo:** pessoas criam conta, salvam plantas e voltam a elas de onde pararam; quem não quer conta usa como visitante.
 
-**Depende de:** Etapa 9A e trilha de design (Etapa D2). Os critérios que exigem o servidor do laboratório (ex.: login social) ficam desmarcados, com nota, até a Etapa 9B.
+**Depende de:** Etapa 9A e trilha de design (Etapa D2). Os critérios que exigem o servidor publicado (ex.: login social) usam a VM da Etapa 9A.
 
 **Escopo**
 
@@ -470,7 +475,7 @@ Ao fim da Fase 2, qualquer pessoa, de qualquer lugar, cria conta (ou entra como 
 **Validação**
 
 - [ ] Cadastro, verificação de e-mail, login, logout e recuperação de senha passam em testes automatizados.
-- [ ] Login com pelo menos um provedor social funciona no servidor do laboratório.
+- [ ] Login com pelo menos um provedor social funciona no servidor publicado (VM da Etapa 9A).
 - [ ] Uma planta salva hiberna e, ao reabrir, retoma o mesmo estado (hash igual ao gravado).
 - [ ] Reabrir uma planta devolve a mesma porta quando ela está livre.
 - [ ] Visitante não consegue salvar nem compartilhar, e a planta temporária expira no tempo definido.
@@ -526,7 +531,7 @@ Ao fim da Fase 2, qualquer pessoa, de qualquer lugar, cria conta (ou entra como 
 
 **Objetivo:** o site pronto para qualquer pessoa, em três idiomas, com limites que protegem o servidor.
 
-**Depende de:** Etapa 12 e Etapa 9B (o site precisa estar no servidor do laboratório antes de abrir ao público).
+**Depende de:** Etapa 12 e Etapa 9A (o site precisa estar no servidor publicado antes de abrir ao público).
 
 **Escopo**
 
@@ -812,7 +817,7 @@ Estas entregas ficam fora da sequência principal. Quando uma for escolhida, ela
 | --- | --- | --- |
 | Segundo cenário 3D (ex.: tanques acoplados ou trocador de calor) | Provar, com 3D, que um cenário novo não exige código novo | Marco 3 |
 | PWA e publicação na Meta Quest Store (Bubblewrap) | Instalar como aplicativo no PC e no Quest, a partir do próprio site | Marco 3 |
-| Aplicativo desktop (Tauri) com servidor embutido | Uso sem internet e sem o PC do laboratório, com IP e porta locais escolhidos pelo usuário | Marco 3 |
+| Aplicativo desktop (Tauri) com servidor embutido | Uso sem internet e sem o servidor publicado, com IP e porta locais escolhidos pelo usuário | Marco 3 |
 | HART-IP para o PACTware e outras ferramentas | Acesso pelo DTM HART-IP, sem COM virtual, e por ferramentas como o cliente da FieldComm; prioritária se o portão da Etapa 2 der resultado B | Etapa 17 |
 | Driver S7 para o PLCSIM comum | Usuários de TIA Portal sem PLCSIM Advanced nem CLP real | Marco 1 |
 | Som ambiente (bomba, vapor, queimador, buzina de alarme) | Imersão e ambientação | Etapa 20 |
