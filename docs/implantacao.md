@@ -45,8 +45,9 @@ Criar a conta, informar o cartão e aceitar os termos é com você. Os nomes dos
 1. Abra [signup.cloud.oracle.com](https://signup.cloud.oracle.com/) (ou [oracle.com/cloud/free](https://www.oracle.com/cloud/free/) → **Start for free**).
 2. País **Brazil**, seu nome e um e-mail que você vai manter depois de formado (a conta e o servidor ficam presos a ele).
 3. **Home Region**: escolha **Brazil Southeast (Vinhedo)** ou **Brazil East (Sao Paulo)**. **Ela não muda depois**, e as VMs gratuitas só podem ser criadas nela. Há relatos de falta de VMs ARM em São Paulo; Vinhedo fica na mesma região do estado, com latência parecida.
-4. Cartão de crédito para verificação. Pode aparecer uma cobrança temporária de verificação, que é estornada. Há relatos de cartões de débito e virtuais recusados; se acontecer, tente um cartão de crédito físico.
-5. Ative a verificação em duas etapas quando o console pedir.
+4. Conta de **pessoa física** (tipo *Individual*, não *Company*/*Corporate*): o dado fiscal é o **CPF**, no formato `xxxxxxxxx-xx`. O CNPJ só é pedido para conta de empresa.
+5. Cartão de crédito para verificação. Pode aparecer uma cobrança temporária de verificação, que é estornada. A Oracle não aceita cartão pré-pago, virtual nem débito com senha; débito que funciona como crédito é aceito.
+6. Ative a verificação em duas etapas quando o console pedir.
 
 ### 1.2 Pay As You Go e alerta de orçamento
 
