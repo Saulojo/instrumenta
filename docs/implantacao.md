@@ -44,7 +44,11 @@ Criar recursos na sua assinatura é com você. Os nomes abaixo são os do portal
 
 ### 1.1 Chave SSH
 
-No seu PC (PowerShell), gere uma chave só para o servidor:
+No seu PC (PowerShell), crie a pasta `.ssh` (se já existir, nada muda) e gere uma chave só para o servidor. Uma senha (passphrase) protege a chave se alguém copiar o arquivo; ela é pedida a cada conexão.
+
+```powershell
+New-Item -ItemType Directory -Force "$HOME\.ssh"
+```
 
 ```powershell
 ssh-keygen -t ed25519 -f "$HOME\.ssh\industrialsim"
@@ -112,7 +116,14 @@ Alternativas: [DuckDNS](https://www.duckdns.org) (gratuito; crie um subdomínio 
 
 ### 1.5 Custos
 
-Depois de um ou dois dias, abra **Educação** → **Visão geral** (ou **Gerenciamento de Custos**) e confira o gasto. O esperado é zero ou poucos dólares por mês (o IP público, se não entrar no gratuito), descontados do crédito. A assinatura não tem cartão: se o crédito acabar, ela é desativada e a VM para, sem cobrança. Renove a oferta antes de 16/12/2027.
+A assinatura Azure for Students não tem cartão nem forma de pagamento: os gastos saem do crédito e, se ele acabar, a assinatura é desativada e a VM para, sem cobrança. Só passa a existir cobrança se a assinatura for convertida em pré-paga (*pay-as-you-go*) com um cartão, por isso:
+
+1. **Nunca** aceite "Atualizar", "Upgrade" ou "Converter para pago" no portal, nem cadastre cartão. Confira em **Gerenciamento de Custos + Cobrança** → **Métodos de pagamento** que não há nenhum.
+2. Crie um orçamento com alerta, para o crédito não acabar sem aviso (o orçamento só avisa, não desliga nada): **Assinaturas** → *Azure for Students* → **Orçamentos** (em **Gerenciamento de custos**) → **Adicionar**:
+   - nome `industrialsim-mensal`; período **Mensal**; valor **8** (US$ 100 divididos por 12 meses);
+   - alertas: **Real** 50%, **Real** 100% e **Previsto** 100%, para o seu e-mail.
+3. Depois de um ou dois dias com a VM ligada, abra **Gerenciamento de Custos** → **Análise de custo** (escopo: a assinatura) e confira o gasto por recurso. O esperado é zero ou poucos dólares por mês (o IP público, se não entrar no gratuito). Um gasto diário maior que uns centavos indica recurso fora do gratuito (tamanho de VM, disco ou outro): me mostre a análise.
+4. Renove a oferta antes de 16/12/2027.
 
 ### 1.6 Entrar na VM
 
