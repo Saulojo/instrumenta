@@ -32,12 +32,12 @@ Cada fase termina num marco que já pode ser usado em aula: primeiro o controle 
 
 ```text
 Fase 1 · MVP              Fase 2 · Plataforma        Fase 3 · Imersão           Fase 4 · CLP web
-E0  Fundação e CI         E10 Contas e plantas       E14 3D e 1ª pessoa         E21 Runtime soft-PLC
-E1  Núcleo numérico       E11 Compartilhamento       E15 Modelo realista        E22 Editor Ladder
-E2  PoC HART serial ◆     E12 Turmas/professor       E16 Núcleo HART            E23 Editor FBD
-E3  Motor de cenários     E9C Hospedagem permanente  E17 HART serial/PACTware
-E4  I/O e formatos        E13 Abertura pública       E18 Config. HART web
-E5  Tempo real                                       E19 VR (WebXR)
+E0  Fundação e CI         EN  Nome Instrumenta       E14 3D e 1ª pessoa         E21 Runtime soft-PLC
+E1  Núcleo numérico       E10 Contas e plantas       E15 Modelo realista        E22 Editor Ladder
+E2  PoC HART serial ◆     E11 Compartilhamento       E16 Núcleo HART            E23 Editor FBD
+E3  Motor de cenários     E12 Turmas/professor       E17 HART serial/PACTware
+E4  I/O e formatos        E9C Hospedagem permanente  E18 Config. HART web
+E5  Tempo real            E13 Abertura pública       E19 VR (WebXR)
 E6  Modbus por planta                                E20 Efeitos visuais
 E7  WebSocket e IHM
 E8  Config. e monitor
@@ -482,11 +482,37 @@ A trilha de design define como o simulador se apresenta: menu, seleção de cen�
 
 Ao fim da Fase 2, qualquer pessoa, de qualquer lugar, cria conta (ou entra como visitante), salva e compartilha plantas, e professores acompanham suas turmas, em português, inglês ou espanhol. É o Marco 2.
 
+### Etapa N — Troca do nome para Instrumenta
+
+*(Criada em 16/12/2026, D60.)*
+
+**Objetivo:** o nome Instrumenta em todo o projeto, do site ao código, antes de existirem banco, contas e cookies.
+
+**Depende de:** Etapa 9A concluída e integrada à `main` (a troca mexe em quase todos os arquivos, inclusive em `deploy/`). Precisa estar concluída antes da Etapa 10.
+
+**Escopo**
+
+- Interface e documentação: título do site, marca no cabeçalho, textos de idioma, documentação de uso (`docs/guias`, D58), README, descritivo, plano, CLAUDE.md e o complemento fixo junto do nome (D60); o nome ou o logo da UFU no rodapé.
+- Código: solução, projetos e namespaces .NET (`IndustrialSim.*` → `Instrumenta.*`), arquivos de lock do NuGet, contrato gerado para o web, pacote npm, nomes de threads e títulos de esquema JSON.
+- Chaves do navegador (`localStorage` e eventos com o prefixo `industrialsim`): novo prefixo, migrando as preferências gravadas com o antigo (tema, notação de endereço, abas).
+- Implantação: nome do pacote, serviço systemd, usuário, pastas e arquivos de configuração da VM, CI; a VM da 9A reinstalada pelo roteiro com os nomes novos.
+- Repositório do GitHub renomeado para `instrumenta` (o GitHub redireciona o endereço antigo) e links atualizados.
+- Exceções que ficam com o nome antigo: registros históricos (`docs/validacao/`, decisões antigas, datas de mudança), listados em `docs/validacao/etapa-N.md`.
+
+**Validação**
+
+- [ ] `git grep -i industrialsim` só encontra as exceções listadas.
+- [ ] Build sem avisos, `dotnet test`, `npm test` e `npm run lint` passam; CI verde.
+- [ ] Uma gravação de ensaio feita antes da troca é reproduzida depois dela com o mesmo hash (`simrun reproduzir`).
+- [ ] Preferências gravadas no navegador com o prefixo antigo continuam valendo (teste automático).
+- [ ] O site mostra Instrumenta no título, no cabeçalho e na documentação, nos temas claro e escuro, e o endereço antigo do repositório redireciona para o novo.
+- [ ] A VM da 9A, reinstalada pelo roteiro, abre por HTTPS com os nomes novos.
+
 ### Etapa 10 — Contas e plantas salvas
 
 **Objetivo:** pessoas criam conta, salvam plantas e voltam a elas de onde pararam; quem não quer conta usa como visitante.
 
-**Depende de:** Etapa 9A e trilha de design (Etapa D2). Os critérios que exigem o servidor publicado (ex.: login social) usam a VM da Etapa 9A.
+**Depende de:** Etapa 9A, Etapa N (nome Instrumenta) e trilha de design (Etapa D2). Os critérios que exigem o servidor publicado (ex.: login social) usam a VM da Etapa 9A.
 
 **Escopo**
 

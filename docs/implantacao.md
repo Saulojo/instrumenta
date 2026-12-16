@@ -66,8 +66,8 @@ O conteúdo do `.pub` vai para o portal. A chave privada (`industrialsim`, sem `
 
 **Básico**
 
-1. **Assinatura**: *Azure for Students*. **Grupo de recursos**: **Criar novo** → `industrialsim-rg`.
-2. **Nome da máquina virtual**: `industrialsim`. **Região**: **(South America) Brazil South**.
+1. **Assinatura**: *Azure for Students*. **Grupo de recursos**: **Criar novo** → `instrumenta-rg`.
+2. **Nome da máquina virtual**: `instrumenta`. **Região**: **(South America) Brazil South**.
 3. **Opções de disponibilidade**: *Nenhuma redundância de infraestrutura necessária*. **Tipo de segurança**: o padrão.
 4. **Imagem**: *Ubuntu Server 24.04 LTS - x64 Gen2*. **Arquitetura da VM**: *x64*.
 5. **Tamanho** → **Ver todos os tamanhos** → `Standard_B2ats_v2`. Ele deve aparecer como **qualificado para os serviços gratuitos**. Se não aparecer em Brazil South, tente `Standard_B1s` (1 vCPU, 1 GiB, também gratuito) na mesma região; se nenhum estiver disponível, me avise antes de escolher outra região.
@@ -105,11 +105,11 @@ Não crie regra de SSH com origem *Qualquer*. Se o IP da sua internet mudar (aco
 
 O certificado HTTPS precisa de um nome. O Azure dá um de graça:
 
-1. Na VM, clique no **Endereço IP público** → **Configuração** → **Rótulo do nome DNS**: `industrialsim` (se estiver ocupado, outro nome) → **Salvar**.
-2. O domínio fica `industrialsim.brazilsouth.cloudapp.azure.com`. Confira no PowerShell (deve responder o IP da VM):
+1. Na VM, clique no **Endereço IP público** → **Configuração** → **Rótulo do nome DNS**: `instrumenta` (nome do projeto, D60; se estiver ocupado, outro nome) → **Salvar**.
+2. O domínio fica `instrumenta.brazilsouth.cloudapp.azure.com`. Confira no PowerShell (deve responder o IP da VM):
 
    ```powershell
-   Resolve-DnsName industrialsim.brazilsouth.cloudapp.azure.com
+   Resolve-DnsName instrumenta.brazilsouth.cloudapp.azure.com
    ```
 
 Alternativas: [DuckDNS](https://www.duckdns.org) (gratuito; crie um subdomínio e coloque nele o IP da VM) ou um `.com.br` no [registro.br](https://registro.br) (pago), com um registro A para o IP. Se o Let's Encrypt recusar o nome do Azure (por exemplo, por limite de certificados do domínio `cloudapp.azure.com`), use o DuckDNS.
@@ -120,7 +120,7 @@ A assinatura Azure for Students não tem cartão nem forma de pagamento: os gast
 
 1. **Nunca** aceite "Atualizar", "Upgrade" ou "Converter para pago" no portal, nem cadastre cartão. Confira em **Gerenciamento de Custos + Cobrança** → **Métodos de pagamento** que não há nenhum.
 2. Crie um orçamento com alerta, para o crédito não acabar sem aviso (o orçamento só avisa, não desliga nada): **Assinaturas** → *Azure for Students* → **Orçamentos** (em **Gerenciamento de custos**) → **Adicionar**:
-   - nome `industrialsim-mensal`; período **Mensal**; valor **8** (US$ 100 divididos por 12 meses);
+   - nome `instrumenta-mensal`; período **Mensal**; valor **8** (US$ 100 divididos por 12 meses);
    - alertas: **Real** 50%, **Real** 100% e **Previsto** 100%, para o seu e-mail.
 3. Depois de um ou dois dias com a VM ligada, abra **Gerenciamento de Custos** → **Análise de custo** (escopo: a assinatura) e confira o gasto por recurso. O esperado é zero ou poucos dólares por mês (o IP público, se não entrar no gratuito). Um gasto diário maior que uns centavos indica recurso fora do gratuito (tamanho de VM, disco ou outro): me mostre a análise.
 4. Renove a oferta antes de 16/12/2027.
