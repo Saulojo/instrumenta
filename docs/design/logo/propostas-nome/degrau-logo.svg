@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 64" role="img" aria-labelledby="t">
+  <title id="t">Degrau</title>
+  <!-- Proposta de nome (15/12/2026). Uma escada de setpoints (tracejada) e a resposta do processo (azul) subindo com sobressinal: o ensaio ao degrau e o “subir um degrau” no aprendizado. O nome ainda é <text>: converter em curvas se for escolhido. -->
+  <path d="M9 7 V55 H58" fill="none" stroke="#1A1D21" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M9 46 H22 V33 H36 V20 H57" fill="none" stroke="#1A1D21" stroke-width="2.5" stroke-dasharray="3 3"/>
+  <path d="M10 46 H22 C25 46 25.5 29 29 29 C32 29 32 33 36 33 C39 33 39.5 16 43 16 C46 16 46 20 56 20" fill="none" stroke="#1C5A91" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="74" y="42" font-family="IBM Plex Sans, sans-serif" font-size="28" font-weight="600" fill="#1A1D21">Degrau</text>
+</svg>

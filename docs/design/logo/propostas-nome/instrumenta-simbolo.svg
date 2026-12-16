@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Instrumenta">
+  <path d="M16 24 A16 16 0 0 1 48 24 Z" fill="#1C5A91"/>
+  <circle cx="32" cy="24" r="16" fill="none" stroke="#1A1D21" stroke-width="5"/>
+  <path d="M16 24 H48" fill="none" stroke="#1A1D21" stroke-width="5"/>
+  <path d="M32 40 V52 M5 54 H59" fill="none" stroke="#1A1D21" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -349,7 +349,7 @@ Vale perguntar à TI já se a rede do laboratório deixa sair conexões para a f
 
 **Escopo**
 
-- VM no tamanho gratuito por 12 meses B2ats v2 (x64, 2 vCPU e 1 GiB), na região Brazil South se o tamanho estiver disponível nela, com Ubuntu Server 24.04 LTS; nome de DNS gratuito do próprio Azure (`<nome>.brazilsouth.cloudapp.azure.com`) ou DuckDNS.
+- VM no tamanho gratuito por 12 meses B2ats v2 (x64, 2 vCPU e 1 GiB), na região Chile Central (Brazil South não está liberada para a assinatura; ver D10), com Ubuntu Server 24.04 LTS; nome de DNS gratuito do próprio Azure (`<nome>.chilecentral.cloudapp.azure.com`) ou DuckDNS.
 - CI: testes .NET também em Linux ARM64 (a hospedagem permanente pode ser ARM64).
 - Publicação do servidor com o web embutido (`dotnet publish` self-contained para `linux-x64`, a VM do Azure; `linux-arm64` continua publicável), instalado como serviço systemd com reinício automático; Caddy (repositório oficial) como proxy reverso, também como serviço, com HTTPS do Let's Encrypt no domínio do projeto.
 - O servidor recebe o IP real do navegador pelos cabeçalhos encaminhados do Caddy (aceitos só do loopback), para o log e o monitor (D44).

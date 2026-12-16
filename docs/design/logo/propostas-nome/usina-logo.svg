@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 64" role="img" aria-labelledby="t">
+  <title id="t">Usina</title>
+  <!-- Proposta de nome (15/12/2026). Um manômetro em U, primeiro instrumento de qualquer aula de medição, que também é a letra U. O líquido azul mostra uma diferença de pressão. O nome ainda é <text>: converter em curvas se for escolhido. -->
+  <path d="M14 7 V38 A18 18 0 0 0 50 38 V7" fill="none" stroke="#1A1D21" stroke-width="4" stroke-linecap="round"/>
+  <path d="M24 7 V38 A8 8 0 0 0 40 38 V7" fill="none" stroke="#1A1D21" stroke-width="4" stroke-linecap="round"/>
+  <path d="M19 30 V38 A13 13 0 0 0 45 38 V18" fill="none" stroke="#1C5A91" stroke-width="6"/>
+  <path d="M8 30 H12 M52 18 H56" fill="none" stroke="#1A1D21" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="74" y="42" font-family="IBM Plex Sans, sans-serif" font-size="28" font-weight="600" fill="#1A1D21">Usina</text>
+</svg>

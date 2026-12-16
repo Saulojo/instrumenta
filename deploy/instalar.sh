@@ -4,7 +4,7 @@
 # firewall. O servidor em si chega depois, com deploy/atualizar.sh e um pacote de deploy/empacotar.sh.
 #
 # Uso: sudo deploy/instalar.sh <domínio> <IP público da VM>
-#   ex.: sudo REDE_SSH=any deploy/instalar.sh industrialsim.brazilsouth.cloudapp.azure.com 191.235.0.10
+#   ex.: sudo REDE_SSH=any deploy/instalar.sh instrumenta.chilecentral.cloudapp.azure.com 20.0.0.10
 #   (REDE_SSH vai para o deploy/firewall.sh; no Azure é any, porque o NSG já limita o SSH ao IP do autor.)
 # Pode ser repetido: não sobrescreve /etc/industrialsim/industrialsim.env se ele já existir.
 set -euo pipefail

@@ -15,11 +15,11 @@ Você (administração) ── SSH 22, aceito só do seu IP ──► VM
 | Item | Escolha |
 | --- | --- |
 | Provedor | Microsoft Azure, assinatura Azure for Students do autor (US$ 100 de crédito por 12 meses; ativada em 16/12/2026, vale até 16/12/2027, renovável enquanto houver vínculo de estudante) |
-| Região | Brazil South (São Paulo), se o tamanho gratuito estiver disponível nela |
+| Região | Chile Central (Santiago). A assinatura só pode criar recursos em Canada Central, South Africa North, Belgium Central, Brazil South e Chile Central (política "Allowed resource deployment regions"), e em Brazil South nenhum tamanho de VM está liberado para ela; Chile Central é a mais próxima com o B2ats v2 liberado (conferido em 16/12/2026, ver 1.2) |
 | VM | `Standard_B2ats_v2` (x64, 2 vCPU com 20% de base, 1 GiB), gratuita por 12 meses (750 h por mês); disco do sistema SSD Premium de 64 GiB (P6) |
 | Sistema | Ubuntu Server 24.04 LTS, o mesmo do CI (`ubuntu-24.04`) |
 | Servidor | Pacote self-contained `linux-x64` (`deploy/empacotar.sh`), serviço systemd `industrialsim` |
-| Domínio | Nome de DNS gratuito do Azure, `<nome>.brazilsouth.cloudapp.azure.com` (ou DuckDNS) |
+| Domínio | Nome de DNS gratuito do Azure, `<nome>.chilecentral.cloudapp.azure.com` (ou DuckDNS) |
 | HTTPS | Caddy (repositório oficial), certificado do Let's Encrypt pelo desafio TLS-ALPN na 443 |
 | Portas abertas para a internet | TCP 443 e TCP 15000–15999 (RNF06) |
 | Administração | SSH com chave, aceito só do seu IP pelo grupo de segurança de rede (NSG) |
@@ -67,10 +67,10 @@ O conteúdo do `.pub` vai para o portal. A chave privada (`industrialsim`, sem `
 **Básico**
 
 1. **Assinatura**: *Azure for Students*. **Grupo de recursos**: **Criar novo** → `instrumenta-rg`.
-2. **Nome da máquina virtual**: `instrumenta`. **Região**: **(South America) Brazil South**.
+2. **Nome da máquina virtual**: `instrumenta`. **Região**: **(South America) Chile Central**.
 3. **Opções de disponibilidade**: *Nenhuma redundância de infraestrutura necessária*. **Tipo de segurança**: o padrão.
 4. **Imagem**: *Ubuntu Server 24.04 LTS - x64 Gen2*. **Arquitetura da VM**: *x64*.
-5. **Tamanho** → **Ver todos os tamanhos** → `Standard_B2ats_v2`. Ele deve aparecer como **qualificado para os serviços gratuitos**. Se não aparecer em Brazil South, tente `Standard_B1s` (1 vCPU, 1 GiB, também gratuito) na mesma região; se nenhum estiver disponível, me avise antes de escolher outra região.
+5. **Tamanho** → **Ver todos os tamanhos** → `Standard_B2ats_v2`. Ele deve aparecer como **qualificado para os serviços gratuitos**. Se não aparecer, me avise antes de escolher outro: a alternativa liberada para a assinatura é `Standard_B2pts_v2` (ARM, imagem *Ubuntu Server 24.04 LTS - Arm64*, pacote `linux-arm64`) em Canada Central, mais longe.
 6. **Tipo de autenticação**: *Chave pública SSH*. **Nome de usuário**: `azureuser`. **Origem da chave pública SSH**: *Usar chave pública existente* → cole o conteúdo do `.pub`.
 7. **Portas de entrada públicas**: *Nenhuma* (as regras entram em 1.3).
 
@@ -89,6 +89,15 @@ O conteúdo do `.pub` vai para o portal. A chave privada (`industrialsim`, sem `
 
 **Revisar + criar** → confira o resumo e o preço estimado → **Criar**. Na página da VM, anote o **Endereço IP público**.
 
+Para conferir onde a assinatura pode criar cada tamanho (se a região deixar de funcionar ou a assinatura mudar), no Cloud Shell do portal (Bash, sem conta de armazenamento):
+
+```bash
+az policy assignment list --query "[].{nome:displayName, parametros:parameters}" --output json
+az vm list-skus --size Standard_B2ats_v2 --output table
+```
+
+O primeiro mostra as regiões permitidas; o segundo, as regiões em que o tamanho está liberado (`Restrictions` igual a `None`, ou restrito só em algumas zonas). A região certa é a mais próxima que aparece nas duas listas.
+
 ### 1.3 Regras de rede (NSG)
 
 VM → **Rede** → **Configurações de rede** → **Criar regra de porta** → **Regra de porta de entrada**, três vezes:
@@ -106,10 +115,10 @@ Não crie regra de SSH com origem *Qualquer*. Se o IP da sua internet mudar (aco
 O certificado HTTPS precisa de um nome. O Azure dá um de graça:
 
 1. Na VM, clique no **Endereço IP público** → **Configuração** → **Rótulo do nome DNS**: `instrumenta` (nome do projeto, D60; se estiver ocupado, outro nome) → **Salvar**.
-2. O domínio fica `instrumenta.brazilsouth.cloudapp.azure.com`. Confira no PowerShell (deve responder o IP da VM):
+2. O domínio fica `instrumenta.chilecentral.cloudapp.azure.com`. Confira no PowerShell (deve responder o IP da VM):
 
    ```powershell
-   Resolve-DnsName instrumenta.brazilsouth.cloudapp.azure.com
+   Resolve-DnsName instrumenta.chilecentral.cloudapp.azure.com
    ```
 
 Alternativas: [DuckDNS](https://www.duckdns.org) (gratuito; crie um subdomínio e coloque nele o IP da VM) ou um `.com.br` no [registro.br](https://registro.br) (pago), com um registro A para o IP. Se o Let's Encrypt recusar o nome do Azure (por exemplo, por limite de certificados do domínio `cloudapp.azure.com`), use o DuckDNS.

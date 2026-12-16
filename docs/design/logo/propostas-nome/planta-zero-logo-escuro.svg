@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 64" role="img" aria-labelledby="t">
+  <title id="t">PlantaZero</title>
+  <!-- Proposta de nome (15/12/2026). Um vaso de processo em pé que é também o algarismo 0, com o nível de água em azul: zero instalação, zero custo, zero risco. O nome ainda é <text>: converter em curvas se for escolhido. -->
+  <defs><clipPath id="v"><rect x="15" y="5" width="34" height="54" rx="17"/></clipPath></defs>
+  <rect x="15" y="34" width="34" height="25" fill="#8CC2F2" clip-path="url(#v)"/>
+  <rect x="15" y="5" width="34" height="54" rx="17" fill="none" stroke="#E7EAED" stroke-width="5"/>
+  <path d="M49 22 H58" fill="none" stroke="#E7EAED" stroke-width="5" stroke-linecap="round"/>
+  <text x="74" y="42" font-family="IBM Plex Sans, sans-serif" font-size="28" font-weight="600" fill="#E7EAED">Planta<tspan font-weight="400" fill="#8CC2F2">Zero</tspan></text>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 64" role="img" aria-labelledby="t">
+  <title id="t">Malha Aberta</title>
+  <!-- Proposta de nome (15/12/2026). A malha de controle aberta à direita: a planta não tem controle interno, e o bloco azul é o seu CLP, que fecha a malha. O nome ainda é <text>: converter em curvas se for escolhido. -->
+  <path d="M50.4 13.6 A26 26 0 1 0 50.4 50.4" fill="none" stroke="#1A1D21" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M42.5 52.4 L52.2 52.8 L50.2 43.3" fill="none" stroke="#1A1D21" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="49" y="23" width="13" height="18" rx="3" fill="#1C5A91"/>
+  <text x="74" y="42" font-family="IBM Plex Sans, sans-serif" font-size="28" font-weight="600" fill="#1A1D21">Malha<tspan font-weight="400" fill="#4D555D"> Aberta</tspan></text>
+</svg>
