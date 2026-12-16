@@ -35,13 +35,13 @@ Fase 1 · MVP              Fase 2 · Plataforma        Fase 3 · Imersão       
 E0  Fundação e CI         E10 Contas e plantas       E14 3D e 1ª pessoa         E21 Runtime soft-PLC
 E1  Núcleo numérico       E11 Compartilhamento       E15 Modelo realista        E22 Editor Ladder
 E2  PoC HART serial ◆     E12 Turmas/professor       E16 Núcleo HART            E23 Editor FBD
-E3  Motor de cenários     E13 Abertura pública       E17 HART serial/PACTware
-E4  I/O e formatos                                   E18 Config. HART web
+E3  Motor de cenários     E9C Hospedagem permanente  E17 HART serial/PACTware
+E4  I/O e formatos        E13 Abertura pública       E18 Config. HART web
 E5  Tempo real                                       E19 VR (WebXR)
 E6  Modbus por planta                                E20 Efeitos visuais
 E7  WebSocket e IHM
 E8  Config. e monitor
-E9  Implantação
+E9  Implantação (9A)
 ◆ Marco 1: MVP com        ◆ Marco 2: aberto ao       ◆ Marco 3: 3D, HART e      ◆ Marco 4: Ladder e FBD
   Modbus pela internet      público, contas e turmas   VR funcionando             no soft-PLC
 Trilha de design (entre E7 e E10): D1 Protótipo → D2 Sistema de design
@@ -337,26 +337,26 @@ Evidências: `docs/validacao/etapa-08.md`.
 
 ### Etapa 9 — Implantação (Marco 1: MVP)
 
-*(Replanejada em 21/11/2026, com o servidor numa VM Linux no PC do laboratório e a etapa dividida em 9A e 9B. Replanejada de novo em 02/12/2026: a VM passa à Oracle Cloud, no plano gratuito (D10, alterada nesta data). A arquitetura não muda; muda onde a VM roda. A 9A leva o MVP ao ar nessa VM e passa a ser o Marco 1; a 9B, no PC do laboratório, fica opcional, para o caso de o servidor migrar para lá.)*
+*(Replanejada em 21/11/2026, com o servidor numa VM Linux no PC do laboratório e a etapa dividida em 9A e 9B. Replanejada de novo em 02/12/2026: a VM passa à Oracle Cloud, no plano gratuito (D10, alterada nesta data). A arquitetura não muda; muda onde a VM roda. A 9A leva o MVP ao ar nessa VM e passa a ser o Marco 1; a 9B, no PC do laboratório, fica opcional, para o caso de o servidor migrar para lá. Replanejada de novo em 16/12/2026: a conta de pessoa física no plano gratuito da Oracle não existe mais no Brasil, então a 9A usa uma VM do Azure for Students, que serve ao desenvolvimento, e a hospedagem permanente vira a 9C, feita com o projeto pronto ou quase, antes da abertura pública (D10, alterada nesta data).)*
 
 Vale perguntar à TI já se a rede do laboratório deixa sair conexões para a faixa de portas de planta (15000–15999): com o servidor na nuvem, os mestres do laboratório chegam a ele pela internet.
 
 #### Etapa 9A — Implantação na nuvem (Marco 1: MVP)
 
-**Objetivo:** o MVP no ar numa VM Linux da Oracle Cloud, acessível pela internet com HTTPS válido, com roteiro que se repete sem surpresas noutra VM (outra nuvem, servidor da universidade ou PC do laboratório).
+**Objetivo:** o MVP no ar numa VM Linux do Azure for Students, acessível pela internet com HTTPS válido, servindo ao desenvolvimento das Etapas 10 a 12, com roteiro que se repete sem surpresas noutra VM (a hospedagem permanente da 9C, outra nuvem, servidor da universidade ou PC do laboratório).
 
-**Depende de:** Etapa 8. Do autor: conta na Oracle Cloud e domínio do projeto (criar conta e informar dados de pagamento ficam com ele).
+**Depende de:** Etapa 8. Do autor: assinatura do Azure for Students (ativada em 16/12/2026) e criação da VM no portal, que ficam com ele.
 
 **Escopo**
 
-- VM Ampere A1 (ARM64) dentro do limite gratuito (2 OCPU e 12 GB), numa região no Brasil, com Ubuntu Server LTS (versão fixada nesta etapa); conta Pay As You Go com alerta de orçamento.
-- CI: testes .NET também em Linux ARM64.
-- Publicação do servidor com o web embutido (`dotnet publish` self-contained para `linux-arm64`; `linux-x64` continua publicável, para a 9B), instalado como serviço systemd com reinício automático; Caddy (repositório oficial) como proxy reverso, também como serviço, com HTTPS do Let's Encrypt no domínio do projeto.
+- VM no tamanho gratuito por 12 meses B2ats v2 (x64, 2 vCPU e 1 GiB), na região Brazil South se o tamanho estiver disponível nela, com Ubuntu Server 24.04 LTS; nome de DNS gratuito do próprio Azure (`<nome>.brazilsouth.cloudapp.azure.com`) ou DuckDNS.
+- CI: testes .NET também em Linux ARM64 (a hospedagem permanente pode ser ARM64).
+- Publicação do servidor com o web embutido (`dotnet publish` self-contained para `linux-x64`, a VM do Azure; `linux-arm64` continua publicável), instalado como serviço systemd com reinício automático; Caddy (repositório oficial) como proxy reverso, também como serviço, com HTTPS do Let's Encrypt no domínio do projeto.
 - O servidor recebe o IP real do navegador pelos cabeçalhos encaminhados do Caddy (aceitos só do loopback), para o log e o monitor (D44).
 - Logs persistidos com rotação (servidor e Caddy), com retenção curta.
-- Portas em duas camadas, nas regras de rede da Oracle e no firewall da VM: 443 e 15000–15999; todo o resto fechado. A faixa 16000–16999 só abre se o HART-IP for adotado (ver D09). Administração sem a porta 22 aberta à internet (ex.: serviço Bastion ou console da Oracle; o caminho é escolhido e registrado nesta etapa).
+- Portas em duas camadas, no grupo de segurança de rede do Azure e no firewall da VM: 443 e 15000–15999; todo o resto fechado. A faixa 16000–16999 só abre se o HART-IP for adotado (ver D09). SSH só a partir do IP do autor (regra do grupo de segurança de rede), nunca aberto à internet inteira.
 - Ferramenta de teste de carga: cria plantas, autoriza e roda mestres Modbus simulados, lê as métricas do laço e registra CPU e RAM da VM.
-- Roteiro em `docs/implantacao.md`: criar a conta e a VM, instalar, atualizar, voltar versão, recriar a VM do zero e migrar para outra VM (incluindo o PC do laboratório, na 9B).
+- Roteiro em `docs/implantacao.md`: criar a VM, instalar, atualizar, voltar versão, recriar a VM do zero e migrar para outra VM (a hospedagem permanente da 9C, incluindo o PC do laboratório, na 9B).
 
 **Validação**
 
@@ -364,7 +364,7 @@ Vale perguntar à TI já se a rede do laboratório deixa sair conexões para a f
 - [ ] Os testes .NET passam em Linux ARM64 no CI, incluindo os de determinismo (mesmo hash).
 - [ ] Ensaio completo com um mestre real (ex.: CODESYS) pela internet contra a VM: pareamento, malha de nível fechada no mestre, distúrbio pela IHM e CSV exportado; o monitor mostra o IP público do mestre.
 - [ ] Após reiniciar a VM, o serviço volta sozinho em menos de 2 minutos.
-- [ ] Teste de carga com 30 plantas e 30 clientes Modbus simulados por 30 minutos, sem erros e dentro das metas de tempo real (deriva < 0,1%, atraso do passo no p99 < 5 ms), com CPU e RAM da VM registradas.
+- [ ] Teste de carga com 30 plantas e 30 clientes Modbus simulados por 30 minutos, sem erros e dentro das metas de tempo real (deriva < 0,1%, atraso do passo no p99 < 5 ms), com CPU e RAM da VM registradas. Se a VM gratuita (1 GiB) não bastar, o resultado dela fica registrado e o teste é repetido num tamanho maior pago com o crédito, por poucas horas.
 - [ ] Teste de carga crescente (30, 60, 100, 200 plantas e mestres…) até uma meta de tempo real, CPU ou RAM quebrar; o limite medido e o gargalo ficam registrados em `docs/implantacao.md`.
 - [ ] Uma varredura de portas feita de fora mostra só as portas previstas.
 - [ ] Seguindo só `docs/implantacao.md`, a VM é recriada do zero e volta ao ar.
@@ -373,7 +373,7 @@ Vale perguntar à TI já se a rede do laboratório deixa sair conexões para a f
 
 #### Etapa 9B — Implantação no PC do laboratório (opcional)
 
-*(Opcional desde 02/12/2026: só é feita se o servidor migrar para o PC do laboratório. O roteiro serve também para um servidor da universidade.)*
+*(Opcional desde 02/12/2026: só é feita se o servidor migrar para o PC do laboratório. O roteiro serve também para um servidor da universidade. Desde 16/12/2026, é uma das candidatas à hospedagem permanente da 9C.)*
 
 **Objetivo:** a mesma implantação da 9A numa VM Linux no Hyper-V do PC do laboratório, acessível pela rede da universidade e, se a TI liberar, pela internet.
 
@@ -395,6 +395,32 @@ Vale perguntar à TI já se a rede do laboratório deixa sair conexões para a f
 - [ ] Após reiniciar o PC do laboratório, o serviço volta sozinho em menos de 2 minutos.
 - [ ] Testes de carga da 9A (30 por 30 minutos e crescente) repetidos no PC do laboratório, dentro das metas.
 - [ ] Uma varredura de portas feita de fora mostra só as portas previstas.
+
+#### Etapa 9C — Hospedagem permanente
+
+*(Criada em 16/12/2026, D10: o Azure for Students da 9A é temporário, e a abertura pública precisa de um servidor sem prazo para acabar.)*
+
+**Objetivo:** o servidor numa hospedagem permanente, que atenda à RNF07 (4 GB de RAM e 4 núcleos virtuais), antes da abertura pública.
+
+**Depende de:** Etapa 9A; do orientador e da universidade (ou de quem fornecer a hospedagem). Começa com o projeto pronto ou quase (por volta da Etapa 12), mas os pedidos que demoram (programas de créditos, TI da universidade) podem sair antes. Precisa estar concluída antes da Etapa 13.
+
+**Escopo**
+
+- Escolha da hospedagem com o orientador, entre as candidatas da D10 (em 16/12/2026: VM do CTIC da UFU; conta da Oracle Cloud em nome da UFU ou Oracle for Research Project Award; créditos de pesquisa da AWS ou do Google; PC do laboratório, Etapa 9B; VPS paga com verba de pesquisa; N2P da RNP, se já estiver disponível). Critérios: sem prazo para acabar (ou renovável sem depender do vínculo de estudante do autor), IP público com a porta 443 e a faixa de portas de planta abertas à internet, IP real dos mestres (D38), datacenter no Brasil ou com latência baixa, e a RNF07.
+- Registro da escolha numa alteração da D10.
+- Migração pelo roteiro da 9A: VM nova, instalação, banco (a partir da Etapa 10) com backup, troca do domínio para o novo IP.
+- Fim da VM do Azure for Students depois da migração (ou mantida como homologação enquanto houver crédito).
+- Atualizar `docs/implantacao.md` com o que mudou na instalação real.
+
+**Validação**
+
+- [ ] A hospedagem escolhida e o motivo estão registrados na D10, com o responsável pela conta ou pela máquina.
+- [ ] O site abre por HTTPS, com certificado válido, de fora da rede da VM, no domínio definitivo.
+- [ ] Ensaio completo com um mestre real (ex.: CODESYS) pela internet contra a VM nova; o monitor mostra o IP público do mestre.
+- [ ] Após reiniciar a VM, o serviço volta sozinho em menos de 2 minutos.
+- [ ] Testes de carga da 9A (30 por 30 minutos e crescente) repetidos na VM nova, dentro das metas.
+- [ ] Uma varredura de portas feita de fora mostra só as portas previstas.
+- [ ] Os dados (contas e plantas salvas, se já existirem) chegam à VM nova sem perda, conferidos por contagem e por uma planta salva reaberta.
 
 ## Trilha de design
 
@@ -531,7 +557,7 @@ Ao fim da Fase 2, qualquer pessoa, de qualquer lugar, cria conta (ou entra como 
 
 **Objetivo:** o site pronto para qualquer pessoa, em três idiomas, com limites que protegem o servidor.
 
-**Depende de:** Etapa 12 e Etapa 9A (o site precisa estar no servidor publicado antes de abrir ao público).
+**Depende de:** Etapa 12 e Etapa 9C (o site precisa estar na hospedagem permanente antes de abrir ao público).
 
 **Escopo**
 

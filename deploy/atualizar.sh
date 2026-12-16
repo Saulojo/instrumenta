@@ -6,7 +6,7 @@
 #
 # Atenção: reiniciar o serviço encerra as plantas em execução (até a Etapa 10, elas só existem na memória).
 #
-# Uso: sudo deploy/atualizar.sh <industrialsim-...-linux-arm64.tar.gz>
+# Uso: sudo deploy/atualizar.sh <industrialsim-...-linux-x64.tar.gz>
 set -euo pipefail
 
 if [ "$#" -ne 1 ]; then

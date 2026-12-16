@@ -17,8 +17,9 @@ concurrency:
 
 jobs:
   dotnet:
-    # Linux ARM64 é o sistema do servidor (VM da Oracle Cloud, D10, Etapa 9A), com o determinismo conferido nele
-    # pelos mesmos testes; Linux x64 serve à VM do PC do laboratório (Etapa 9B) e Windows, ao desenvolvimento.
+    # Linux x64 é o sistema do servidor no desenvolvimento (VM do Azure, D10, Etapa 9A) e no PC do laboratório
+    # (Etapa 9B); Linux ARM64 fica para a hospedagem permanente poder ser ARM (Etapa 9C), com o determinismo
+    # conferido nos dois pelos mesmos testes; Windows serve ao desenvolvimento.
     name: .NET (build e testes, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:

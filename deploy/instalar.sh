@@ -4,7 +4,8 @@
 # firewall. O servidor em si chega depois, com deploy/atualizar.sh e um pacote de deploy/empacotar.sh.
 #
 # Uso: sudo deploy/instalar.sh <domínio> <IP público da VM>
-#   ex.: sudo deploy/instalar.sh industrialsim.duckdns.org 129.151.0.10
+#   ex.: sudo REDE_SSH=any deploy/instalar.sh industrialsim.brazilsouth.cloudapp.azure.com 191.235.0.10
+#   (REDE_SSH vai para o deploy/firewall.sh; no Azure é any, porque o NSG já limita o SSH ao IP do autor.)
 # Pode ser repetido: não sobrescreve /etc/industrialsim/industrialsim.env se ele já existir.
 set -euo pipefail
 
@@ -22,10 +23,28 @@ if [ "$(id -u)" -ne 0 ]; then
   exit 1
 fi
 
-# Versão fixada na Etapa 9A: a mesma do runner ARM64 do CI (ubuntu-24.04-arm).
+# Versão fixada na Etapa 9A: a mesma dos runners Linux do CI (ubuntu-24.04 e ubuntu-24.04-arm).
 . /etc/os-release
 if [ "${ID:-}" != "ubuntu" ] || [ "${VERSION_ID:-}" != "24.04" ]; then
   echo "Aviso: o roteiro foi feito para Ubuntu 24.04 LTS; esta VM é ${PRETTY_NAME:-desconhecida}." >&2
+fi
+
+# VMs pequenas (o tamanho gratuito do Azure tem 1 GiB) ganham 2 GiB de memória de troca, para um pico de memória
+# (apt, Caddy, servidor) não acionar o OOM killer. Com swappiness baixo, a troca só entra perto do limite.
+echo "== Memória de troca"
+mem_kb="$(awk '/^MemTotal:/ { print $2 }' /proc/meminfo)"
+if [ "$mem_kb" -lt 2097152 ] && [ -z "$(swapon --show=NAME --noheadings)" ]; then
+  if [ ! -f /swapfile ]; then
+    fallocate -l 2G /swapfile
+    chmod 600 /swapfile
+    mkswap /swapfile
+  fi
+  swapon /swapfile
+  grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  echo 'vm.swappiness=10' > /etc/sysctl.d/90-industrialsim.conf
+  sysctl -p /etc/sysctl.d/90-industrialsim.conf
+else
+  echo "Não precisa (memória de $((mem_kb / 1024)) MiB ou troca já ativa)."
 fi
 
 echo "== Pacotes do sistema"

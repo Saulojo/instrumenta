@@ -7,8 +7,10 @@
 #   oracle  imagens Ubuntu da Oracle Cloud: o iptables já vem com regras próprias, que terminam em REJECT e
 #           liberam o SSH; as regras novas entram antes do REJECT e são salvas pelo netfilter-persistent. O SSH só é
 #           alcançável pela rede interna porque as regras de rede da Oracle (security list) não o abrem à internet.
-#   ufw     outras VMs Ubuntu (ex.: PC do laboratório, Etapa 9B): ufw com tudo fechado na entrada, menos 443, a faixa
-#           de plantas e o SSH vindo de REDE_SSH (padrão: redes privadas 10.0.0.0/8).
+#   ufw     outras VMs Ubuntu (Azure, PC do laboratório, Etapa 9B): ufw com tudo fechado na entrada, menos 443, a
+#           faixa de plantas e o SSH vindo de REDE_SSH (padrão: redes privadas 10.0.0.0/8). No Azure, use
+#           REDE_SSH=any: quem restringe o SSH ao IP do autor é o grupo de segurança de rede (NSG), porque o IP de
+#           casa muda e uma regra fixa aqui trancaria o autor para fora.
 #
 # HART-IP (16000–16999) só abre se for adotado (D09): defina PORTAS_HART_IP=1.
 set -euo pipefail

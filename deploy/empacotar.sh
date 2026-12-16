@@ -3,12 +3,12 @@
 # (com o web em wwwroot e os cenários) e um .tar.gz com o SHA-256 ao lado. Roda no PC de desenvolvimento (Git
 # Bash no Windows) e no CI. O pacote é instalado na VM por deploy/atualizar.sh.
 #
-# Uso: deploy/empacotar.sh [linux-arm64|linux-x64] [pasta de saída]
-#   linux-arm64: VM da Oracle Cloud (padrão); linux-x64: VM no PC do laboratório (Etapa 9B).
+# Uso: deploy/empacotar.sh [linux-x64|linux-arm64] [pasta de saída]
+#   linux-x64: VM do Azure (Etapa 9A, padrão) e PC do laboratório (Etapa 9B); linux-arm64: VMs ARM (ex.: Oracle Ampere).
 #   PULAR_WEB=1 reaproveita o build do web que já está em wwwroot.
 set -euo pipefail
 
-rid="${1:-linux-arm64}"
+rid="${1:-linux-x64}"
 out="${2:-artifacts}"
 case "$rid" in
   linux-arm64 | linux-x64) ;;
