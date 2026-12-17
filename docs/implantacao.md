@@ -148,32 +148,36 @@ IP público e domínio. A chave privada fica só com você; os comandos na VM vo
 
 ## 2. Instalar na VM
 
-Dentro da VM:
+Feito pela primeira vez em 17/12/2026 (VM `instrumenta`, Chile Central), com os comandos abaixo.
+
+**No seu PC** (PowerShell, na pasta do repositório), gere o pacote do servidor, ou baixe-o do CI (**Actions** → a execução do commit a implantar → **Artifacts** → `pacote-linux-x64`, um `.zip` com o `.tar.gz` e o `.sha256`):
+
+```powershell
+bash deploy/empacotar.sh linux-x64
+```
+
+Copie para a VM a pasta `deploy/` e os dois arquivos do pacote (o `scp` do Windows não expande `*`, então os nomes vão inteiros). Copiar a pasta, em vez de clonar o repositório na VM, garante que os scripts são os da mesma versão do pacote, inclusive de uma branch que ainda não está no GitHub:
+
+```powershell
+scp -i "$HOME\.ssh\industrialsim" -r deploy azureuser@<IP público>:
+```
+
+```powershell
+scp -i "$HOME\.ssh\industrialsim" artifacts\industrialsim-<versão>-<commit>-linux-x64.tar.gz artifacts\industrialsim-<versão>-<commit>-linux-x64.tar.gz.sha256 azureuser@<IP público>:
+```
+
+**Na VM**, um comando de cada vez. As variáveis do `apt-get` evitam as telas de pergunta do `needrestart`; o `chmod` devolve a permissão de execução, que a cópia a partir do Windows perde:
 
 ```bash
-sudo apt-get update && sudo apt-get -y upgrade
-git clone https://github.com/Saulojo/industrialsim-web.git
-sudo REDE_SSH=any industrialsim-web/deploy/instalar.sh <domínio> <IP público>
+sudo NEEDRESTART_MODE=a DEBIAN_FRONTEND=noninteractive apt-get update && sudo NEEDRESTART_MODE=a DEBIAN_FRONTEND=noninteractive apt-get -y upgrade
+chmod +x deploy/*.sh
+sudo REDE_SSH=any deploy/instalar.sh <domínio> <IP público>
+sudo deploy/atualizar.sh ~/industrialsim-<versão>-<commit>-linux-x64.tar.gz
 ```
 
 `REDE_SSH=any` deixa o firewall da VM aceitar o SSH de qualquer origem, porque quem limita o SSH ao seu IP é o NSG (1.3); uma regra fixa na VM trancaria você para fora quando o seu IP mudasse.
 
-O `instalar.sh` cria 2 GiB de memória de troca (a VM tem 1 GiB), instala as dependências do .NET e o Caddy, cria o usuário `industrialsim`, as pastas `/opt/industrialsim` (programa) e `/var/lib/industrialsim` (gravações), copia a configuração para `/etc/industrialsim/industrialsim.env`, instala o serviço, a retenção dos logs e o `Caddyfile` e abre o firewall da VM (`ufw`).
-
-Pacote do servidor:
-
-1. No GitHub, **Actions** → a execução do CI do commit a implantar → **Artifacts** → `pacote-linux-x64`. Baixe e descompacte o `.zip` no seu PC: dentro estão o `.tar.gz` e o `.sha256`. (Ou gere no seu PC: `bash deploy/empacotar.sh linux-x64`.)
-2. Copie os dois arquivos para a VM:
-
-   ```powershell
-   scp -i "$HOME\.ssh\industrialsim" industrialsim-*-linux-x64.tar.gz* azureuser@<IP público>:
-   ```
-
-3. Na VM:
-
-   ```bash
-   sudo industrialsim-web/deploy/atualizar.sh ~/industrialsim-<versão>-<commit>-linux-x64.tar.gz
-   ```
+O `instalar.sh` cria 2 GiB de memória de troca (a VM tem 1 GiB), instala as dependências do .NET e o Caddy, cria o usuário `industrialsim`, as pastas `/opt/industrialsim` (programa) e `/var/lib/industrialsim` (gravações), copia a configuração para `/etc/industrialsim/industrialsim.env`, instala o serviço, a retenção dos logs e o `Caddyfile` e abre o firewall da VM (`ufw`). O `atualizar.sh` termina com "Servidor no ar" e a versão; o certificado HTTPS sai sozinho em alguns segundos, na primeira conexão pela 443.
 
 Conferências:
 
@@ -191,7 +195,7 @@ De fora, abra `https://<domínio>` no navegador. O certificado sai na primeira v
 Atualizar e voltar **encerram as plantas em execução** (até a Etapa 10, elas só existem na memória). Faça fora do horário de aula.
 
 ```bash
-cd industrialsim-web && git pull        # só se deploy/ mudou
+# se deploy/ mudou, copie a pasta de novo do seu PC (seção 2) e rode chmod +x deploy/*.sh
 sudo deploy/atualizar.sh ~/industrialsim-<nova>-linux-x64.tar.gz
 sudo deploy/voltar.sh                   # volta para a versão anterior; rodar de novo desfaz
 ```
