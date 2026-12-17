@@ -36,7 +36,9 @@ public class NetworkLoadTests(ITestOutputHelper output)
 
         // 3 mestres × cerca de 30 varreduras × 3 requisições (medições, comandos e heartbeat).
         Assert.InRange(report.MasterScans, 3 * 15, 3 * 40);
-        Assert.Equal(report.MasterScans * 3, report.ModbusRequests);
+        // No fim do ensaio, um mestre pode ter a leitura medida e a varredura cancelada antes de terminar:
+        // até 2 requisições a mais por mestre (visto no CI em ARM64: 277 requisições para 92 varreduras).
+        Assert.InRange(report.ModbusRequests, report.MasterScans * 3, report.MasterScans * 3 + 2 * report.Plants);
         Assert.True(report.ModbusP99Ms > 0);
         Assert.True(report.CpuOfOneCore > 0);
         Assert.NotNull(report.MachineMemoryTotalMb);
