@@ -150,9 +150,9 @@ O navegador só repassa bytes nos dois sentidos; quem monta os quadros e respond
 - [x] A página de ponte abre a COM11 pela Web Serial e repassa bytes nos dois sentidos (teste com um terminal serial na COM10 e o servidor ecoando os bytes).
 - [x] O PACTware, com o DTM de modem HART na COM10, encontra o instrumento simulado (comando 0) e lê PV, corrente e faixa.
 - [x] O PACTware escreve faixa e amortecimento, e a mudança aparece no log do servidor e na leitura seguinte.
-- [ ] Tempo de resposta medido com o servidor local e com o servidor em outro PC da rede, comparado ao time-out do DTM. *(Parte local medida em 14 e 15/11/2026. A parte com outro PC fica para a Etapa 9A, com o servidor na VM da nuvem (até 02/12/2026, Etapa 9B, no PC do laboratório); não havia segundo computador na Etapa 2.)*
+- [x] Tempo de resposta medido com o servidor local e com o servidor em outro PC da rede, comparado ao time-out do DTM. *(Parte local medida em 14 e 15/11/2026: 15 a 52 ms. Com o servidor remoto, medida na Etapa 9A em 17/12/2026, pela internet, com o servidor na VM do Azure: mediana de 62,8 ms e máximo de 68 ms, contra cerca de 440 ms do DTM; não havia segundo computador na Etapa 2.)*
 - [x] 30 minutos conectado sem queda nem erro de comunicação no PACTware.
-- [x] Resultado do portão de decisão (A, B ou C) registrado na D09 do descritivo, com revisão HART e parâmetros da serial definidos. *(Registrado como A provisório em 15/11/2026: S1 a S6 e S8 atendidos; S7 a confirmar na Etapa 9A.)*
+- [x] Resultado do portão de decisão (A, B ou C) registrado na D09 do descritivo, com revisão HART e parâmetros da serial definidos. *(Registrado como A provisório em 15/11/2026: S1 a S6 e S8 atendidos. Confirmado como A definitivo em 17/12/2026, com o S7 medido pela internet na Etapa 9A.)*
 
 Evidências: `docs/validacao/etapa-02.md`.
 
