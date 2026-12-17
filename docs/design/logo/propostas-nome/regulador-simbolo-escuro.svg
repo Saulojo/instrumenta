@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Regulador centrífugo">
+  <!-- Regulador centrífugo de Watt (1788), o primeiro controlador por realimentação da indústria. -->
+  <path d="M32 4 V58 M20 58 H44 M32 12 L16 38 M32 12 L48 38 M24 25 L32 43 M40 25 L32 43" fill="none" stroke="#E7EAED" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="26" y="41" width="12" height="6" rx="2" fill="#E7EAED"/>
+  <circle cx="16" cy="38" r="7.5" fill="#8CC2F2"/>
+  <circle cx="48" cy="38" r="7.5" fill="#8CC2F2"/>
+</svg>

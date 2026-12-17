@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="PlantaZero">
+  <defs><clipPath id="v"><rect x="15" y="5" width="34" height="54" rx="17"/></clipPath></defs>
+  <rect x="15" y="34" width="34" height="25" fill="#1C5A91" clip-path="url(#v)"/>
+  <rect x="15" y="5" width="34" height="54" rx="17" fill="none" stroke="#1A1D21" stroke-width="5"/>
+  <path d="M49 22 H58" fill="none" stroke="#1A1D21" stroke-width="5" stroke-linecap="round"/>
+</svg>

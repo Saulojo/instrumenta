@@ -1,0 +1,26 @@
+Varredura de portas da VM instrumenta (68.211.151.183), 17/12/2026, Nmap 7.80, sem nenhuma planta em execução.
+
+1) PC do autor, internet doméstica (IP liberado na regra ssh-autor do NSG):
+
+PS C:\WINDOWS\system32> nmap -Pn -p- -T4 68.211.151.183
+Starting Nmap 7.80 ( https://nmap.org ) at 2026-12-17 13:07 Hora oficial do Brasil
+Nmap scan report for 68.211.151.183
+Host is up (0.079s latency).
+Not shown: 64533 filtered ports, 1000 closed ports
+PORT    STATE SERVICE
+22/tcp  open  ssh
+443/tcp open  https
+
+Nmap done: 1 IP address (1 host up) scanned in 214.29 seconds
+
+2) Mesmo PC pelo roteador do celular (rede móvel, outro IP):
+
+Host is up (0.12s latency).
+Not shown: 64534 filtered ports, 1000 closed ports
+PORT    STATE SERVICE
+443/tcp open  https
+
+Nmap done: 1 IP address (1 host up) scanned in 489.42 seconds
+
+Leitura: as 1000 portas "closed" são a faixa de plantas 15000-15999, liberada no NSG e no ufw, mas sem
+nenhuma planta escutando (a VM responde com RST). Todas as outras estão "filtered" (descartadas pelo NSG ou pelo ufw).

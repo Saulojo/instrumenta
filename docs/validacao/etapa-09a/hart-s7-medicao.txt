@@ -1,0 +1,22 @@
+Critério S7 (pendência da Etapa 2), 17/12/2026: tempo de resposta HART pela internet.
+
+Servidor da prova HART (tools/hart-poc) na VM instrumenta (Azure, Chile Central), só no loopback (127.0.0.1:5210),
+atrás do Caddy em https://instrumenta.chilecentral.cloudapp.azure.com/hart-poc/ (nenhuma porta nova aberta).
+Página de ponte servida pela VM e aberta no Chrome do PC do autor (internet doméstica, ~74 ms até o Chile Central),
+COM11 do com0com (1200 8O1, emulação de baud desligada, D09); hart-serial na COM10 no lugar do PACTware.
+
+> dotnet run --project src/HartPoc.SerialTool -c Release -- measure --port COM10 --count 100 --command 3
+COM10 aberta em 1200 8O1. CTS=1 DSR=1 DCD=1
+Instrumento encontrado: resposta do comando 0 = 0020FE3E010507030108000E2E020500000000003E003E01
+Comando 3: 100 respostas válidas em 100 pedidos de 14 bytes.
+Tempo do pedido na linha a 1200 baud: 128,3 ms (o cronômetro parte do retorno da escrita na porta).
+Até o primeiro byte da resposta: mín. 59,3 ms, mediana 62,0 ms, p95 65,8 ms, máx. 67,1 ms
+Até o quadro completo da resposta: mín. 59,6 ms, mediana 62,8 ms, p95 67,0 ms, máx. 68,0 ms
+
+Comparação: servidor local na Etapa 2, 15 a 52 ms; time-out do DTM, cerca de 440 ms.
+Estado do instrumento simulado na VM depois da escrita (GET https://instrumenta.chilecentral.cloudapp.azure.com/hart-poc/api/status, 2026-12-17T16:52:16Z):
+{"hartRevision":7,"pollingAddress":0,"responseDelayMs":0,"logFile":"/home/azureuser/hart-poc/logs/hart-poc-20261217-164243-778.log","device":{"tag":"PT-101","pvKpa":24.48329733527864,"loopCurrentMa":11.834655147289165,"percentOfRange":48.96659467055728,"lowerRangeKpa":0,"upperRangeKpa":50,"rangeUnitCode":12,"dampingS":2,"configurationChangeCounter":1},"counters":{"bytesReceived":4800,"bytesSent":9147,"framesReceived":341,"framesAnswered":221,"checkByteErrors":0,"discardedBytes":0,"abortedFrames":0}}
+
+Mensagem do PACTware (Generic H7) ao gravar o amortecimento: o DTM tentou gravar também 'loopCurrent' (Corrente do circuito da VP), que na DD não tem comando de escrita:
+  Error: 'Unexpected exception was raised: There is no <WRITE> command for the item with ID 237 (EddNoTransactionException)'
+O amortecimento foi gravado (comando 34): dampingS = 2 no servidor e 2,000 s na releitura do PACTware.

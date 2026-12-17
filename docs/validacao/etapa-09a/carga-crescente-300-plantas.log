@@ -1,0 +1,35 @@
+Servidor: Ubuntu 24.04.5 LTS, X64, 2 processadores. Criando 300 plantas de 'caldeira' ...
+Pareando 300 mestres Modbus em 68.211.151.183 ...
+Rodando por 10 min ...
+  t =    30 s  atraso p99 = 1.32 ms  CPU = 24.3 % de um núcleo  memória do processo = 209 MB  requisições = 151600  erros = 0
+  t =    60 s  atraso p99 = 1.32 ms  CPU = 27.4 % de um núcleo  memória do processo = 237 MB  requisições = 306619  erros = 0
+  t =    90 s  atraso p99 = 1.33 ms  CPU = 29.5 % de um núcleo  memória do processo = 262 MB  requisições = 461208  erros = 0
+  t =   121 s  atraso p99 = 1.33 ms  CPU = 30.8 % de um núcleo  memória do processo = 297 MB  requisições = 616205  erros = 0
+  t =   151 s  atraso p99 = 1.33 ms  CPU = 31.5 % de um núcleo  memória do processo = 325 MB  requisições = 770916  erros = 0
+  t =   181 s  atraso p99 = 1.33 ms  CPU = 32.1 % de um núcleo  memória do processo = 355 MB  requisições = 925785  erros = 0
+  t =   211 s  atraso p99 = 1.33 ms  CPU = 32.5 % de um núcleo  memória do processo = 383 MB  requisições = 1080784  erros = 0
+  t =   241 s  atraso p99 = 1.33 ms  CPU = 32.8 % de um núcleo  memória do processo = 407 MB  requisições = 1235745  erros = 0
+  t =   271 s  atraso p99 = 1.33 ms  CPU = 33.0 % de um núcleo  memória do processo = 436 MB  requisições = 1390445  erros = 0
+  t =   301 s  atraso p99 = 1.33 ms  CPU = 33.3 % de um núcleo  memória do processo = 463 MB  requisições = 1545228  erros = 0
+  t =   331 s  atraso p99 = 1.33 ms  CPU = 33.3 % de um núcleo  memória do processo = 454 MB  requisições = 1700090  erros = 0
+  t =   362 s  atraso p99 = 1.33 ms  CPU = 33.6 % de um núcleo  memória do processo = 459 MB  requisições = 1854768  erros = 0
+  t =   392 s  atraso p99 = 1.33 ms  CPU = 33.8 % de um núcleo  memória do processo = 469 MB  requisições = 2009446  erros = 0
+  t =   422 s  atraso p99 = 1.33 ms  CPU = 34.0 % de um núcleo  memória do processo = 484 MB  requisições = 2164584  erros = 0
+  t =   452 s  atraso p99 = 1.33 ms  CPU = 34.1 % de um núcleo  memória do processo = 488 MB  requisições = 2319401  erros = 0
+  t =   482 s  atraso p99 = 1.33 ms  CPU = 34.3 % de um núcleo  memória do processo = 490 MB  requisições = 2474254  erros = 0
+  t =   512 s  atraso p99 = 1.34 ms  CPU = 34.5 % de um núcleo  memória do processo = 548 MB  requisições = 2627329  erros = 0
+  t =   543 s  atraso p99 = 1.34 ms  CPU = 34.5 % de um núcleo  memória do processo = 554 MB  requisições = 2782101  erros = 0
+  t =   573 s  atraso p99 = 1.34 ms  CPU = 34.7 % de um núcleo  memória do processo = 559 MB  requisições = 2937243  erros = 0
+  t =   600 s  atraso p99 = 1.34 ms  CPU = 34.8 % de um núcleo  memória do processo = 307 MB  requisições = 3078590  erros = 0
+
+Servidor: https://instrumenta.chilecentral.cloudapp.azure.com/ (Ubuntu 24.04.5 LTS, X64, 2 processadores); Modbus em 68.211.151.183
+Plantas: 300 de 'caldeira'; duração: 600.1 s; varreduras: 1026094; requisições Modbus: 3078597
+Resposta Modbus: p50 58.2 ms, p99 61.9 ms, máx. 452.2 ms
+Erros: 0 sem resposta, 0 exceções Modbus, 0 de conexão
+Atraso do passo (desde o início do serviço): p50 0.71 ms, p99 1.34 ms, máx. 296.96 ms; ciclos descartados no ensaio: 39
+CPU do servidor: 34.8 % de um núcleo; memória do processo (máx.): 559 MB; memória da VM em uso (máx.): 759 de 887 MB
+
+[OK] deriva máxima 0.0354 % (meta < 0.1 %)
+[OK] atraso do passo p99 1.34 ms (meta < 5 ms)
+[OK] erros de comunicação: 0 (meta: nenhum)
+Relatório gravado em C:/Users/saulo/AppData/Local/Temp/claude/s/446614640841/scratchpad/crescente-300.json.

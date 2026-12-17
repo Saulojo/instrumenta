@@ -1,0 +1,13 @@
+<Project>
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <!--
+    Sistemas para os quais o servidor é publicado (D10, Etapa 9A): linux-arm64 (VM da Oracle Cloud) e linux-x64
+    (VM no PC do laboratório, Etapa 9B). Declarados aqui para os packages.lock.json já terem as seções desses
+    sistemas: "dotnet publish -r" passa o sistema a todos os projetos referenciados, e o CI restaura em modo
+    travado.
+  -->
+  <PropertyGroup>
+    <RuntimeIdentifiers>linux-x64;linux-arm64</RuntimeIdentifiers>
+  </PropertyGroup>
+</Project>

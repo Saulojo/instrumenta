@@ -19,9 +19,10 @@ public interface IPreciseWaiter : IDisposable
 public static class PreciseWaiter
 {
     /// <summary>
-    /// No Windows (sistema do servidor do laboratório, D10), um temporizador de alta resolução: o
+    /// No Windows (desenvolvimento e testes), um temporizador de alta resolução: o
     /// <c>Thread.Sleep</c> do Windows tem resolução de cerca de 15,6 ms, maior que o passo de 10 ms. Nos outros
-    /// sistemas (o CI roda em Linux), <c>Thread.Sleep</c>, que lá tem resolução de cerca de 1 ms.
+    /// sistemas (o servidor, numa VM Linux pela D10, e o CI), <c>Thread.Sleep</c>, que lá tem resolução de cerca
+    /// de 1 ms.
     /// </summary>
     public static IPreciseWaiter Create()
     {

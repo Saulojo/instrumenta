@@ -1,0 +1,76 @@
+Servidor: Ubuntu 24.04.5 LTS, X64, 2 processadores. Criando 30 plantas de 'caldeira' ...
+Pareando 30 mestres Modbus em 68.211.151.183 ...
+Rodando por 30 min ...
+  t =    30 s  atraso p99 = 1.07 ms  CPU = 12.9 % de um núcleo  memória do processo = 115 MB  requisições = 15439  erros = 0
+  t =    60 s  atraso p99 = 1.07 ms  CPU = 11.8 % de um núcleo  memória do processo = 129 MB  requisições = 30956  erros = 0
+  t =    90 s  atraso p99 = 1.07 ms  CPU = 11.5 % de um núcleo  memória do processo = 129 MB  requisições = 46454  erros = 0
+  t =   121 s  atraso p99 = 1.07 ms  CPU = 11.4 % de um núcleo  memória do processo = 132 MB  requisições = 61958  erros = 0
+  t =   151 s  atraso p99 = 1.07 ms  CPU = 11.2 % de um núcleo  memória do processo = 134 MB  requisições = 77425  erros = 0
+  t =   181 s  atraso p99 = 1.07 ms  CPU = 11.1 % de um núcleo  memória do processo = 141 MB  requisições = 92846  erros = 0
+  t =   211 s  atraso p99 = 1.07 ms  CPU = 11.0 % de um núcleo  memória do processo = 141 MB  requisições = 108281  erros = 0
+  t =   241 s  atraso p99 = 1.07 ms  CPU = 10.9 % de um núcleo  memória do processo = 143 MB  requisições = 123696  erros = 0
+  t =   271 s  atraso p99 = 1.07 ms  CPU = 10.6 % de um núcleo  memória do processo = 144 MB  requisições = 138515  erros = 0
+  t =   301 s  atraso p99 = 1.07 ms  CPU = 10.6 % de um núcleo  memória do processo = 147 MB  requisições = 153982  erros = 35
+  t =   332 s  atraso p99 = 1.07 ms  CPU = 10.5 % de um núcleo  memória do processo = 150 MB  requisições = 169360  erros = 35
+  t =   362 s  atraso p99 = 1.07 ms  CPU = 10.8 % de um núcleo  memória do processo = 159 MB  requisições = 184860  erros = 35
+  t =   392 s  atraso p99 = 1.07 ms  CPU = 10.9 % de um núcleo  memória do processo = 167 MB  requisições = 200311  erros = 35
+  t =   422 s  atraso p99 = 1.07 ms  CPU = 10.9 % de um núcleo  memória do processo = 170 MB  requisições = 215758  erros = 35
+  t =   452 s  atraso p99 = 1.07 ms  CPU = 11.0 % de um núcleo  memória do processo = 171 MB  requisições = 231229  erros = 35
+  t =   482 s  atraso p99 = 1.07 ms  CPU = 11.0 % de um núcleo  memória do processo = 175 MB  requisições = 246702  erros = 35
+  t =   512 s  atraso p99 = 1.07 ms  CPU = 11.0 % de um núcleo  memória do processo = 178 MB  requisições = 262157  erros = 35
+  t =   543 s  atraso p99 = 1.07 ms  CPU = 11.1 % de um núcleo  memória do processo = 179 MB  requisições = 277611  erros = 35
+  t =   573 s  atraso p99 = 1.07 ms  CPU = 11.1 % de um núcleo  memória do processo = 183 MB  requisições = 293048  erros = 35
+  t =   603 s  atraso p99 = 1.07 ms  CPU = 11.1 % de um núcleo  memória do processo = 186 MB  requisições = 308519  erros = 35
+  t =   633 s  atraso p99 = 1.07 ms  CPU = 11.1 % de um núcleo  memória do processo = 187 MB  requisições = 323994  erros = 35
+  t =   663 s  atraso p99 = 1.07 ms  CPU = 11.1 % de um núcleo  memória do processo = 191 MB  requisições = 339440  erros = 35
+  t =   693 s  atraso p99 = 1.07 ms  CPU = 11.1 % de um núcleo  memória do processo = 194 MB  requisições = 354899  erros = 35
+  t =   723 s  atraso p99 = 1.07 ms  CPU = 11.1 % de um núcleo  memória do processo = 195 MB  requisições = 370343  erros = 35
+  t =   753 s  atraso p99 = 1.07 ms  CPU = 11.1 % de um núcleo  memória do processo = 199 MB  requisições = 385788  erros = 35
+  t =   784 s  atraso p99 = 1.07 ms  CPU = 11.2 % de um núcleo  memória do processo = 202 MB  requisições = 401230  erros = 35
+  t =   814 s  atraso p99 = 1.07 ms  CPU = 11.1 % de um núcleo  memória do processo = 184 MB  requisições = 416669  erros = 35
+  t =   844 s  atraso p99 = 1.07 ms  CPU = 11.1 % de um núcleo  memória do processo = 184 MB  requisições = 432113  erros = 35
+  t =   874 s  atraso p99 = 1.07 ms  CPU = 11.1 % de um núcleo  memória do processo = 184 MB  requisições = 447559  erros = 35
+  t =   904 s  atraso p99 = 1.07 ms  CPU = 11.2 % de um núcleo  memória do processo = 186 MB  requisições = 463001  erros = 35
+  t =   934 s  atraso p99 = 1.07 ms  CPU = 11.2 % de um núcleo  memória do processo = 198 MB  requisições = 478466  erros = 35
+  t =   964 s  atraso p99 = 1.07 ms  CPU = 11.2 % de um núcleo  memória do processo = 208 MB  requisições = 493931  erros = 35
+  t =   994 s  atraso p99 = 1.07 ms  CPU = 11.2 % de um núcleo  memória do processo = 208 MB  requisições = 509322  erros = 35
+  t =  1025 s  atraso p99 = 1.07 ms  CPU = 11.2 % de um núcleo  memória do processo = 212 MB  requisições = 524772  erros = 35
+  t =  1055 s  atraso p99 = 1.07 ms  CPU = 11.2 % de um núcleo  memória do processo = 212 MB  requisições = 540257  erros = 35
+  t =  1085 s  atraso p99 = 1.07 ms  CPU = 11.1 % de um núcleo  memória do processo = 219 MB  requisições = 555734  erros = 35
+  t =  1115 s  atraso p99 = 1.07 ms  CPU = 11.1 % de um núcleo  memória do processo = 219 MB  requisições = 571169  erros = 35
+  t =  1145 s  atraso p99 = 1.07 ms  CPU = 11.1 % de um núcleo  memória do processo = 219 MB  requisições = 586620  erros = 35
+  t =  1175 s  atraso p99 = 1.07 ms  CPU = 11.1 % de um núcleo  memória do processo = 219 MB  requisições = 602047  erros = 35
+  t =  1205 s  atraso p99 = 1.07 ms  CPU = 11.1 % de um núcleo  memória do processo = 227 MB  requisições = 617460  erros = 35
+  t =  1235 s  atraso p99 = 1.07 ms  CPU = 11.1 % de um núcleo  memória do processo = 215 MB  requisições = 632875  erros = 35
+  t =  1266 s  atraso p99 = 1.07 ms  CPU = 11.1 % de um núcleo  memória do processo = 215 MB  requisições = 648310  erros = 35
+  t =  1296 s  atraso p99 = 1.07 ms  CPU = 11.1 % de um núcleo  memória do processo = 216 MB  requisições = 663658  erros = 35
+  t =  1326 s  atraso p99 = 1.07 ms  CPU = 11.1 % de um núcleo  memória do processo = 216 MB  requisições = 679039  erros = 35
+  t =  1356 s  atraso p99 = 1.07 ms  CPU = 11.1 % de um núcleo  memória do processo = 212 MB  requisições = 694422  erros = 35
+  t =  1386 s  atraso p99 = 1.07 ms  CPU = 11.1 % de um núcleo  memória do processo = 214 MB  requisições = 709826  erros = 35
+  t =  1416 s  atraso p99 = 1.07 ms  CPU = 11.0 % de um núcleo  memória do processo = 216 MB  requisições = 725260  erros = 35
+  t =  1446 s  atraso p99 = 1.07 ms  CPU = 11.0 % de um núcleo  memória do processo = 216 MB  requisições = 740671  erros = 35
+  t =  1476 s  atraso p99 = 1.07 ms  CPU = 11.0 % de um núcleo  memória do processo = 216 MB  requisições = 756093  erros = 35
+  t =  1507 s  atraso p99 = 1.07 ms  CPU = 11.0 % de um núcleo  memória do processo = 216 MB  requisições = 771497  erros = 35
+  t =  1537 s  atraso p99 = 1.07 ms  CPU = 11.0 % de um núcleo  memória do processo = 216 MB  requisições = 786986  erros = 35
+  t =  1567 s  atraso p99 = 1.07 ms  CPU = 11.0 % de um núcleo  memória do processo = 216 MB  requisições = 802458  erros = 35
+  t =  1597 s  atraso p99 = 1.07 ms  CPU = 11.0 % de um núcleo  memória do processo = 216 MB  requisições = 817896  erros = 35
+  t =  1627 s  atraso p99 = 1.07 ms  CPU = 11.0 % de um núcleo  memória do processo = 216 MB  requisições = 833338  erros = 35
+  t =  1657 s  atraso p99 = 1.07 ms  CPU = 11.0 % de um núcleo  memória do processo = 216 MB  requisições = 848779  erros = 35
+  t =  1687 s  atraso p99 = 1.07 ms  CPU = 11.0 % de um núcleo  memória do processo = 216 MB  requisições = 864170  erros = 35
+  t =  1718 s  atraso p99 = 1.07 ms  CPU = 11.0 % de um núcleo  memória do processo = 216 MB  requisições = 879616  erros = 35
+  t =  1748 s  atraso p99 = 1.07 ms  CPU = 11.0 % de um núcleo  memória do processo = 216 MB  requisições = 895049  erros = 35
+  t =  1778 s  atraso p99 = 1.07 ms  CPU = 10.9 % de um núcleo  memória do processo = 216 MB  requisições = 910475  erros = 35
+  t =  1800 s  atraso p99 = 1.07 ms  CPU = 10.9 % de um núcleo  memória do processo = 216 MB  requisições = 921928  erros = 35
+
+Servidor: https://instrumenta.chilecentral.cloudapp.azure.com/ (Ubuntu 24.04.5 LTS, X64, 2 processadores); Modbus em 68.211.151.183
+Plantas: 30 de 'caldeira'; duração: 1800.1 s; varreduras: 307289; requisições Modbus: 921929
+Resposta Modbus: p50 58.6 ms, p99 60.8 ms, máx. 416.3 ms
+Erros: 0 sem resposta, 0 exceções Modbus, 35 de conexão
+Atraso do passo (desde o início do serviço): p50 0.55 ms, p99 1.07 ms, máx. 41.75 ms; ciclos descartados no ensaio: 0
+CPU do servidor: 10.9 % de um núcleo; memória do processo (máx.): 227 MB; memória da VM em uso (máx.): 406 de 887 MB
+Aviso: O servidor já tinha 0 plantas e 18344 passos: o atraso do passo inclui o que veio antes do ensaio. Reinicie o serviço para medir só o ensaio.
+
+[OK] deriva máxima 0.0005 % (meta < 0.1 %)
+[OK] atraso do passo p99 1.07 ms (meta < 5 ms)
+[FALHOU] erros de comunicação: 35 (meta: nenhum)
+Relatório gravado em C:/Users/saulo/AppData/Local/Temp/claude/s/446614640841/scratchpad/carga-30x30.json.

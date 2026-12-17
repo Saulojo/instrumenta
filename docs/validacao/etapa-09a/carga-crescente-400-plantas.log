@@ -1,0 +1,36 @@
+Servidor: Ubuntu 24.04.5 LTS, X64, 2 processadores. Criando 400 plantas de 'caldeira' ...
+Pareando 400 mestres Modbus em 68.211.151.183 ...
+Rodando por 10 min ...
+  t =    30 s  atraso p99 = 1.36 ms  CPU = 21.0 % de um núcleo  memória do processo = 440 MB  requisições = 196725  erros = 1
+  t =    60 s  atraso p99 = 1.38 ms  CPU = 27.0 % de um núcleo  memória do processo = 468 MB  requisições = 402703  erros = 1
+  t =    90 s  atraso p99 = 1.39 ms  CPU = 31.5 % de um núcleo  memória do processo = 504 MB  requisições = 607810  erros = 1
+  t =   121 s  atraso p99 = 1.41 ms  CPU = 34.1 % de um núcleo  memória do processo = 509 MB  requisições = 813850  erros = 1
+  t =   151 s  atraso p99 = 1.42 ms  CPU = 35.7 % de um núcleo  memória do processo = 521 MB  requisições = 1019727  erros = 1
+  t =   181 s  atraso p99 = 1.43 ms  CPU = 36.7 % de um núcleo  memória do processo = 530 MB  requisições = 1225287  erros = 1
+  t =   211 s  atraso p99 = 1.44 ms  CPU = 37.9 % de um núcleo  memória do processo = 540 MB  requisições = 1431148  erros = 1
+  t =   241 s  atraso p99 = 1.45 ms  CPU = 39.2 % de um núcleo  memória do processo = 557 MB  requisições = 1638042  erros = 1
+  t =   271 s  atraso p99 = 1.46 ms  CPU = 40.3 % de um núcleo  memória do processo = 570 MB  requisições = 1845965  erros = 1
+  t =   302 s  atraso p99 = 1.48 ms  CPU = 41.2 % de um núcleo  memória do processo = 568 MB  requisições = 2052176  erros = 1
+  t =   332 s  atraso p99 = 1.49 ms  CPU = 41.9 % de um núcleo  memória do processo = 568 MB  requisições = 2258582  erros = 1
+  t =   362 s  atraso p99 = 1.49 ms  CPU = 42.6 % de um núcleo  memória do processo = 567 MB  requisições = 2465251  erros = 1
+  t =   392 s  atraso p99 = 1.49 ms  CPU = 43.1 % de um núcleo  memória do processo = 564 MB  requisições = 2671568  erros = 1
+  t =   422 s  atraso p99 = 1.59 ms  CPU = 41.8 % de um núcleo  memória do processo = 542 MB  requisições = 2712433  erros = 4331
+  t =   452 s  atraso p99 = 1.61 ms  CPU = 42.2 % de um núcleo  memória do processo = 536 MB  requisições = 2918360  erros = 4331
+  t =   483 s  atraso p99 = 1.61 ms  CPU = 42.6 % de um núcleo  memória do processo = 461 MB  requisições = 3124258  erros = 4331
+  t =   513 s  atraso p99 = 1.60 ms  CPU = 42.9 % de um núcleo  memória do processo = 462 MB  requisições = 3330134  erros = 4331
+  t =   543 s  atraso p99 = 1.61 ms  CPU = 43.0 % de um núcleo  memória do processo = 476 MB  requisições = 3534854  erros = 4331
+  t =   573 s  atraso p99 = 1.61 ms  CPU = 43.3 % de um núcleo  memória do processo = 488 MB  requisições = 3740141  erros = 4331
+  t =   600 s  atraso p99 = 1.60 ms  CPU = 43.5 % de um núcleo  memória do processo = 488 MB  requisições = 3925866  erros = 4331
+
+Servidor: https://instrumenta.chilecentral.cloudapp.azure.com/ (Ubuntu 24.04.5 LTS, X64, 2 processadores); Modbus em 68.211.151.183
+Plantas: 400 de 'caldeira'; duração: 600.1 s; varreduras: 1308354; requisições Modbus: 3925867
+Resposta Modbus: p50 58.6 ms, p99 62.6 ms, máx. 2005.4 ms
+Erros: 4007 sem resposta, 0 exceções Modbus, 324 de conexão
+Atraso do passo (desde o início do serviço): p50 0.75 ms, p99 1.60 ms, máx. 19052.27 ms; ciclos descartados no ensaio: 4177
+CPU do servidor: 43.5 % de um núcleo; memória do processo (máx.): 570 MB; memória da VM em uso (máx.): 786 de 887 MB
+Aviso: O servidor já tinha 0 plantas e 19516526 passos: o atraso do passo inclui o que veio antes do ensaio. Reinicie o serviço para medir só o ensaio.
+
+[FALHOU] deriva máxima 3.3177 % (meta < 0.1 %)
+[OK] atraso do passo p99 1.60 ms (meta < 5 ms)
+[FALHOU] erros de comunicação: 4331 (meta: nenhum)
+Relatório gravado em C:/Users/saulo/AppData/Local/Temp/claude/s/446614640841/scratchpad/crescente-400.json.

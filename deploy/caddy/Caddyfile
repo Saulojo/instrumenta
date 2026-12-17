@@ -1,0 +1,22 @@
+# Caddy na VM (D10, Etapa 9A): HTTPS com certificado do Let's Encrypt e proxy para o servidor em 127.0.0.1:5080
+# (site, API e WebSocket). deploy/instalar.sh troca DOMINIO pelo domínio do projeto e instala em /etc/caddy/.
+#
+# Só a 443 fica aberta (RNF06): o certificado sai pelo desafio TLS-ALPN, na própria 443, e a porta 80 fica fechada
+# no firewall. O Caddy repassa o IP do navegador em X-Forwarded-For, que o servidor só aceita do loopback.
+{
+	servers {
+		# Sem HTTP/3: ele usa UDP 443, e o firewall abre só TCP.
+		protocols h1 h2
+	}
+}
+
+DOMINIO {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:5080
+
+	# Acessos no journal, com a mesma retenção curta dos logs do servidor (deploy/journald).
+	log {
+		output stderr
+		format json
+	}
+}

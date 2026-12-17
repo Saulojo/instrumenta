@@ -292,10 +292,10 @@ uso. Limite desta verificação: não foi encontrada uma frase explícita de "gr
 | S4 Leitura | PV, faixa, amortecimento e limites na tela; corrente pelo log | Atendido |
 | S5 Escrita | Faixa 0–50 → 0–40 kPa e amortecimento 0 → 2 s, com efeito na corrente | Atendido |
 | S6 Custo | Nenhum programa pediu compra, chave ou cadastro | Atendido, com o limite descrito acima |
-| S7 Tempo | Local: 15 a 52 ms (sem emulação de baud) e 189 a 328 ms (com), contra cerca de 440 ms do DTM | **Não medido com outro PC** |
+| S7 Tempo | Local: 15 a 52 ms (sem emulação de baud) e 189 a 328 ms (com), contra cerca de 440 ms do DTM | Atendido em 17/12/2026 pela internet (Etapa 9A): mediana de 62,8 ms, máx. 68 ms |
 | S8 Estabilidade | 33 minutos, 764 leituras, nenhum erro | Atendido |
 
-**Resultado: A provisório (15/11/2026).** S1 a S6 e S8 atendidos. O S7 será medido na Etapa 9, com o servidor da
+**Resultado: A provisório (15/11/2026); confirmado como A definitivo em 17/12/2026, com o S7 medido pela internet na Etapa 9A (`docs/validacao/etapa-09a/hart-s7-medicao.txt`).** S1 a S6 e S8 atendidos. O S7 será medido na Etapa 9, com o servidor da
 prova no PC do laboratório; se a resposta pela rede não couber no time-out do DTM, o resultado passa a B. Nos dois
 casos a Etapa 17 implementa a ponte serial; o que muda é o guia e a prioridade da extensão HART-IP. Decisão tomada
 com o usuário, registrada na D09 do descritivo.

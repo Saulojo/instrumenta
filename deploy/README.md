@@ -1,5 +1,5 @@
 # Implantação
 
-Arquivos de implantação do servidor numa VM Linux (Ubuntu Server LTS) no Hyper-V do PC do laboratório (D10): publicação do servidor, serviços systemd, `Caddyfile` (HTTPS) e firewall da VM.
+Arquivos de implantação do servidor numa VM Linux (Ubuntu Server 24.04 LTS) (D10): pacote do servidor, instalação, atualização e volta de versão, serviço systemd, `Caddyfile` (HTTPS), retenção dos logs e firewall da VM. Durante o desenvolvimento, a VM fica no Azure for Students (x64, Etapa 9A); a mesma implantação serve à hospedagem permanente (Etapa 9C), x64 ou ARM64, inclusive a uma VM no Hyper-V do PC do laboratório (Etapa 9B, opcional).
 
-Chegam na Etapa 9A (implantação reproduzível), que aguarda o PC do laboratório. Até lá, rode localmente seguindo o README da raiz.
+O roteiro completo, da criação da VM no Azure ao ensaio de carga, está em [`docs/implantacao.md`](../docs/implantacao.md). Para rodar localmente, siga o README da raiz.

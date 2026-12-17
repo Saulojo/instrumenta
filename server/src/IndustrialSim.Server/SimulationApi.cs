@@ -6,7 +6,7 @@ namespace IndustrialSim.Server;
 
 /// <summary>
 /// API REST das plantas (Etapa 5): listar cenários, criar planta, listar, consultar estado, encerrar, baixar a
-/// gravação do ensaio e ver as métricas do laço. O Modbus de cada planta fica em <see cref="ModbusApi"/>.
+/// gravação do ensaio e ver as métricas do laço e da máquina (Etapa 9A). O Modbus de cada planta fica em <see cref="ModbusApi"/>.
 /// Erros devolvem só um código (<see cref="ApiError"/>).
 /// </summary>
 internal static class SimulationApi
@@ -26,6 +26,7 @@ internal static class SimulationApi
         plants.MapPlantSocket();
 
         app.MapGet("/api/simulation/metrics", (RealTimeLoop loop) => ToResponse(loop.GetMetrics()));
+        app.MapGet("/api/simulation/host", HostMetrics.Read);
     }
 
     private static IResult Create(PlantCreateRequest? request, InstanceManager manager)

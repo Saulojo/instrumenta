@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 64" role="img" aria-labelledby="t">
+  <title id="t">Instrumenta</title>
+  <!-- Proposta de nome (15/12/2026). Um transmissor ligado à linha de processo: balão da ISA-5.1, haste e tubulação. A metade azul é o sinal que ele manda ao CLP. O nome ainda é <text>: converter em curvas se for escolhido. -->
+  <path d="M16 24 A16 16 0 0 1 48 24 Z" fill="#1C5A91"/>
+  <circle cx="32" cy="24" r="16" fill="none" stroke="#1A1D21" stroke-width="5"/>
+  <path d="M16 24 H48" fill="none" stroke="#1A1D21" stroke-width="5"/>
+  <path d="M32 40 V52 M5 54 H59" fill="none" stroke="#1A1D21" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="74" y="42" font-family="IBM Plex Sans, sans-serif" font-size="28" font-weight="600" fill="#1A1D21">Instrumenta</text>
+</svg>
