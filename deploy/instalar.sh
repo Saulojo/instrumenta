@@ -24,6 +24,7 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 # Versão fixada na Etapa 9A: a mesma dos runners Linux do CI (ubuntu-24.04 e ubuntu-24.04-arm).
+# shellcheck source=/dev/null # arquivo do sistema, só existe na VM
 . /etc/os-release
 if [ "${ID:-}" != "ubuntu" ] || [ "${VERSION_ID:-}" != "24.04" ]; then
   echo "Aviso: o roteiro foi feito para Ubuntu 24.04 LTS; esta VM é ${PRETTY_NAME:-desconhecida}." >&2

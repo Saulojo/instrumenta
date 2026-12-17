@@ -85,6 +85,7 @@ fi
 # Guarda só as versões mais novas (a atual e a anterior sempre ficam).
 atual="$(readlink -f "$base/atual")"
 anterior="$(readlink -f "$base/anterior" 2>/dev/null || true)"
+# shellcheck disable=SC2012 # nomes gerados pelo empacotar.sh, sem espaços; o ls ordena por data
 ls -1dt "$versoes"/*/ 2>/dev/null | tail -n +"$((manter + 1))" | while read -r velha; do
   velha="${velha%/}"
   if [ "$velha" != "$atual" ] && [ "$velha" != "$anterior" ]; then
