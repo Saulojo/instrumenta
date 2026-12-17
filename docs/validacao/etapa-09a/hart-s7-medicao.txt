@@ -14,3 +14,9 @@ Até o primeiro byte da resposta: mín. 59,3 ms, mediana 62,0 ms, p95 65,8 ms, m
 Até o quadro completo da resposta: mín. 59,6 ms, mediana 62,8 ms, p95 67,0 ms, máx. 68,0 ms
 
 Comparação: servidor local na Etapa 2, 15 a 52 ms; time-out do DTM, cerca de 440 ms.
+Estado do instrumento simulado na VM depois da escrita (GET https://instrumenta.chilecentral.cloudapp.azure.com/hart-poc/api/status, 2026-12-17T16:52:16Z):
+{"hartRevision":7,"pollingAddress":0,"responseDelayMs":0,"logFile":"/home/azureuser/hart-poc/logs/hart-poc-20261217-164243-778.log","device":{"tag":"PT-101","pvKpa":24.48329733527864,"loopCurrentMa":11.834655147289165,"percentOfRange":48.96659467055728,"lowerRangeKpa":0,"upperRangeKpa":50,"rangeUnitCode":12,"dampingS":2,"configurationChangeCounter":1},"counters":{"bytesReceived":4800,"bytesSent":9147,"framesReceived":341,"framesAnswered":221,"checkByteErrors":0,"discardedBytes":0,"abortedFrames":0}}
+
+Mensagem do PACTware (Generic H7) ao gravar o amortecimento: o DTM tentou gravar também 'loopCurrent' (Corrente do circuito da VP), que na DD não tem comando de escrita:
+  Error: 'Unexpected exception was raised: There is no <WRITE> command for the item with ID 237 (EddNoTransactionException)'
+O amortecimento foi gravado (comando 34): dampingS = 2 no servidor e 2,000 s na releitura do PACTware.
