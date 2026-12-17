@@ -131,7 +131,7 @@ A assinatura Azure for Students não tem cartão nem forma de pagamento: os gast
 
 1. **Nunca** aceite "Atualizar", "Upgrade" ou "Converter para pago" no portal, nem cadastre cartão. Confira em **Gerenciamento de Custos + Cobrança** → **Métodos de pagamento** que não há nenhum.
 2. Crie um orçamento com alerta, para o crédito não acabar sem aviso (o orçamento só avisa, não desliga nada): **Assinaturas** → *Azure for Students* → **Orçamentos** (em **Gerenciamento de custos**) → **Adicionar**:
-   - nome `instrumenta-mensal`; período **Mensal**; valor **8** (US$ 100 divididos por 12 meses);
+   - nome `instrumenta-mensal`; período **Mensal**; valor na moeda da conta, que para conta brasileira é o real: **R$ 49** (o crédito de US$ 100 aparece como uns R$ 587; dividido por 12 meses). Não use 8: em reais, só o IP público (uns R$ 20 por mês) já passaria do limite todo mês;
    - alertas: **Real** 50%, **Real** 100% e **Previsto** 100%, para o seu e-mail.
 3. Depois de um ou dois dias com a VM ligada, abra **Gerenciamento de Custos** → **Análise de custo** (escopo: a assinatura) e confira o gasto por recurso. O esperado, conferido no primeiro dia (17/12/2026): VM e disco com custo zero (cota gratuita de 750 h por mês do B2ats v2 e dois discos P6 de 64 GB), e o IP público Standard cobrado à parte, cerca de US$ 0,005 por hora (uns US$ 3,60 por mês), descontados do crédito. A saída de dados gratuita é de 15 GB por mês; cada IHM aberta o tempo todo gasta uns 11 GB por mês (D40), e o que passar disso também sai do crédito. Um gasto diário maior que uns centavos indica recurso fora do gratuito (tamanho de VM, disco ou outro): me mostre a análise.
 4. Renove a oferta antes de 16/12/2027.
