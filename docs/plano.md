@@ -360,16 +360,16 @@ Vale perguntar à TI já se a rede do laboratório deixa sair conexões para a f
 
 **Validação**
 
-- [ ] O site abre por HTTPS, com certificado válido, de fora da rede da VM (ex.: PC do autor e celular pela rede móvel).
-- [ ] Os testes .NET passam em Linux ARM64 no CI, incluindo os de determinismo (mesmo hash).
-- [ ] Ensaio completo com um mestre real (ex.: CODESYS) pela internet contra a VM: pareamento, malha de nível fechada no mestre, distúrbio pela IHM e CSV exportado; o monitor mostra o IP público do mestre.
-- [ ] Após reiniciar a VM, o serviço volta sozinho em menos de 2 minutos.
-- [ ] Teste de carga com 30 plantas e 30 clientes Modbus simulados por 30 minutos, sem erros e dentro das metas de tempo real (deriva < 0,1%, atraso do passo no p99 < 5 ms), com CPU e RAM da VM registradas. Se a VM gratuita (1 GiB) não bastar, o resultado dela fica registrado e o teste é repetido num tamanho maior pago com o crédito, por poucas horas.
-- [ ] Teste de carga crescente (30, 60, 100, 200 plantas e mestres…) até uma meta de tempo real, CPU ou RAM quebrar; o limite medido e o gargalo ficam registrados em `docs/implantacao.md`.
-- [ ] Uma varredura de portas feita de fora mostra só as portas previstas.
-- [ ] Seguindo só `docs/implantacao.md`, a VM é recriada do zero e volta ao ar.
-- [ ] (Pendência da Etapa 2, critério S7) Com o servidor da prova HART (`tools/hart-poc`) na VM, atrás do Caddy na 443 (a Web Serial exige página segura), e a página de ponte no PC do autor, por uma conexão de internet comum: o tempo de resposta fica dentro do time-out do DTM e o PACTware lê e escreve; o resultado do portão é confirmado como A ou alterado para B na D09.
-- [ ] Marco 1 registrado na linha “Estado atual” do descritivo.
+- [x] O site abre por HTTPS, com certificado válido, de fora da rede da VM (ex.: PC do autor e celular pela rede móvel).
+- [x] Os testes .NET passam em Linux ARM64 no CI, incluindo os de determinismo (mesmo hash).
+- [x] Ensaio completo com um mestre real (ex.: CODESYS) pela internet contra a VM: pareamento, malha de nível fechada no mestre, distúrbio pela IHM e CSV exportado; o monitor mostra o IP público do mestre.
+- [x] Após reiniciar a VM, o serviço volta sozinho em menos de 2 minutos.
+- [x] Teste de carga com 30 plantas e 30 clientes Modbus simulados por 30 minutos, sem erros e dentro das metas de tempo real (deriva < 0,1%, atraso do passo no p99 < 5 ms), com CPU e RAM da VM registradas. Se a VM gratuita (1 GiB) não bastar, o resultado dela fica registrado e o teste é repetido num tamanho maior pago com o crédito, por poucas horas.
+- [x] Teste de carga crescente (30, 60, 100, 200 plantas e mestres…) até uma meta de tempo real, CPU ou RAM quebrar; o limite medido e o gargalo ficam registrados em `docs/implantacao.md`.
+- [x] Uma varredura de portas feita de fora mostra só as portas previstas.
+- [x] Seguindo só `docs/implantacao.md`, a VM é recriada do zero e volta ao ar.
+- [x] (Pendência da Etapa 2, critério S7) Com o servidor da prova HART (`tools/hart-poc`) na VM, atrás do Caddy na 443 (a Web Serial exige página segura), e a página de ponte no PC do autor, por uma conexão de internet comum: o tempo de resposta fica dentro do time-out do DTM e o PACTware lê e escreve; o resultado do portão é confirmado como A ou alterado para B na D09.
+- [x] Marco 1 registrado na linha “Estado atual” do descritivo.
 
 #### Etapa 9B — Implantação no PC do laboratório (opcional)
 
