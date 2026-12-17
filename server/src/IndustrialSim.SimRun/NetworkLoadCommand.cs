@@ -32,6 +32,11 @@ internal static class NetworkLoadCommand
     private static readonly TimeSpan ScanPeriod = TimeSpan.FromMilliseconds(100);
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan PairingTimeout = TimeSpan.FromSeconds(15);
+
+    // Centenas de conexões abertas de uma vez, de uma rede doméstica, perdem SYNs no NAT do roteador e o connect
+    // expira (visto com 300 plantas pela internet); o pareamento vai em lotes e cada conexão tem novas tentativas.
+    private const int PairingConcurrency = 16;
+    private const int ConnectAttempts = 3;
     private static readonly JsonSerializerOptions ReportJson = new() { WriteIndented = true };
 
     public static int Run(string[] args, TextWriter stdout, TextWriter stderr)
@@ -100,7 +105,21 @@ internal static class NetworkLoadCommand
             }
 
             stdout.WriteLine($"Pareando {plants.Count} mestres Modbus em {settings.ModbusHost} ...");
-            await Task.WhenAll(plants.Select(p => PairAsync(http, settings.ModbusHost, p, cancellationToken)));
+            using (var pairingSlots = new SemaphoreSlim(PairingConcurrency))
+            {
+                await Task.WhenAll(plants.Select(async p =>
+                {
+                    await pairingSlots.WaitAsync(cancellationToken);
+                    try
+                    {
+                        await PairAsync(http, settings.ModbusHost, p, cancellationToken);
+                    }
+                    finally
+                    {
+                        pairingSlots.Release();
+                    }
+                }));
+            }
 
             using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             long wallStart = Stopwatch.GetTimestamp();
@@ -196,7 +215,7 @@ internal static class NetworkLoadCommand
     private static async Task PairAsync(HttpClient http, string modbusHost, LoadPlant plant, CancellationToken cancellationToken)
     {
         // A conexão fica segurada sem resposta até o aceite (D38); este mestre só serve para gerar o pedido.
-        using ModbusTcpMaster pending = await ModbusTcpMaster.ConnectAsync(modbusHost, plant.Summary.ModbusPort, plant.Plan.UnitId, cancellationToken);
+        using ModbusTcpMaster pending = await ConnectWithRetryAsync(modbusHost, plant.Summary.ModbusPort, plant.Plan.UnitId, cancellationToken);
         long start = Stopwatch.GetTimestamp();
         while (true)
         {
@@ -219,6 +238,21 @@ internal static class NetworkLoadCommand
             }
 
             await Task.Delay(100, cancellationToken);
+        }
+    }
+
+    private static async Task<ModbusTcpMaster> ConnectWithRetryAsync(string host, int port, byte unitId, CancellationToken cancellationToken)
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await ModbusTcpMaster.ConnectAsync(host, port, unitId, cancellationToken);
+            }
+            catch (Exception ex) when (attempt < ConnectAttempts && ex is System.Net.Sockets.SocketException or IOException)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(attempt), cancellationToken);
+            }
         }
     }
 
