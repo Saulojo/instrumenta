@@ -15,7 +15,7 @@ Você (administração) ── SSH 22, aceito só do seu IP ──► VM
 | Item | Escolha |
 | --- | --- |
 | Provedor | Microsoft Azure, assinatura Azure for Students do autor (US$ 100 de crédito por 12 meses; ativada em 16/12/2026, vale até 16/12/2027, renovável enquanto houver vínculo de estudante) |
-| Região | Chile Central (Santiago). A assinatura só pode criar recursos em Canada Central, South Africa North, Belgium Central, Brazil South e Chile Central (política "Allowed resource deployment regions"), e em Brazil South nenhum tamanho de VM está liberado para ela; Chile Central é a mais próxima com o B2ats v2 liberado (conferido em 16/12/2026, ver 1.2) |
+| Região | Chile Central (Santiago). A assinatura só pode criar recursos em Canada Central, South Africa North, Belgium Central, Brazil South e Chile Central (política "Allowed resource deployment regions"), e em Brazil South nenhum tamanho de VM está liberado para ela; Chile Central é a mais próxima com o B2ats v2 liberado (conferido em 16/12/2026, ver 1.2). Latência medida da internet do autor, em Uberlândia, pelo [azurespeed](https://www.azurespeed.com/Azure/Latency) em 16/12/2026: 74 ms até Chile Central (25 ms até Brazil South, 130 ms até East US) |
 | VM | `Standard_B2ats_v2` (x64, 2 vCPU com 20% de base, 1 GiB), gratuita por 12 meses (750 h por mês); disco do sistema SSD Premium de 64 GiB (P6) |
 | Sistema | Ubuntu Server 24.04 LTS, o mesmo do CI (`ubuntu-24.04`) |
 | Servidor | Pacote self-contained `linux-x64` (`deploy/empacotar.sh`), serviço systemd `industrialsim` |
