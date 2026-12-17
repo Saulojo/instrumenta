@@ -239,7 +239,7 @@ De um computador fora da rede da VM, com o [Nmap](https://nmap.org/download) ins
 nmap -Pn -p- <IP público>
 ```
 
-Só devem aparecer abertas a 443 e as portas de plantas em execução (cada planta abre a sua porta da faixa 15000–15999 quando é criada).
+Só devem aparecer abertas a 443 e as portas de plantas em execução (cada planta abre a sua porta da faixa 15000–15999 quando é criada). A 22 aparece aberta só quando a varredura sai do IP liberado na regra `ssh-autor`; de outra rede (por exemplo, o roteador do celular), ela fica filtrada. As portas da faixa 15000–15999 sem planta aparecem como `closed` (liberadas no NSG e no firewall, mas sem ninguém escutando), e o resto como `filtered`. Resultado de 17/12/2026 em `docs/validacao/etapa-09a/varredura-portas.txt`.
 
 ## 6. Recriar a VM do zero
 
