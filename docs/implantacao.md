@@ -100,7 +100,9 @@ O primeiro mostra as regiões permitidas; o segundo, as regiões em que o tamanh
 
 ### 1.3 Regras de rede (NSG)
 
-VM → **Rede** → **Configurações de rede** → **Criar regra de porta** → **Regra de porta de entrada**, três vezes:
+VM → **Rede** → **Configurações de rede**. Se aparecer "Nenhuma regra de porta para exibir" com o botão **Adicionar grupo de segurança de rede**, a VM foi criada sem NSG (aconteceu na primeira criação, em 16/12/2026, mesmo com *Básico* marcado na aba **Rede**): clique nele, crie um novo com o nome `instrumenta-nsg` e salve; ele fica ligado ao adaptador de rede da VM. Sem NSG, o IP Standard bloqueia toda entrada.
+
+Depois: **Criar regra de porta** → **Regra de porta de entrada**, três vezes:
 
 | Nome | Origem | Portas de destino | Protocolo | Ação | Prioridade |
 | --- | --- | --- | --- | --- | --- |
