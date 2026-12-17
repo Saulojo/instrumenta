@@ -1,0 +1,40 @@
+{
+  "StartedAt": "2026-12-17T12:07:45.4419957-03:00",
+  "Server": "https://instrumenta.chilecentral.cloudapp.azure.com/",
+  "ModbusHost": "68.211.151.183",
+  "Os": "Ubuntu 24.04.5 LTS",
+  "Architecture": "X64",
+  "ProcessorCount": 2,
+  "Scenario": "caldeira",
+  "Plants": 100,
+  "WallSeconds": 600.139768,
+  "MasterScans": 343547,
+  "ModbusRequests": 1030727,
+  "Timeouts": 0,
+  "ExceptionResponses": 0,
+  "ConnectionErrors": 0,
+  "ModbusP50Ms": 58.0284,
+  "ModbusP99Ms": 60.2099,
+  "ModbusMaxMs": 458.4516,
+  "MaxDrift": 1.5580104640537158E-05,
+  "Lateness": {
+    "Count": 9727734,
+    "MeanMs": 0.5913227643762587,
+    "P50Ms": 0.58,
+    "P99Ms": 1.11,
+    "MaxMs": 85.585459
+  },
+  "DroppedCycles": 0,
+  "Overruns": 0,
+  "CpuOfOneCore": 0.2487596991578886,
+  "ProcessWorkingSetMb": 303.40625,
+  "MachineMemoryUsedMb": 497.83203125,
+  "MachineMemoryTotalMb": 887.08203125,
+  "Warnings": [
+    "O servidor j\u00E1 tinha 0 plantas e 3658857 passos: o atraso do passo inclui o que veio antes do ensaio. Reinicie o servi\u00E7o para medir s\u00F3 o ensaio."
+  ],
+  "DriftMet": true,
+  "LatenessMet": true,
+  "NoErrors": true,
+  "AllMet": true
+}

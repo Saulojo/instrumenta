@@ -214,9 +214,22 @@ As métricas do laço acumulam desde o início do serviço; por isso, reinicie a
 dotnet run --project server/src/IndustrialSim.SimRun -c Release -- carga-rede --servidor https://<domínio> --modbus <IP público> --plantas 30 --minutos 30 --relatorio carga-30.json
 ```
 
-Carga crescente: em `/etc/industrialsim/industrialsim.env`, suba `Simulation__Instances__MaxInstances` para `250`, reinicie o serviço e repita com 30, 60, 100, 200… plantas (5 a 10 minutos cada, reiniciando o serviço entre um e outro), até a primeira meta quebrar. Volte o limite para 40 no fim.
+Carga crescente: em `/etc/industrialsim/industrialsim.env`, suba `Simulation__Instances__MaxInstances` para `1000`, reinicie o serviço e repita com 30, 60, 100, 200… plantas (5 a 10 minutos cada, reiniciando o serviço entre um e outro), até a primeira meta quebrar. Volte o limite para 40 no fim.
 
-Limites medidos: *(preencher na Parte B: plantas, CPU, memória, atraso p99, gargalo.)*
+Limites medidos em 17/12/2026 na VM `instrumenta` (Azure B2ats v2: x64, 2 vCPU com 20% de base, 1 GiB de RAM e 2 GiB de troca), com os mestres no PC do autor, numa internet doméstica a 74 ms do Chile Central; cenário caldeira, um mestre por planta a cada 100 ms (3 requisições por varredura). Com 60 a 200 plantas, o serviço não foi reiniciado entre os degraus (o atraso inclui os degraus anteriores); antes dos degraus de 300 e 400, foi.
+
+| Plantas | Duração | Erros Modbus | Deriva máx. | Atraso p99 | Atraso máx. | Ciclos descartados | CPU (de um núcleo) | Processo (máx.) | Memória da VM (máx.) |
+|---|---|---|---|---|---|---|---|---|---|
+| 30 | 30 min | 0 | 0,0005% | 1,06 ms | 35 ms | 0 | 11% | 176 MB | 354 de 887 MB |
+| 60 | 10 min | 0 | 0,0015% | 1,10 ms | 40 ms | 0 | 18% | 259 MB | 446 de 887 MB |
+| 100 | 10 min | 0 | 0,0016% | 1,11 ms | 86 ms | 0 | 25% | 303 MB | 498 de 887 MB |
+| 200 | 10 min | 0 | 0,0084% | 1,19 ms | 114 ms | 2 | 36% | 402 MB | 596 de 887 MB |
+| 300 | 10 min | 0 | 0,035% | 1,34 ms | 297 ms | 39 | 35% | 559 MB | 759 de 887 MB |
+| **400** | 10 min | **4.331** (4.007 sem resposta, 324 de conexão) | **3,3%** | 1,60 ms | **19 s** | 4.177 | 44% | 570 MB | 786 de 887 MB |
+
+**Gargalo: a memória.** Com 400 plantas, a VM ficou sem RAM livre, passou a usar a troca e o servidor parou por até 19 s; os mestres ficaram sem resposta e as plantas atrasaram (deriva de 3,3%). A CPU não chegou à metade de um núcleo em nenhum degrau. Com 300 plantas as metas ainda passam, mas já sobra pouca memória (759 de 887 MB) e aparecem paradas de até 0,3 s. **Limite seguro na VM de 1 GiB: uns 200 plantas com mestre**, com folga para as IHMs abertas, o Caddy e o histórico dos gráficos, que cresce com o tempo de sessão (D47: uns 230 kB por hora por planta, além dos últimos minutos a 20 Hz). Com 4 GB (RNF07), a mesma conta dá bem mais que isso; o número é medido de novo na hospedagem permanente (Etapa 9C).
+
+O `carga-rede` pareia 16 mestres por vez e tenta cada conexão até 3 vezes: abrir centenas de conexões de uma vez, de uma rede doméstica, perde pacotes no roteador e o ensaio parava antes de começar (visto com 300 plantas).
 
 ## 5. Varredura de portas
 
