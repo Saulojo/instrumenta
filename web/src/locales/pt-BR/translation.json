@@ -600,9 +600,10 @@
     "guidesLink": "Guias de conexão passo a passo",
     "footer": {
       "guides": "Documentação",
-      "status": "Projeto de iniciação científica · servidor no ar · versão {{version}}",
-      "statusLoading": "Projeto de iniciação científica · consultando o servidor…",
-      "statusDown": "Projeto de iniciação científica · servidor fora do ar"
+      "institution": "Projeto de iniciação científica da Universidade Federal de Uberlândia (UFU)",
+      "status": "Servidor no ar · versão {{version}}",
+      "statusLoading": "Consultando o servidor…",
+      "statusDown": "Servidor fora do ar"
     }
   },
   "createPlant": {
