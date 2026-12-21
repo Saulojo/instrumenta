@@ -1,0 +1,46 @@
+[
+  {
+    "theme": "light",
+    "path": "/",
+    "file": "inicio-claro.png",
+    "title": "Instrumenta · simulador de plantas industriais",
+    "favicon": "/favicon.svg",
+    "faviconIsD61": true,
+    "brand": "Instrumenta",
+    "h1": "Uma planta industrial no navegador, controlada pelo seu CLP",
+    "footer": "Projeto de iniciação científica da Universidade Federal de Uberlândia (UFU)"
+  },
+  {
+    "theme": "light",
+    "path": "/docs",
+    "file": "documentacao-claro.png",
+    "title": "Instrumenta · simulador de plantas industriais",
+    "favicon": "/favicon.svg",
+    "faviconIsD61": true,
+    "brand": "Instrumenta",
+    "h1": "Documentação do Instrumenta",
+    "footer": "Projeto de iniciação científica da Universidade Federal de Uberlândia (UFU)"
+  },
+  {
+    "theme": "dark",
+    "path": "/",
+    "file": "inicio-escuro.png",
+    "title": "Instrumenta · simulador de plantas industriais",
+    "favicon": "/favicon.svg",
+    "faviconIsD61": true,
+    "brand": "Instrumenta",
+    "h1": "Uma planta industrial no navegador, controlada pelo seu CLP",
+    "footer": "Projeto de iniciação científica da Universidade Federal de Uberlândia (UFU)"
+  },
+  {
+    "theme": "dark",
+    "path": "/docs",
+    "file": "documentacao-escuro.png",
+    "title": "Instrumenta · simulador de plantas industriais",
+    "favicon": "/favicon.svg",
+    "faviconIsD61": true,
+    "brand": "Instrumenta",
+    "h1": "Documentação do Instrumenta",
+    "footer": "Projeto de iniciação científica da Universidade Federal de Uberlândia (UFU)"
+  }
+]
