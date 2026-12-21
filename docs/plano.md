@@ -498,17 +498,17 @@ Ao fim da Fase 2, qualquer pessoa, de qualquer lugar, cria conta (ou entra como 
 - Implantação: nome do pacote, serviço systemd, usuário, pastas e arquivos de configuração da VM, CI; a VM da 9A reinstalada pelo roteiro com os nomes novos.
 - Logotipo (D61): a partir de `docs/design/logo/propostas-nome/instrumenta-ciclo-simbolo.svg`, as versões clara, escura e monocromática do símbolo e do logo com o nome, e o favicon, em `docs/design/logo/` (no lugar do conceito B) e no web (componente do logo e ícones); cores pelos tokens `--color-text` e `--color-accent`, com o contraste conferido por `tools/design/contraste.mjs`; o catálogo da D2 e as capturas de referência atualizados.
 - Repositório do GitHub renomeado para `instrumenta` (o GitHub redireciona o endereço antigo) e links atualizados.
-- Exceções que ficam com o nome antigo: registros históricos (`docs/validacao/`, decisões antigas, datas de mudança), listados em `docs/validacao/etapa-N.md`.
+- Exceções que ficam com o nome antigo: registros históricos (`docs/validacao/`, decisões antigas, datas de mudança), listados em `docs/validacao/etapa-n.md`.
 
 **Validação**
 
-- [ ] `git grep -i industrialsim` só encontra as exceções listadas.
-- [ ] Build sem avisos, `dotnet test`, `npm test` e `npm run lint` passam; CI verde.
-- [ ] Uma gravação de ensaio feita antes da troca é reproduzida depois dela com o mesmo hash (`simrun reproduzir`).
-- [ ] Preferências gravadas no navegador com o prefixo antigo continuam valendo (teste automático).
-- [ ] O site mostra Instrumenta e o logotipo da D61 no título, no cabeçalho, no favicon e na documentação, nos temas claro e escuro, e o endereço antigo do repositório redireciona para o novo.
-- [ ] O símbolo continua legível como favicon em 16 px e no tema escuro (captura registrada na validação).
-- [ ] A VM da 9A, reinstalada pelo roteiro, abre por HTTPS com os nomes novos.
+- [x] `git grep -i industrialsim` só encontra as exceções listadas. *(Registros históricos, fontes da D1 e a compatibilidade da D62, listados em `docs/validacao/etapa-n.md`.)*
+- [x] Build sem avisos, `dotnet test`, `npm test` e `npm run lint` passam; CI verde. *(509 testes .NET, 168 do web, 13 de ponta a ponta; CI 50820350644 com os 12 jobs verdes.)*
+- [x] Uma gravação de ensaio feita antes da troca é reproduzida depois dela com o mesmo hash (`simrun reproduzir`). *(Mesmo SHA-256 no Windows e na VM Linux; teste automático no CI.)*
+- [x] Preferências gravadas no navegador com o prefixo antigo continuam valendo (teste automático). *(`storageMigration.test.ts`: tema, notação e abas.)*
+- [x] O site mostra Instrumenta e o logotipo da D61 no título, no cabeçalho, no favicon e na documentação, nos temas claro e escuro, e o endereço antigo do repositório redireciona para o novo. *(Capturas do site local e da VM; `Saulojo/industrialsim-web` responde 301 para `Saulojo/instrumenta`.)*
+- [x] O símbolo continua legível como favicon em 16 px e no tema escuro (captura registrada na validação). *(`docs/validacao/etapa-n/favicon-16-32-px.png`, três fundos claros e três escuros.)*
+- [x] A VM da 9A, reinstalada pelo roteiro, abre por HTTPS com os nomes novos. *(21/12/2026, mesmo domínio e mesmo certificado; instalação antiga removida.)*
 
 ### Etapa 10 — Contas e plantas salvas
 
