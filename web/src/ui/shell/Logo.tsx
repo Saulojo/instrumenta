@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import './logo.css';
 
 /**
  * Logotipo (D61): a malha de controle (arco com seta) em volta de um tubulão com o nível de água, e o nome. O
