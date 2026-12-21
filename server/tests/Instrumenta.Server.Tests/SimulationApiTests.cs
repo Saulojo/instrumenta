@@ -161,7 +161,7 @@ public class SimulationApiTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("text/csv", response.Content.Headers.ContentType?.MediaType);
-        Assert.StartsWith("#format=instrumenta-recording/1\n#scenario=caldeira\n", csv, StringComparison.Ordinal);
+        Assert.StartsWith("#format=instrumenta-recording/2\n#scenario=caldeira\n", csv, StringComparison.Ordinal);
         Assert.Contains("\nstep,time_s,", csv, StringComparison.Ordinal);
         Assert.Contains("\n1,0.01,", csv, StringComparison.Ordinal);
 

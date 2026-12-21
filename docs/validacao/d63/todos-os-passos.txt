@@ -1,0 +1,21 @@
+== gravação feita na VM (gravacao-na-vm.csv), reproduzida no Windows pela sonda; referência: log e cos corretamente arredondados
+passos: 4730
+LT-101: log difere 10, cos difere 150, g difere 129, MEDIÇÃO difere 0 de 4730
+PT-101: log difere 8, cos difere 150, g difere 139, MEDIÇÃO difere 0 de 4730
+FT-101: log difere 7, cos difere 162, g difere 148, MEDIÇÃO difere 1 de 4730
+FT-102: log difere 8, cos difere 165, g difere 147, MEDIÇÃO difere 1 de 4730
+FV-101: Math.Pow(50, x-1) difere do correto em 2 de 4730 argumentos distintos
+Passos com medição diferente (Windows -> referência correta):
+  passo 1038 FT-102: 1.9926093709607504 -> 1.9926093709607502  <-- linha gravada
+  passo 2378 FT-101: 2.025038873778082 -> 2.0250388737780822  
+
+== gravação feita no Windows antes da troca (gravacao-antes-da-troca.csv)
+passos: 8200
+LT-101: log difere 16, cos difere 259, g difere 232, MEDIÇÃO difere 0 de 8200
+PT-101: log difere 14, cos difere 275, g difere 256, MEDIÇÃO difere 0 de 8200
+FT-101: log difere 8, cos difere 270, g difere 247, MEDIÇÃO difere 0 de 8200
+FT-102: log difere 15, cos difere 253, g difere 226, MEDIÇÃO difere 2 de 8200
+FV-101: Math.Pow(50, x-1) difere do correto em 3 de 8200 argumentos distintos
+Passos com medição diferente (Windows -> referência correta):
+  passo 1038 FT-102: 1.9926093709607504 -> 1.9926093709607502  
+  passo 7811 FT-102: 1.9944299044607154 -> 1.9944299044607157  

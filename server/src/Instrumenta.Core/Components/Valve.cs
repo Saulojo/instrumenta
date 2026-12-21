@@ -130,9 +130,12 @@ public sealed class Valve : Component
             return x;
         }
 
+        // R^(x−1) = e^((x−1)·ln R), com o log e a exponencial próprios (D63): o Math.Pow do sistema muda o último bit
+        // conforme a plataforma, e a abertura entra na física.
+        double logRangeability = DeterministicMath.Log(rangeability);
         return x >= ShutoffPosition
-            ? Math.Pow(rangeability, x - 1.0)
-            : x / ShutoffPosition * Math.Pow(rangeability, ShutoffPosition - 1.0);
+            ? DeterministicMath.Exp((x - 1.0) * logRangeability)
+            : x / ShutoffPosition * DeterministicMath.Exp((ShutoffPosition - 1.0) * logRangeability);
     }
 
     protected override void Advance(double timeSeconds, double stepSeconds)

@@ -121,7 +121,16 @@ public static class Replayer
             throw new FormatException("gravação sem a linha de colunas.");
         }
 
-        if (!values.TryGetValue("format", out string? format) || !PlantRecorder.IsKnownFormat(format))
+        values.TryGetValue("format", out string? format);
+        if (PlantRecorder.IsPreviousModelFormat(format))
+        {
+            throw new FormatException(
+                $"gravação no formato '{format}', feita com o modelo numérico anterior à D63 (o ruído e a válvula de igual "
+                + $"porcentagem usavam a biblioteca matemática do sistema); esta versão não a reproduz igual. Grave o ensaio "
+                + $"de novo para ter o formato '{PlantRecorder.FormatName}'.");
+        }
+
+        if (format is null || !PlantRecorder.IsKnownFormat(format))
         {
             throw new FormatException($"formato de gravação desconhecido; esperado '{PlantRecorder.FormatName}'.");
         }
