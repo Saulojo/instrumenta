@@ -5,18 +5,11 @@
     "opensNewTab": "abre em nova aba",
     "tryAgain": "Tentar de novo",
     "copy": "Copiar",
-    "back": "Voltar",
-    "edit": "Editar",
-    "remove": "Remover",
-    "notNow": "Agora não",
     "actions": "Ações",
-    "breadcrumb": "Caminho",
-    "defaultTag": "padrão"
+    "breadcrumb": "Caminho"
   },
   "app": {
     "title": "Instrumenta · simulador de plantas industriais",
-    "subtitle": "Simulador de plantas industriais de processo contínuo",
-    "home": "Início",
     "name": "Instrumenta"
   },
   "scenarios": {
@@ -25,14 +18,12 @@
     "loading": "Carregando os cenários…",
     "empty": "Nenhum cenário disponível no servidor.",
     "open": "Abrir planta",
-    "opening": "Abrindo…",
     "names": {
       "caldeira": "Caldeira com tubulão"
     },
     "descriptions": {
       "caldeira": "Controle de nível (LT-101 → FV-101) e de pressão (PT-101 → FV-102) no seu CLP; a carga é a válvula de vapor FV-103."
     },
-    "packagesNote": "Novos cenários entram como pacotes de arquivos (modelo 3D e descrição), sem mudar o site.",
     "sketch": {
       "caldeira": "Esquema da caldeira: bomba, tubulão, queimador e saída de vapor"
     },
@@ -130,14 +121,10 @@
       "ip": "IP",
       "since": "Desde",
       "origin": "Origem",
-      "requestsPerSecond": "Req/s",
-      "exceptions": "Exceções",
       "state": "Situação"
     },
-    "served": "Requisições atendidas: {{count}}",
     "waitingTitle": "Aguardando o seu mestre",
     "waitingText": "Nenhuma conexão ainda. Quando o mestre conectar, aparece aqui um pedido para você aceitar.",
-    "refusedNotice": "Você recusou {{address}}. Ele fica bloqueado por {{seconds}} s.",
     "troubleshootTitle": "Não conecta?",
     "troubleshootText": "O pedido não apareceu: confira o IP e a porta, e se a rede libera a porta {{port}}. Mestre conectado mas sem dados: veja as exceções no <btn>log</btn> (Unit ID errado aparece como exceção 11).",
     "viewIoMap": "Ver o mapa de I/O",
@@ -179,16 +166,11 @@
     "restartYes": "Reiniciar"
   },
   "modbus": {
-    "heading": "Mestre Modbus",
     "server": "Servidor",
     "port": "Porta",
     "unitId": "Unit ID",
     "masterConnected": "Mestre conectado",
-    "noMaster": "Nenhum mestre conectado",
-    "waiting": "Aguardando resposta ao pedido de conexão",
-    "authorized": "IPs autorizados",
-    "none": "nenhum",
-    "hint": "Configure no seu mestre o servidor, a porta e o Unit ID acima. Na primeira conexão, esta página pede para você aceitar o IP do mestre."
+    "noMaster": "Nenhum mestre conectado"
   },
   "pairing": {
     "title": "Pedido de conexão Modbus",
@@ -224,9 +206,7 @@
   },
   "values": {
     "on": "Ligado",
-    "off": "Desligado",
-    "active": "Ativo",
-    "inactive": "Normal"
+    "off": "Desligado"
   },
   "signals": {
     "watchdog": "Watchdog disparado (estado seguro)",
@@ -268,17 +248,12 @@
     }
   },
   "settings": {
-    "heading": "Configurações",
-    "serverAddress": "IP do servidor",
-    "port": "Porta Modbus",
-    "readOnly": "Definidos pelo servidor",
     "unitId": "Unit ID",
     "format": "Formato analógico",
     "wordOrder": "Ordem das palavras do float32",
     "watchdog": "Watchdog",
     "watchdogEnabled": "Ligado",
     "watchdogTimeout": "Tempo limite",
-    "diagnostics": "Bloco de diagnóstico em unidades de engenharia",
     "diagnosticsEnabled": "Publicar",
     "masterPolicy": "Mestres permitidos",
     "apply": "Aplicar",
@@ -307,7 +282,6 @@
     },
     "formatHint": "Como o mestre lê as medições e escreve os comandos analógicos. Escolha o formato do cartão ou do controlador que você usa.",
     "formatExample": "{{signal}} no topo da faixa ({{value}}, 20 mA) chega ao mestre como <strong>{{raw}}</strong>.",
-    "float32Extra": " em 2 registradores ({{first}}–{{last}}); cada sinal passa a ocupar 2",
     "unitIdHint": "Requisições com outro Unit ID recebem a exceção 11. O MB_CLIENT da Siemens usa 255 por padrão.",
     "unitIdLabel": "Unit ID da planta",
     "unitIdRange": "de 1 a 255",
@@ -318,8 +292,6 @@
     "pending_other": "{{count}} alterações não aplicadas",
     "pendingChange": "{{setting}}: {{old}} → {{new}}",
     "applied": "{{setting}} aplicado: {{value}}.",
-    "appliedHint": "O mestre já lê no formato novo.",
-    "viewInLog": "Ver no log",
     "formatExampleFloat": "{{signal}} no topo da faixa chega ao mestre como <strong>{{raw}}</strong>, em 2 registradores; cada sinal passa a ocupar 2.",
     "wordOrderHint": "Vale no formato float32: qual das duas palavras vem primeiro.",
     "diagnosticsHeading": "Bloco de diagnóstico",
@@ -329,8 +301,6 @@
     "appliedMany": "{{count}} configurações aplicadas."
   },
   "masters": {
-    "heading": "Mestres e conexões",
-    "authorized": "IPs autorizados",
     "revoke": "Retirar…",
     "revokeConfirm": "Retirar a autorização de {{address}}? As conexões dele serão fechadas.",
     "connections": "Conexões abertas",
@@ -365,8 +335,7 @@
       "signal": "Sinal",
       "raw": "Bruto",
       "value": "Engenharia",
-      "lastWrite": "Última escrita",
-      "force": "Forçar"
+      "lastWrite": "Última escrita"
     },
     "notationShort": "Notação",
     "searchLabel": "Buscar sinal",
@@ -377,8 +346,6 @@
       "write": "o mestre escreve",
       "read": "o mestre lê"
     },
-    "now": "agora",
-    "rowActions": "Ações da linha",
     "forceValueMenu": "Forçar valor…",
     "openDetail": "Abrir detalhe",
     "viewInChart": "Ver no gráfico",
@@ -482,7 +449,6 @@
       "holding-register": "Holding register",
       "input-register": "Input register"
     },
-    "format": "Formato",
     "downloadCsv": "Baixar CSV",
     "generatedAt": "gerado em {{date}}",
     "rangeNotes": {
@@ -563,7 +529,6 @@
     "label": "Menu principal",
     "homeLink": "Instrumenta, página inicial",
     "scenarios": "Cenários",
-    "help": "Ajuda e guias",
     "docs": "Documentação"
   },
   "home": {
@@ -575,7 +540,7 @@
     "steps": {
       "open": {
         "title": "1. Abra uma planta",
-        "text": "Escolha um cenário. A física roda no servidor a cada 10 ms; a planta não tem controle próprio."
+        "text": "Escolha um cenário. A planta é simulada a cada 10 ms e não tem controle próprio."
       },
       "connect": {
         "title": "2. Conecte seu mestre",
@@ -672,13 +637,7 @@
       "minutes": "{{count}} min",
       "session": "Toda a sessão"
     },
-    "scale": "Escala",
-    "percentOfRange": "% da faixa",
-    "engineering": "Engenharia",
     "freeze": "Congelar",
-    "zoomIn": "Aproximar",
-    "zoomOut": "Afastar",
-    "addChart": "Gráfico",
     "exportRange": "Exportar trecho (CSV)",
     "signals": "Sinais",
     "groups": {
@@ -689,7 +648,6 @@
       "disturbances": "Distúrbios"
     },
     "legendHint": "As linhas diferem pela cor e pelo traço, em % da faixa de cada instrumento. Histórico desde o início desta sessão da planta.",
-    "chartOptions": "Opções do gráfico {{name}}",
     "presets": {
       "level": {
         "title": "Malha de nível",
@@ -711,7 +669,6 @@
     "axisMinutesAgo": "−{{count}} min",
     "axisNow": "agora",
     "cursorTime": "t = {{time}} s",
-    "marksHint": "Marcas no eixo do tempo: distúrbios, pausas, reinícios, valores forçados e mudanças de configuração. Arraste para dar zoom num trecho, ou use os botões + e −.",
     "empty": "Nenhum sinal escolhido para este gráfico.",
     "plotLabel": "Gráfico {{name}}: use as setas para mover o cursor e Esc para tirá-lo"
   },

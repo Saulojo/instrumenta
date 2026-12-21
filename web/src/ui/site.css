@@ -125,11 +125,6 @@
   color: var(--color-text-muted);
 }
 
-.page__note {
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
 /* Cartão de cenário */
 .scenario-list {
   display: flex;
