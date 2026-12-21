@@ -24,19 +24,18 @@
   stroke: var(--color-text);
 }
 
-.logo__accent {
-  stroke: var(--color-accent);
+.logo__head {
+  fill: var(--color-text);
+}
+
+.logo__level {
+  fill: var(--color-accent);
 }
 
 .logo__name {
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-bold);
   white-space: nowrap;
-}
-
-.logo__suffix {
-  font-weight: var(--font-weight-regular);
-  color: var(--color-text-muted);
 }
 
 /* Barra global */
