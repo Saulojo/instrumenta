@@ -7,6 +7,7 @@ Ferramenta do autor, fora do build e do CI; precisa de fontTools (MIT) e uharfbu
     python -m pip install fonttools uharfbuzz
     python tools/design/logo.py docs/design/logo web/node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-600-normal.woff
     cp docs/design/logo/favicon.svg web/public/favicon.svg
+Se mudar simbolo-36.svg, passe a mesma geometria para web/src/ui/shell/Logo.tsx (logo.test.mjs confere).
 Depois, confira o favicon em 16 px com tools/design/logo-prancha.mjs.
 """
 
@@ -106,6 +107,23 @@ for suffix, colors, note in (("", LIGHT, notes["claro"]), ("-escuro", DARK, note
 </svg>
 """,
     )
+
+# Cabeçalho do site: o símbolo desenhado na grade de 36 px, para o traço não cair entre dois pixels (em 32 px,
+# o de 64 x 64 dava traços de 2,5 e 1,5 px, borrados). Mesmas proporções, arredondadas ao pixel: malha com raio
+# 12,5 e traço de 3 px (bordas de cima e de baixo em 4 e 7 px), tubulão de 14 x 8 com traço de 2 px e a linha
+# d'água no pixel 18; a seta é a da origem na escala do raio (12,5/22). O componente Logo.tsx segue este arquivo.
+write(
+    "simbolo-36.svg",
+    f"""<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-labelledby="t">
+  <title id="t">Instrumenta</title>
+  <!-- Símbolo do Instrumenta (D61) na grade de 36 px, usado no cabeçalho do site: {notes["claro"]}. -->
+  <path d="M28.83 24.25 A12.5 12.5 0 1 1 28.83 11.75" fill="none" stroke="{LIGHT['ink']}" stroke-width="3" stroke-linecap="round"/>
+  <path d="M30.73 15.44 L31.52 9.93 L26.13 12.83 Z" fill="{LIGHT['ink']}"/>
+  <path d="M11 18 H25 A4 4 0 0 1 21 22 H15 A4 4 0 0 1 11 18 Z" fill="{LIGHT['acc']}"/>
+  <rect x="11" y="14" width="14" height="8" rx="4" fill="none" stroke="{LIGHT['ink']}" stroke-width="2"/>
+</svg>
+""",
+)
 
 # Favicon: para 16 e 32 px o traço da malha e do tubulão engrossam, a seta cresce e o tubulão ocupa mais
 # espaço; as cores seguem o tema do sistema.
