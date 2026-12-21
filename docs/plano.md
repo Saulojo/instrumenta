@@ -482,11 +482,11 @@ A trilha de design define como o simulador se apresenta: menu, seleção de cen�
 
 Ao fim da Fase 2, qualquer pessoa, de qualquer lugar, cria conta (ou entra como visitante), salva e compartilha plantas, e professores acompanham suas turmas, em português, inglês ou espanhol. É o Marco 2.
 
-### Etapa N — Troca do nome para Instrumenta
+### Etapa N — Troca do nome para Instrumenta e do logotipo
 
-*(Criada em 16/12/2026, D60.)*
+*(Criada em 16/12/2026, D60. Logotipo incluído em 21/12/2026, D61.)*
 
-**Objetivo:** o nome Instrumenta em todo o projeto, do site ao código, antes de existirem banco, contas e cookies.
+**Objetivo:** o nome Instrumenta e o logotipo novo em todo o projeto, do site ao código, antes de existirem banco, contas e cookies.
 
 **Depende de:** Etapa 9A concluída e integrada à `main` (a troca mexe em quase todos os arquivos, inclusive em `deploy/`). Precisa estar concluída antes da Etapa 10.
 
@@ -496,6 +496,7 @@ Ao fim da Fase 2, qualquer pessoa, de qualquer lugar, cria conta (ou entra como 
 - Código: solução, projetos e namespaces .NET (`IndustrialSim.*` → `Instrumenta.*`), arquivos de lock do NuGet, contrato gerado para o web, pacote npm, nomes de threads e títulos de esquema JSON.
 - Chaves do navegador (`localStorage` e eventos com o prefixo `industrialsim`): novo prefixo, migrando as preferências gravadas com o antigo (tema, notação de endereço, abas).
 - Implantação: nome do pacote, serviço systemd, usuário, pastas e arquivos de configuração da VM, CI; a VM da 9A reinstalada pelo roteiro com os nomes novos.
+- Logotipo (D61): a partir de `docs/design/logo/propostas-nome/instrumenta-ciclo-simbolo.svg`, as versões clara, escura e monocromática do símbolo e do logo com o nome, e o favicon, em `docs/design/logo/` (no lugar do conceito B) e no web (componente do logo e ícones); cores pelos tokens `--color-text` e `--color-accent`, com o contraste conferido por `tools/design/contraste.mjs`; o catálogo da D2 e as capturas de referência atualizados.
 - Repositório do GitHub renomeado para `instrumenta` (o GitHub redireciona o endereço antigo) e links atualizados.
 - Exceções que ficam com o nome antigo: registros históricos (`docs/validacao/`, decisões antigas, datas de mudança), listados em `docs/validacao/etapa-N.md`.
 
@@ -505,7 +506,8 @@ Ao fim da Fase 2, qualquer pessoa, de qualquer lugar, cria conta (ou entra como 
 - [ ] Build sem avisos, `dotnet test`, `npm test` e `npm run lint` passam; CI verde.
 - [ ] Uma gravação de ensaio feita antes da troca é reproduzida depois dela com o mesmo hash (`simrun reproduzir`).
 - [ ] Preferências gravadas no navegador com o prefixo antigo continuam valendo (teste automático).
-- [ ] O site mostra Instrumenta no título, no cabeçalho e na documentação, nos temas claro e escuro, e o endereço antigo do repositório redireciona para o novo.
+- [ ] O site mostra Instrumenta e o logotipo da D61 no título, no cabeçalho, no favicon e na documentação, nos temas claro e escuro, e o endereço antigo do repositório redireciona para o novo.
+- [ ] O símbolo continua legível como favicon em 16 px e no tema escuro (captura registrada na validação).
 - [ ] A VM da 9A, reinstalada pelo roteiro, abre por HTTPS com os nomes novos.
 
 ### Etapa 10 — Contas e plantas salvas
