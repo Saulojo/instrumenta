@@ -90,7 +90,7 @@ export type Theme = 'light' | 'dark';
 export async function useTheme(page: Page, theme: Theme): Promise<void> {
   await page.emulateMedia({ colorScheme: theme });
   await page.addInitScript(
-    (value) => window.localStorage.setItem('industrialsim:theme', value),
+    (value) => window.localStorage.setItem('instrumenta:theme', value),
     theme,
   );
 }

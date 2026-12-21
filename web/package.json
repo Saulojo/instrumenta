@@ -1,5 +1,5 @@
 {
-  "name": "industrialsim-web",
+  "name": "instrumenta",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -14,7 +14,7 @@
     "lint": "node ../tools/design/tokens.mjs --check && eslint . && stylelint \"src/**/*.css\" \"catalog/**/*.css\" && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "contracts": "dotnet run --project ../server/src/IndustrialSim.SimRun -- --contratos src/net/contracts.generated.ts",
+    "contracts": "dotnet run --project ../server/src/Instrumenta.SimRun -- --contratos src/net/contracts.generated.ts",
     "e2e": "playwright test",
     "ui": "playwright test -c playwright.ui.config.ts",
     "tokens": "node ../tools/design/tokens.mjs",

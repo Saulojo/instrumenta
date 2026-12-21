@@ -85,7 +85,7 @@ describe('documentação (T26): conteúdo', () => {
       internal: true,
     });
     expect(resolveLink('../../tools/codesys/PLC_PRG.st').href).toBe(
-      'https://github.com/Saulojo/industrialsim-web/blob/main/tools/codesys/PLC_PRG.st',
+      'https://github.com/Saulojo/instrumenta/blob/main/tools/codesys/PLC_PRG.st',
     );
     expect(resolveLink('../validacao/etapa-06.md').href).toMatch(
       /\/blob\/main\/docs\/validacao\/etapa-06\.md$/,
@@ -103,7 +103,7 @@ describe('documentação (T26): página', () => {
   it('a página inicial destaca os primeiros passos e mostra um cartão por página, com o título', () => {
     render(<DocsPage path="/docs" />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      'Documentação do IndustrialSim Web',
+      'Documentação do Instrumenta',
     );
     expect(screen.getByTestId('doc-card-primeiros-passos')).toHaveTextContent('Comece por aqui');
     expect(screen.getByRole('heading', { name: 'Usar a planta' })).toBeInTheDocument();

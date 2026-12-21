@@ -2,7 +2,7 @@
 
 Cada subpasta é um pacote de cenário (D04): `scenario.json` e, a partir da Etapa 14, `model.glb`.
 
-- `scenario.schema.json`: esquema JSON do `scenario.json` (versão 1). É gerado a partir do registro de tipos de componente; não edite à mão. Para regerar: `dotnet run --project server/src/IndustrialSim.SimRun -- --esquema scenarios/scenario.schema.json`.
+- `scenario.schema.json`: esquema JSON do `scenario.json` (versão 1). É gerado a partir do registro de tipos de componente; não edite à mão. Para regerar: `dotnet run --project server/src/Instrumenta.SimRun -- --esquema scenarios/scenario.schema.json`.
 - `caldeira/`: caldeira v1 (Fase 1). Parâmetros e fontes em `caldeira/README.md`.
 
 ## Formato do `scenario.json` (versão 1)
@@ -54,7 +54,7 @@ Diz o que a IHM pode comandar e o que ela mostra como alarme (D39). Os nomes de 
 
 ## Tipos de componente
 
-Unidades SI. A física e as fontes de cada tipo estão na classe correspondente, em `server/src/IndustrialSim.Core/Components`.
+Unidades SI. A física e as fontes de cada tipo estão na classe correspondente, em `server/src/Instrumenta.Core/Components`.
 
 | Tipo | Entradas | Saídas | O que modela |
 | --- | --- | --- | --- |
@@ -78,7 +78,7 @@ Unidades SI. A física e as fontes de cada tipo estão na classe correspondente,
 
 ```text
 cd server
-dotnet run --project src/IndustrialSim.SimRun -- ../scenarios/caldeira/scenario.json --entradas roteiro.csv --saida resultado.csv
+dotnet run --project src/Instrumenta.SimRun -- ../scenarios/caldeira/scenario.json --entradas roteiro.csv --saida resultado.csv
 ```
 
 O roteiro é um CSV com a coluna `time` (segundos) e uma coluna por entrada externa; cada linha vale a partir do seu instante, e célula vazia mantém o valor anterior. Sem `--saida`, o comando só confere o cenário e mostra entradas, saídas e ordem de execução.
