@@ -30,21 +30,17 @@ public sealed class ReplayCommandTests(ITestOutputHelper output) : IDisposable
     }
 
     [Fact]
-    public void TheRecordingMadeBeforeTheRename_IsReproducedWithTheSameHash()
+    public void TheRecordingMadeBeforeTheRename_IsRefusedAsPreviousModel()
     {
-        // Critério da Etapa N: a gravação feita pelo servidor antes da troca do nome (docs/validacao/etapa-n) é
-        // reproduzida depois dela com o mesmo SHA-256.
+        // Etapa N (D62) e D63: a gravação feita pelo servidor antes da troca do nome (docs/validacao/etapa-n) é do
+        // formato 1, do modelo numérico anterior à D63; a reprodução a reconhece e explica por que não a refaz.
         string recording = Path.Combine(RepositoryRoot(), "docs", "validacao", "etapa-n", "gravacao-antes-da-troca.csv");
-        string copy = Path.Combine(_folder, "copia.csv");
 
-        var (exit, stdout, stderr) = Invoke("reproduzir", recording, "--cenario", Caldeira, "--saida", copy);
+        var (exit, _, stderr) = Invoke("reproduzir", recording, "--cenario", Caldeira, "--saida", Path.Combine(_folder, "copia.csv"));
 
-        output.WriteLine(stdout);
-        Assert.Equal(SimRunApp.ExitOk, exit);
-        Assert.Empty(stderr);
+        Assert.Equal(SimRunApp.ExitFailed, exit);
         Assert.StartsWith("#format=industrialsim-recording/1\n", File.ReadAllText(recording), StringComparison.Ordinal);
-        Assert.Contains("SHA-256 da cópia:    E78822056A4DA45D55F5B3BD845D18E8B5BA5F7CC2E6D7DD6534709E20178057", stdout, StringComparison.Ordinal);
-        Assert.Equal(File.ReadAllBytes(recording), File.ReadAllBytes(copy));
+        Assert.Contains("modelo numérico anterior à D63", stderr, StringComparison.Ordinal);
     }
 
     [Fact]

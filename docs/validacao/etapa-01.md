@@ -124,7 +124,7 @@ ruído (semente 7): média = 1,462E-005 m; desvio = 0,001987 m (pedido 0,002 m)
 
 O hash de estado cobre o número do passo e os estados dos componentes. O ruído entra só na medição e nunca volta para a física.
 
-Limite do que foi verificado: os hashes acima são de execuções na mesma máquina. Igualdade bit a bit entre Windows e Linux não foi testada nesta etapa.
+Limite do que foi verificado: os hashes acima são de execuções na mesma máquina. Igualdade bit a bit entre Windows e Linux não foi testada nesta etapa. *(21/12/2026: a Etapa N achou uma diferença de 1 ULP entre Linux e Windows, causada pelo log e pelo cosseno da biblioteca do sistema no ruído; resolvida pela D63, com testes de referência fixa no CI nas três plataformas. Ver `docs/validacao/d63.md`.)*
 
 ## 7. Função de transferência → espaço de estados
 

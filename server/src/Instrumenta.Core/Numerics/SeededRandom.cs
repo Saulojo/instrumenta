@@ -70,15 +70,25 @@ public sealed class SeededRandom
     public double NextDouble() => (NextUInt64() >> 11) * (1.0 / (1UL << 53));
 
     /// <summary>
-    /// Normal padrão (média 0, desvio 1) pela transformada de Box–Muller
-    /// (Box, G. E. P.; Muller, M. E., Ann. Math. Statist., v. 29, n. 2, 1958).
-    /// Consome sempre dois uniformes; o segundo valor do par é descartado para o estado ser só o do gerador.
+    /// Normal padrão (média 0, desvio 1) pelo método polar de Marsaglia (Marsaglia, G.; Bray, T. A. "A convenient
+    /// method for generating normal variables", SIAM Review, v. 6, n. 3, 1964): sorteia (u, v) no quadrado
+    /// [−1, 1)², rejeita os pontos fora do círculo unitário (cerca de 21%) e devolve u·√(−2·ln s / s), com
+    /// s = u² + v². Usa só aritmética, raiz quadrada e <see cref="DeterministicMath.Log"/>, para o ruído sair igual
+    /// em qualquer plataforma (D63; até a D63 era Box–Muller, com o log e o cosseno da biblioteca do sistema).
+    /// O segundo valor do par (v·√(…)) é descartado, para o estado ser só o do gerador.
     /// </summary>
     public double NextGaussian()
     {
-        double u1 = 1.0 - NextDouble(); // (0, 1]: evita log(0)
-        double u2 = NextDouble();
-        return Math.Sqrt(-2.0 * Math.Log(u1)) * Math.Cos(2.0 * Math.PI * u2);
+        while (true)
+        {
+            double u = (2.0 * NextDouble()) - 1.0;
+            double v = (2.0 * NextDouble()) - 1.0;
+            double s = (u * u) + (v * v);
+            if (s < 1.0 && s > 0.0)
+            {
+                return u * Math.Sqrt(-2.0 * DeterministicMath.Log(s) / s);
+            }
+        }
     }
 
     /// <summary>Normal com a média e o desvio padrão dados.</summary>

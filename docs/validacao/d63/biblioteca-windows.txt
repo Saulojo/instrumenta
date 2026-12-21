@@ -1,0 +1,17 @@
+== python hard.py (distância ao ponto médio, em ULP)
+pow passo 929: pos=0.8213037947151295 Windows=0.49705049121828493 correto=0.4970504912182849; exato está a -0.5001 ULP do valor do Windows
+pow passo 4080: pos=0.8154902521024776 Windows=0.48587379080871385 correto=0.4858737908087139; exato está a +0.5018 ULP do valor do Windows
+cos d104.csv passo 1038: arg=4.000142717195727 Windows=-0.6535356054773576 correto=-0.6535356054773577; exato a -0.5310 ULP do Windows
+cos d103.csv passo 2378: arg=1.0131747219184368 Windows=0.5291695899996813 correto=0.5291695899996814; exato a +0.5578 ULP do Windows
+cos: 18920 chamadas; erro máximo do Windows 0.7386 ULP; 627 mal arredondadas (3.31%)
+
+== UCRT com FMA3 ligado (padrão nesta CPU) e desligado (_set_FMA3_enable(0)), mesmas sementes
+semente 101: 63 de 4730 sorteios com log/cos diferentes entre FMA3 ligado e desligado
+semente 102: 51 de 4730 sorteios com log/cos diferentes entre FMA3 ligado e desligado
+semente 103: 62 de 4730 sorteios com log/cos diferentes entre FMA3 ligado e desligado
+semente 104: 63 de 4730 sorteios com log/cos diferentes entre FMA3 ligado e desligado
+pow: 0 de 200000 diferentes entre FMA3 ligado e desligado
+FMA3=ligado: 660 de 18920 sorteios com log ou cos diferente do correto
+FMA3=desligado: 707 de 18920 sorteios com log ou cos diferente do correto
+pow FMA3=1: 12 de 20000 diferentes do correto
+pow FMA3=0: 12 de 20000 diferentes do correto
