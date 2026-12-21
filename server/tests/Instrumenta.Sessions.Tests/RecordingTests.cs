@@ -103,7 +103,7 @@ public sealed class RecordingTests : IDisposable
         }
 
         Assert.Equal(
-            ["#format=instrumenta-recording/1", "#scenario=caldeira", "#noise_seed=101", "#step_s=0.01", "#sample_every_steps=10"],
+            ["#format=instrumenta-recording/2", "#scenario=caldeira", "#noise_seed=101", "#step_s=0.01", "#sample_every_steps=10"],
             lines.Take(5));
         string[] columns = lines[5].Split(',');
         Assert.Equal(["step", "time_s", "coil_0", "hr_0", "hr_1"], columns.Take(5));
@@ -190,33 +190,25 @@ public sealed class RecordingTests : IDisposable
         Assert.Contains("linha 8", badRow.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void ARecordingMadeBeforeTheRename_IsReplayedWithItsOwnHeader()
+    [Theory]
+    [InlineData("instrumenta-recording/1")]
+    [InlineData("industrialsim-recording/1")]
+    public void ARecordingMadeWithThePreviousNumericModel_IsRefusedWithAClearMessage(string previousFormat)
     {
-        // Etapa N (D60): gravações novas dizem "instrumenta-recording/1"; as feitas antes da troca do nome dizem
-        // "industrialsim-recording/1" e continuam sendo reproduzidas, com o cabeçalho delas, byte a byte.
+        // D63: gravações do formato 1 (com o nome novo ou o de antes da troca, D62) foram feitas com o ruído e a
+        // válvula de igual porcentagem da biblioteca do sistema; a reprodução as reconhece e explica a recusa.
         var io = new PlantIo(ScenarioPlant.Create(Caldeira));
         var text = new StringBuilder();
-        var recorder = new PlantRecorder(io, new RecordingHeader("caldeira", 101, 0.01, 10), line => text.Append(line).Append('\n'));
-        for (int n = 0; n < 300; n++)
-        {
-            if (n == 50)
-            {
-                io.Image.TryWriteHoldingRegister(WaterValve, AnalogCodec.ToRegister(20000));
-            }
-
-            io.Step();
-            recorder.OnStepCompleted();
-        }
-
+        _ = new PlantRecorder(io, new RecordingHeader("caldeira", 101, 0.01, 10), line => text.Append(line).Append('\n'));
         string current = text.ToString();
-        Assert.StartsWith("#format=instrumenta-recording/1\n", current, StringComparison.Ordinal);
+        Assert.StartsWith("#format=instrumenta-recording/2\n", current, StringComparison.Ordinal);
 
-        string legacy = current.Replace("#format=instrumenta-recording/1", "#format=industrialsim-recording/1", StringComparison.Ordinal);
-        var replayed = new StringWriter { NewLine = "\n" };
-        Replayer.Replay(new StringReader(legacy), Caldeira, replayed);
+        string old = current.Replace("#format=instrumenta-recording/2", "#format=" + previousFormat, StringComparison.Ordinal);
+        var error = Assert.Throws<FormatException>(() => Replayer.Replay(new StringReader(old), Caldeira, TextWriter.Null));
 
-        Assert.Equal(Sha256(legacy), Sha256(replayed.ToString()));
+        Assert.Contains(previousFormat, error.Message, StringComparison.Ordinal);
+        Assert.Contains("D63", error.Message, StringComparison.Ordinal);
+        Assert.Contains("instrumenta-recording/2", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -225,10 +217,10 @@ public sealed class RecordingTests : IDisposable
         var io = new PlantIo(ScenarioPlant.Create(Caldeira));
         var text = new StringBuilder();
         _ = new PlantRecorder(io, new RecordingHeader("caldeira", 101, 0.01, 10), line => text.Append(line).Append('\n'));
-        string other = text.ToString().Replace("instrumenta-recording/1", "outro-recording/1", StringComparison.Ordinal);
+        string other = text.ToString().Replace("instrumenta-recording/2", "outro-recording/1", StringComparison.Ordinal);
 
         var error = Assert.Throws<FormatException>(() => Replayer.Replay(new StringReader(other), Caldeira, TextWriter.Null));
-        Assert.Contains("instrumenta-recording/1", error.Message, StringComparison.Ordinal);
+        Assert.Contains("instrumenta-recording/2", error.Message, StringComparison.Ordinal);
         Assert.Throws<ArgumentException>(() => new PlantRecorder(
             new PlantIo(ScenarioPlant.Create(Caldeira)), new RecordingHeader("caldeira", 101, 0.01, 10, "outro-recording/1"), _ => { }));
     }

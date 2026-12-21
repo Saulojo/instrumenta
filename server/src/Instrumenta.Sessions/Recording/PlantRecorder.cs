@@ -11,9 +11,8 @@ namespace Instrumenta.Sessions.Recording;
 /// <param name="StepSeconds">Passo da planta.</param>
 /// <param name="SampleEverySteps">Uma linha de medição a cada tantos passos.</param>
 /// <param name="Format">
-/// Nome do formato no cabeçalho: <see cref="PlantRecorder.FormatName"/> nas gravações novas; a reprodução de uma
-/// gravação feita antes da troca do nome (Etapa N) repete <see cref="PlantRecorder.LegacyFormatName"/>, para a cópia
-/// sair idêntica.
+/// Nome do formato no cabeçalho: <see cref="PlantRecorder.FormatName"/> (a reprodução repete o da gravação, para a
+/// cópia sair idêntica).
 /// </param>
 public sealed record RecordingHeader(
     string ScenarioId,
@@ -26,7 +25,7 @@ public sealed record RecordingHeader(
 /// Grava um ensaio em CSV (RF07): os comandos que a planta recebeu, com o tempo simulado, e as medições.
 /// </summary>
 /// <remarks>
-/// Formato (versão 1):
+/// Formato (versão 2; o conteúdo é o mesmo da versão 1, que era de antes da D63):
 /// <list type="bullet">
 /// <item>Cabeçalho: linhas <c>#chave=valor</c> com formato, cenário, semente, passo e amostragem.</item>
 /// <item>Linha de colunas: <c>step</c>, <c>time_s</c>, coils (<c>coil_0</c>…) e holding registers (<c>hr_0</c>…)
@@ -47,16 +46,27 @@ public sealed record RecordingHeader(
 /// </remarks>
 public sealed class PlantRecorder : ICommandLatchObserver
 {
-    public const string FormatName = "instrumenta-recording/1";
+    /// <summary>
+    /// Formato das gravações (versão 2 desde a D63: o modelo numérico passou a usar log e exponencial próprios, e
+    /// o ruído, o método polar; o arquivo em si não mudou).
+    /// </summary>
+    public const string FormatName = "instrumenta-recording/2";
 
     /// <summary>
-    /// Nome do mesmo formato nas gravações feitas antes da troca do nome do projeto (D60, Etapa N); só muda o nome,
-    /// e a reprodução continua aceitando.
+    /// Formatos feitos com o modelo numérico anterior à D63 (o segundo é o nome de antes da troca, D60 e D62). A
+    /// reprodução os reconhece e recusa com uma mensagem clara: o ruído e a válvula de igual porcentagem saíam da
+    /// biblioteca matemática do sistema, e a cópia não seria idêntica.
     /// </summary>
+    public static readonly IReadOnlyList<string> PreviousModelFormats = ["instrumenta-recording/1", LegacyFormatName];
+
+    /// <summary>Nome do formato 1 nas gravações feitas antes da troca do nome do projeto (D60, Etapa N).</summary>
     public const string LegacyFormatName = "industrialsim-recording/1";
 
-    /// <summary>Se <paramref name="format"/> é um nome conhecido do formato desta versão.</summary>
-    public static bool IsKnownFormat(string? format) => format is FormatName or LegacyFormatName;
+    /// <summary>Se <paramref name="format"/> é o formato que esta versão grava e reproduz.</summary>
+    public static bool IsKnownFormat(string? format) => format is FormatName;
+
+    /// <summary>Se <paramref name="format"/> é de uma gravação feita com o modelo numérico anterior à D63.</summary>
+    public static bool IsPreviousModelFormat(string? format) => format is not null && PreviousModelFormats.Contains(format);
 
     private readonly PlantIo _io;
     private readonly Action<string> _writeLine;

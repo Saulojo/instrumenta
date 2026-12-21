@@ -7,22 +7,23 @@ namespace Instrumenta.SimRun.Tests;
 
 /// <summary>
 /// Determinismo entre plataformas (RNF02; investigação da diferença de 1 ULP, proposta D63): os mesmos números
-/// têm de sair no Windows, no Linux x64 e no Linux ARM64. As referências fixas abaixo foram medidas no Windows x64
-/// (.NET 10, UCRT); o CI roda estes testes nas três plataformas.
+/// têm de sair no Windows, no Linux x64 e no Linux ARM64. As referências fixas abaixo valem para as três; o CI roda
+/// estes testes nas três plataformas.
 /// </summary>
 /// <remarks>
 /// São três medidas, para separar as causas:
-/// 1. Hash do estado em todos os passos: só a física (o ruído não entra no estado, D25). Muda se
-///    <see cref="Math.Pow"/> da válvula de igual porcentagem der outro resultado.
-/// 2. SHA-256 de todas as saídas em todos os passos: inclui as medições com ruído (Box–Muller, com
-///    <see cref="Math.Log"/> e <see cref="Math.Cos"/>), inclusive nos passos que a gravação não guarda.
-/// 3. A gravação feita na VM Linux reproduzida aqui (o caminho inverso do teste da Etapa N).
+/// 1. Hash do estado em todos os passos: só a física (o ruído não entra no estado, D25), com a válvula de igual
+///    porcentagem.
+/// 2. SHA-256 de todas as saídas em todos os passos: inclui as medições com ruído, inclusive nos passos que a
+///    gravação não guarda.
+/// 3. A gravação de referência da D63 reproduzida aqui. Até a D63, o log, o cosseno e a potência vinham da
+///    biblioteca do sistema, e a medição 2 e a gravação feita na VM saíam diferentes no Windows.
 /// </remarks>
 public sealed class CrossPlatformDeterminismTests(ITestOutputHelper output)
 {
-    // Medidos no Windows 11 x64, .NET 10.0, em 21/12/2026.
-    private const ulong ReferenceStateHash = 0x5D4CA055A89162FCUL;
-    private const string ReferenceOutputsSha256 = "5318A303135AB9BCAACC2C731732C970C3DDE3ABF49B1EB605B8A1846B17CF1F";
+    // Iguais no Windows x64, no Linux x64 e no Linux ARM64 (D63).
+    private const ulong ReferenceStateHash = 0x4C8D298E73134773UL;
+    private const string ReferenceOutputsSha256 = "BC62DBC68E1AB391536838F8A025E4AD494C566E36503617771E59B036B91C27";
 
     private static readonly Lazy<(ulong StateHash, string OutputsSha256, long Steps)> CaldeiraRun = new(RunCaldeiraScript);
 
@@ -47,9 +48,10 @@ public sealed class CrossPlatformDeterminismTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void TheRecordingMadeOnTheLinuxVm_IsReproducedWithTheSameHash()
+    public void TheD63ReferenceRecording_IsReproducedWithTheSameHash()
     {
-        string recording = Path.Combine(RepositoryRoot(), "docs", "validacao", "etapa-n", "vm", "gravacao-na-vm.csv");
+        // Os comandos que o servidor da VM recebeu na Etapa N (gravacao-na-vm.csv), com as saídas do modelo da D63.
+        string recording = Path.Combine(RepositoryRoot(), "docs", "validacao", "d63", "gravacao-referencia.csv");
         string folder = Directory.CreateTempSubdirectory("simrun-plataforma-").FullName;
         try
         {
@@ -59,7 +61,7 @@ public sealed class CrossPlatformDeterminismTests(ITestOutputHelper output)
             output.WriteLine(Platform);
             output.WriteLine(stdout.ToString());
             Assert.True(
-                stdout.ToString().Contains("SHA-256 da cópia:    99BB548BFDC0AA229167A3D09E74FE3F795BE2F2F04C996C14A6FFD0BA1801B0", StringComparison.Ordinal),
+                stdout.ToString().Contains("SHA-256 da cópia:    CB33EC3F662B0D05BE11C9A8CD433F11B13BAD1B422889EA1A1F9EE002CCF754", StringComparison.Ordinal),
                 $"{Platform}\n{stdout}{stderr}");
             Assert.Equal(SimRunApp.ExitOk, exit);
         }
