@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" role="img" aria-labelledby="t">
+  <title id="t">Instrumenta</title>
+  <!-- Símbolo do Instrumenta (D61) na grade de 36 px, usado no cabeçalho do site: versão clara: traço no token color-text e nível no token color-accent do tema claro. -->
+  <path d="M28.83 24.25 A12.5 12.5 0 1 1 28.83 11.75" fill="none" stroke="#1A1D21" stroke-width="3" stroke-linecap="round"/>
+  <path d="M30.73 15.44 L31.52 9.93 L26.13 12.83 Z" fill="#1A1D21"/>
+  <path d="M11 18 H25 A4 4 0 0 1 21 22 H15 A4 4 0 0 1 11 18 Z" fill="#1C5A91"/>
+  <rect x="11" y="14" width="14" height="8" rx="4" fill="none" stroke="#1A1D21" stroke-width="2"/>
+</svg>

@@ -16,6 +16,7 @@ const themeColors = (theme, keys) => new Set(keys.map((key) => tokens.color[them
 
 const versions = [
   { file: 'simbolo.svg', theme: 'light', keys: ['text', 'accent'] },
+  { file: 'simbolo-36.svg', theme: 'light', keys: ['text', 'accent'] },
   { file: 'simbolo-escuro.svg', theme: 'dark', keys: ['text', 'accent'] },
   { file: 'simbolo-mono.svg', theme: 'light', keys: ['text'] },
   { file: 'logo.svg', theme: 'light', keys: ['text', 'accent'] },
@@ -56,4 +57,20 @@ test('o logotipo com o nome não depende de fonte: nome em curvas, sem <text>', 
   for (const file of ['logo.svg', 'logo-escuro.svg', 'logo-mono.svg']) {
     assert.doesNotMatch(read(`docs/design/logo/${file}`), /<text/, file);
   }
+});
+
+test('o símbolo do cabeçalho (Logo.tsx) tem a geometria de simbolo-36.svg', () => {
+  const svg = read('docs/design/logo/simbolo-36.svg');
+  const tsx = read('web/src/ui/shell/Logo.tsx');
+  const paths = (text) => [...text.matchAll(/\bd="([^"]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(paths(tsx), paths(svg));
+  const rect = svg.match(/<rect ([^>]*)\/>/)[1];
+  for (const attr of ['x', 'y', 'width', 'height', 'rx']) {
+    const value = rect.match(new RegExp(`\\b${attr}="([^"]+)"`))[1];
+    assert.match(tsx, new RegExp(`\\b${attr}="${value}"`), `rect ${attr}`);
+  }
+  for (const width of [...svg.matchAll(/stroke-width="([^"]+)"/g)].map((match) => match[1])) {
+    assert.match(tsx, new RegExp(`strokeWidth=\\{${width}\\}`), `traço de ${width}`);
+  }
+  assert.match(tsx, /width="36" height="36" viewBox="0 0 36 36"/);
 });
