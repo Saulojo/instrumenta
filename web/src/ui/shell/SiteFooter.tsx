@@ -12,7 +12,7 @@ export interface SiteFooterProps {
 }
 
 /**
- * Rodapé fora da planta: guias e o estado do servidor com a versão vinda de /api/health (critério da Etapa 0;
+ * Rodapé fora da planta: guias, a instituição (D60: o nome da UFU no site) e o estado do servidor com a versão vinda de /api/health (critério da Etapa 0;
  * na D2 a informação saiu do corpo da página inicial para o rodapé, como no protótipo).
  */
 export function SiteFooter({ load = fetchHealth }: SiteFooterProps) {
@@ -36,6 +36,7 @@ export function SiteFooter({ load = fetchHealth }: SiteFooterProps) {
     <footer className="site-footer">
       <div className="site-footer__inner">
         <AppLink to={docsPath}>{t('home.footer.guides')}</AppLink>
+        <span data-testid="footer-institution">{t('home.footer.institution')}</span>
         <span className="site-footer__status" data-testid="health-status" data-state={state.kind}>
           {state.kind === 'loading' && t('home.footer.statusLoading')}
           {state.kind === 'error' && t('home.footer.statusDown')}
