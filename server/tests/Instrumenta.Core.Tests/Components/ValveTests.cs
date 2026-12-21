@@ -85,7 +85,7 @@ public class ValveTests(ITestOutputHelper output)
 
         Assert.Equal(0.0, Valve.FlowFraction(ValveCharacteristic.EqualPercentage, 0.0, 50.0));
         Assert.Equal(atShutoff / 2.0, Valve.FlowFraction(ValveCharacteristic.EqualPercentage, Valve.ShutoffPosition / 2.0, 50.0), 15);
-        Assert.Equal(Math.Pow(50.0, Valve.ShutoffPosition - 1.0), atShutoff);
+        Assert.Equal(Math.Pow(50.0, Valve.ShutoffPosition - 1.0), atShutoff, 1e-15); // D63: exp e log próprios, a 1 ULP do Math.Pow
 
         // A curva é monótona em todo o curso.
         double previous = -1.0;

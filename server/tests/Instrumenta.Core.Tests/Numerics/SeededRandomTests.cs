@@ -115,4 +115,39 @@ public class SeededRandomTests
         Assert.InRange(mean, 2.99, 3.01);
         Assert.InRange(deviation, 0.49, 0.51);
     }
+
+    /// <summary>
+    /// D63: o método polar só usa aritmética, raiz quadrada e <c>DeterministicMath.Log</c>, então a sequência é
+    /// fixa e igual em toda plataforma. Valores conferidos com uma implementação independente em Python (decimal) e no CI.
+    /// </summary>
+    [Fact]
+    public void NextGaussian_ReferenceSequence()
+    {
+        var random = new SeededRandom(104);
+        double[] expected = [1.1734041169845448, 1.5862512654184733, -0.17314920411905405, 1.360936139989197, 1.5933600501006326, 1.1374114263749988];
+        foreach (double value in expected)
+        {
+            Assert.Equal(value, random.NextGaussian());
+        }
+    }
+
+    /// <summary>Formato da distribuição: frações dentro de 1σ, 2σ e 3σ (68,27%, 95,45% e 99,73%).</summary>
+    [Fact]
+    public void NextGaussian_FollowsTheNormalDistribution()
+    {
+        var random = new SeededRandom(2026);
+        const int Count = 200_000;
+        int within1 = 0, within2 = 0, within3 = 0;
+        for (int i = 0; i < Count; i++)
+        {
+            double x = Math.Abs(random.NextGaussian());
+            within1 += x < 1.0 ? 1 : 0;
+            within2 += x < 2.0 ? 1 : 0;
+            within3 += x < 3.0 ? 1 : 0;
+        }
+
+        Assert.InRange(within1 / (double)Count, 0.6797, 0.6857);
+        Assert.InRange(within2 / (double)Count, 0.9530, 0.9560);
+        Assert.InRange(within3 / (double)Count, 0.9965, 0.9981);
+    }
 }
