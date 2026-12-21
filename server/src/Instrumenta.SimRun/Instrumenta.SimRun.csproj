@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Linha de comando que roda um cenário sem servidor: simrun cenario.json -entradas roteiro.csv -saida resultado.csv -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>simrun</AssemblyName>
+    <RootNamespace>Instrumenta.SimRun</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- O ensaio de carga pela rede é testado contra o servidor em memória. -->
+    <InternalsVisibleTo Include="Instrumenta.Server.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Instrumenta.Contracts\Instrumenta.Contracts.csproj" />
+    <ProjectReference Include="..\Instrumenta.Core\Instrumenta.Core.csproj" />
+    <ProjectReference Include="..\Instrumenta.Sessions\Instrumenta.Sessions.csproj" />
+  </ItemGroup>
+</Project>

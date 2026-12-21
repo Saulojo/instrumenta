@@ -26,8 +26,8 @@ export default defineConfig({
   webServer: {
     // Roda a DLL com o dotnet (e não o .exe gerado), como o CI: o Controle de Aplicativo do Windows pode
     // bloquear o executável recém-compilado. A pasta do projeto é a raiz de conteúdo (wwwroot).
-    command: `dotnet build -c Release && dotnet bin/Release/net10.0/IndustrialSim.Server.dll --urls http://127.0.0.1:${port}`,
-    cwd: fileURLToPath(new URL('../server/src/IndustrialSim.Server', import.meta.url)),
+    command: `dotnet build -c Release && dotnet bin/Release/net10.0/Instrumenta.Server.dll --urls http://127.0.0.1:${port}`,
+    cwd: fileURLToPath(new URL('../server/src/Instrumenta.Server', import.meta.url)),
     url: `http://127.0.0.1:${port}/api/health`,
     timeout: 240_000,
     reuseExistingServer: false,

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Cenário do IndustrialSim Web",
+  "title": "Cenário do Instrumenta",
   "description": "Formato do scenario.json, versão 1. Gerado por ScenarioSchemaWriter; não edite à mão.",
   "type": "object",
   "additionalProperties": false,

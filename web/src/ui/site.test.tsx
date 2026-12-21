@@ -43,7 +43,7 @@ describe('barra global (T02)', () => {
     const docsLink = within(nav).getByRole('link', { name: 'Documentação' });
     expect(docsLink).toHaveAttribute('href', '/docs');
     expect(docsLink).not.toHaveAttribute('target');
-    expect(screen.getByRole('link', { name: 'IndustrialSim Web, página inicial' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Instrumenta, página inicial' })).toHaveAttribute(
       'href',
       '/',
     );

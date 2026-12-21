@@ -9,10 +9,10 @@ TestResults/
 tools/hart-poc/**/logs/
 
 # Build do web copiado para o servidor
-server/src/IndustrialSim.Server/wwwroot/
+server/src/Instrumenta.Server/wwwroot/
 
 # Gravações de ensaio do servidor em desenvolvimento (Etapa 5)
-server/src/IndustrialSim.Server/recordings/
+server/src/Instrumenta.Server/recordings/
 
 # Node / web
 node_modules/

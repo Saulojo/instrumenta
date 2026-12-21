@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Instrumenta.Core\Instrumenta.Core.csproj" />
+  </ItemGroup>
+
+  <!-- Cenários de teste e os cenários do produto, copiados para a pasta de saída (o núcleo não lê arquivos). -->
+  <ItemGroup>
+    <None Include="Scenarios\Files\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\..\scenarios\**\*.json" Link="ProductScenarios\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

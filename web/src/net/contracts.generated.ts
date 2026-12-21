@@ -1,4 +1,4 @@
-// Gerado por IndustrialSim.Contracts.TypeScriptWriter a partir do contrato C# (D05, D40).
+// Gerado por Instrumenta.Contracts.TypeScriptWriter a partir do contrato C# (D05, D40).
 // Não edite à mão: rode `npm run contracts` na pasta web.
 
 export interface AcceptPairingCommand {

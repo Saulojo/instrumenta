@@ -14,7 +14,7 @@
     "defaultTag": "padrão"
   },
   "app": {
-    "title": "IndustrialSim Web",
+    "title": "Instrumenta · simulador de plantas industriais",
     "subtitle": "Simulador de plantas industriais de processo contínuo",
     "home": "Início",
     "name": "Instrumenta"
@@ -561,7 +561,7 @@
   },
   "nav": {
     "label": "Menu principal",
-    "homeLink": "IndustrialSim Web, página inicial",
+    "homeLink": "Instrumenta, página inicial",
     "scenarios": "Cenários",
     "help": "Ajuda e guias",
     "docs": "Documentação"
@@ -717,7 +717,7 @@
   "docs": {
     "loading": "Carregando a documentação…",
     "eyebrow": "Documentação",
-    "heading": "Documentação do IndustrialSim Web",
+    "heading": "Documentação do Instrumenta",
     "intro": "Tudo o que você precisa para abrir uma planta, ligar o seu mestre Modbus e usar a IHM: um tutorial para começar, guias passo a passo para cada mestre e a referência dos sinais, das escalas e dos problemas comuns.",
     "home": "Documentação",
     "navLabel": "Guias",

@@ -205,7 +205,7 @@ test('critério 5: o CSV baixado tem os mesmos dados da gravação do servidor',
   const header = (lines.find((l) => l.startsWith('step,')) ?? '').split(',');
   const disturbanceColumn = header.indexOf('FV-103_command');
   expect(sha(prefix)).toBe(sha(downloaded));
-  expect(lines[0]).toBe('#format=industrialsim-recording/1');
+  expect(lines[0]).toBe('#format=instrumenta-recording/1');
   expect(lines.some((l) => /^\d/.test(l) && l.split(',')[disturbanceColumn] === '0.7')).toBe(true);
   expect(download.suggestedFilename()).toBe(`caldeira-${plantId.replaceAll('-', '')}.csv`);
 
