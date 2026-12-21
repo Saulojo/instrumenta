@@ -17,8 +17,7 @@
     "title": "IndustrialSim Web",
     "subtitle": "Simulador de plantas industriais de processo contínuo",
     "home": "Início",
-    "brandMain": "IndustrialSim",
-    "brandSuffix": "Web"
+    "name": "Instrumenta"
   },
   "scenarios": {
     "heading": "Abrir uma planta",

@@ -1,15 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- Favicon: o símbolo simplificado para 16 e 32 px (traço mais grosso e a resposta ao degrau reduzida a um
-       degrau), com cores que seguem o tema do sistema. -->
+  <!-- Favicon do Instrumenta (D61): o símbolo reforçado para 16 e 32 px (malha e tubulão com traço mais grosso,
+       seta maior e tubulão maior), com cores que seguem o tema do sistema. -->
   <style>
     .ink { stroke: #1A1D21; }
-    .acc { stroke: #1C5A91; }
+    .head { fill: #1A1D21; }
+    .acc { fill: #1C5A91; }
     @media (prefers-color-scheme: dark) {
       .ink { stroke: #E7EAED; }
-      .acc { stroke: #8CC2F2; }
+      .head { fill: #E7EAED; }
+      .acc { fill: #8CC2F2; }
     }
   </style>
-  <circle class="ink" cx="32" cy="32" r="26" fill="none" stroke-width="7"/>
-  <path class="ink" d="M6 33 H58" fill="none" stroke-width="7"/>
-  <path class="acc" d="M15 25 H25 L31 15 H49" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="ink" d="M52.78 44 A24 24 0 1 1 52.78 20" fill="none" stroke-width="7" stroke-linecap="round"/>
+  <path class="head" d="M57.78 28.66 L59.28 16.25 L46.29 23.75 Z"/>
+  <path class="acc" d="M16 32 H48 A11 11 0 0 1 37 43 H27 A11 11 0 0 1 16 32 Z"/>
+  <rect class="ink" x="16" y="21" width="32" height="22" rx="11" fill="none" stroke-width="5"/>
 </svg>

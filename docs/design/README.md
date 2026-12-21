@@ -10,7 +10,7 @@ Entregáveis da Etapa D1 (prototipagem), concluída em 25/11/2026, conforme `doc
 | A | Mapa de telas e fluxos | [`mapa-de-telas.md`](mapa-de-telas.md) | pronto |
 | B | Wireframes de baixa fidelidade | Artifact (link abaixo) | pronto |
 | C | Guia de identidade visual | [`identidade-visual.md`](identidade-visual.md) e Artifact (link abaixo) | pronto |
-| C | Logotipo | [`logo/`](logo/) | conceito B escolhido em 23/11; falta converter o nome em curvas (autor, Inkscape ou Figma) |
+| C | Logotipo | [`logo/`](logo/) | conceito B escolhido em 23/11; trocado em 21/12 pela malha em volta do tubulão (D61), com o nome em curvas, na Etapa N |
 | C | Tokens (fonte para a D2) | [`tokens.json`](tokens.json) | pronto |
 | C | Verificação de contraste WCAG 2.2 AA | [`contraste.md`](contraste.md) e `tools/design/contraste.mjs` | 98 pares, todos passam |
 | D | Protótipo navegável de alta fidelidade | Artifact (link abaixo) | todas as telas T01–T25 e estados E01–E10; aprovado pelo orientador em 25/11 |

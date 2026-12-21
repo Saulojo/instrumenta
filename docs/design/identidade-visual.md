@@ -1,44 +1,45 @@
 # Guia de identidade visual
 
-Etapa D1, parte C. Logotipo escolhido pelo autor em 23/11/2026 (conceito B). Os valores ficam em [`tokens.json`](tokens.json), que é a fonte da Etapa D2; este guia explica como usá-los. Prancha visual: canvas "IndustrialSim · Identidade visual" (link em [`README.md`](README.md)).
+Etapa D1, parte C, com o nome e o logotipo trocados na Etapa N (D60 e D61). Os valores ficam em [`tokens.json`](tokens.json), que é a fonte da Etapa D2; este guia explica como usá-los. Prancha visual da D1 (com o nome e o logotipo antigos): canvas de identidade visual (link em [`README.md`](README.md)).
 
 ## Nome
 
-**IndustrialSim Web**, mantido pelo autor em 23/11/2026. No logotipo, "IndustrialSim" em semibold e "Web" em peso normal, na cor de texto secundário.
+**Instrumenta** (D60, 16/12/2026), um nome só em todo lugar. Junto do nome, no título do site, no README e na descrição do repositório, vai o complemento fixo "simulador de plantas industriais" (em inglês, "industrial process plant simulator"). No logotipo, o nome vai em IBM Plex Sans semibold, na cor do texto. Até 16/12/2026 o nome era "IndustrialSim Web" (D48).
 
 ## Logotipo
 
-**Escolhido: conceito B, Instrumento.** O balão de instrumento da ISA-5.1 (círculo com linha horizontal: instrumento no painel) com uma resposta ao degrau na metade de cima, como numa tendência. Ele fala com quem é da área e vale para qualquer cenário, não só para a caldeira.
+**Escolhido em 21/12/2026 (D61): a malha de controle em volta de um tubulão.** Um arco quase fechado terminado em seta, como uma malha realimentada, em volta de um tubulão horizontal com o nível de água em destaque. Junta o controle em malha fechada, que é o que o aluno faz com o seu CLP, e a caldeira com tubulão, a primeira planta. O desenho de origem é a "Logo 3" do quadro de nomes e logos: [`logo/propostas-nome/instrumenta-ciclo-simbolo.svg`](logo/propostas-nome/instrumenta-ciclo-simbolo.svg).
 
 | Arquivo | Uso |
 | --- | --- |
-| [`logo/simbolo.svg`](logo/simbolo.svg), [`logo/simbolo-escuro.svg`](logo/simbolo-escuro.svg) | Símbolo sozinho, só caminhos, para fundo claro e escuro (a partir de 32 px) |
-| [`logo/favicon.svg`](logo/favicon.svg) | Favicon: traço mais grosso e a curva reduzida a um degrau, legível em 16 px; segue o tema do sistema |
-| [`logo/logo.svg`](logo/logo.svg), [`logo/logo-escuro.svg`](logo/logo-escuro.svg), [`logo/logo-mono.svg`](logo/logo-mono.svg) | Logotipo completo (símbolo e nome), claro, escuro e monocromático. **O nome ainda é texto: falta converter em curvas** |
+| [`logo/simbolo.svg`](logo/simbolo.svg), [`logo/simbolo-escuro.svg`](logo/simbolo-escuro.svg), [`logo/simbolo-mono.svg`](logo/simbolo-mono.svg) | Símbolo sozinho, só formas, claro, escuro e monocromático (a partir de 24 px) |
+| [`logo/favicon.svg`](logo/favicon.svg) | Favicon: malha e tubulão com traço mais grosso, seta e tubulão maiores, legível em 16 px; segue o tema do sistema. O do site (`web/public/favicon.svg`) é cópia dele |
+| [`logo/logo.svg`](logo/logo.svg), [`logo/logo-escuro.svg`](logo/logo-escuro.svg), [`logo/logo-mono.svg`](logo/logo-mono.svg) | Logotipo completo (símbolo e nome), claro, escuro e monocromático, com o nome em curvas (não depende da fonte instalada) |
 
-Os três conceitos apresentados ficam em [`logo/conceitos/`](logo/conceitos/), como registro da escolha:
+No site, o logotipo é o componente `web/src/ui/shell/Logo.tsx`: o mesmo símbolo, com as cores pelos tokens, e o nome como texto na fonte do site. Os arquivos saem de [`tools/design/logo.py`](../../tools/design/logo.py), que converte o nome em curvas com a própria IBM Plex Sans SemiBold; [`tools/design/logo-prancha.mjs`](../../tools/design/logo-prancha.mjs) desenha o favicon em 16 e 32 px nos dois temas para conferir a legibilidade, e `node --test tools/design/` confere que cada versão usa só as cores dos tokens do seu tema.
+
+Os conceitos da D1 ficam em [`logo/conceitos/`](logo/conceitos/), e as propostas de nome e logo de dezembro em [`logo/propostas-nome/`](logo/propostas-nome/), como registro das escolhas. O conceito B (balão de instrumento da ISA-5.1 com uma resposta ao degrau) foi o logotipo de 23/11 a 21/12/2026:
 
 | Conceito | Símbolo | A favor | Contra |
 | --- | --- | --- | --- |
 | A · Tubulão | O tubulão da caldeira com o nível de água e a saída de vapor | O mais legível em 16 px; diz "planta de processo" de imediato | Preso à caldeira quando vierem outros cenários |
-| **B · Instrumento (escolhido)** | O balão de instrumento da ISA-5.1 com uma resposta ao degrau | Fala com quem é da área e vale para qualquer cenário | A curva some em 16 px; resolvido com o favicon simplificado |
+| B · Instrumento (D48, até 21/12/2026) | O balão de instrumento da ISA-5.1 com uma resposta ao degrau | Fala com quem é da área e vale para qualquer cenário | A curva some em 16 px; resolvido com o favicon simplificado |
 | C · Malha fechada | A seta de realimentação em volta do tubulão | Conta a ideia do produto: o seu controle fecha a malha | Lembra o ícone de "atualizar" em tamanho pequeno |
+
+O logotipo da D61 retoma a ideia do conceito C, redesenhada: a seta fica no fim do arco, com uma abertura à direita, e o tubulão ganha o nível de água no destaque, o que o afasta do ícone de "atualizar".
 
 **Regras de uso:**
 
 - **Versões:**
-  - clara: traço em `text` e acento em `accent`;
-  - escura: traço em `text` do tema escuro e acento em `accent` do tema escuro;
+  - clara: malha, seta, tubulão e nome em `text`; nível de água em `accent`;
+  - escura: as mesmas partes em `text` e `accent` do tema escuro;
   - monocromática: tudo em `text`.
+- **Contraste:** `text` e `accent` sobre `bg` e `surface` passam do 4,5:1 nos dois temas ([`contraste.md`](contraste.md)).
 - **Área de proteção:** um quarto da altura do símbolo em volta de tudo.
-- **Tamanho mínimo:** o símbolo sozinho em 16 px (favicon); o logotipo completo com 120 px de largura.
-- **Não fazer:** girar, esticar, mudar cores fora das versões, pôr sombra ou gradiente, colocar o símbolo sobre fotos sem fundo liso.
+- **Tamanho mínimo:** o símbolo completo em 24 px; abaixo disso, o favicon (16 e 32 px); o logotipo completo com 120 px de largura.
+- **Não fazer:** girar, esticar, espelhar (a seta indica o sentido da malha), mudar cores fora das versões, pôr sombra ou gradiente, colocar o símbolo sobre fotos sem fundo liso.
 
-**Arquivo final (com o autor):** os SVGs de `logo/` servem de base. Nos três arquivos `logo*.svg`, o nome está como `<text>` e precisa virar curvas, para não depender da fonte instalada:
-- no Inkscape: selecionar o texto e usar **Caminho › Objeto para caminho**, depois salvar como "SVG simples";
-- no Figma: **Outline stroke** / **Flatten**.
-
-A partir desse arquivo saem favicon (16, 32 e 48 px), ícone de app (192 e 512 px, para o PWA da Fase 4) e a versão para o cabeçalho do mapa de I/O impresso.
+A partir desses arquivos saem o ícone de app (192 e 512 px, para o PWA) quando ele for preciso.
 
 ## Paleta
 
