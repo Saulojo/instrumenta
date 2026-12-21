@@ -1,0 +1,12 @@
+== 11 gravações conferidas na pasta nova
+== Serviço e configurações do systemd/journald
+== sysctl renomeado
+vm.swappiness = 10
+== Pastas
+== Usuário
+== Arquivos antigos em ~azureuser
+== Depois
+nenhum arquivo com o nome antigo
+id: ‘industrialsim’: no such user
+active
+active
