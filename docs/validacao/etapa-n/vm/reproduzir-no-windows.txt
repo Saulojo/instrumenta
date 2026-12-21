@@ -1,0 +1,13 @@
+Gravação feita na VM (Linux, 21/12/2026), reproduzida no Windows (dotnet run -c Release --project server/src/Instrumenta.SimRun):
+Reproduzidos 4730 passos (47.3 s); 801 linhas em gravacao-vm-copia.csv.
+SHA-256 da gravação: 99BB548BFDC0AA229167A3D09E74FE3F795BE2F2F04C996C14A6FFD0BA1801B0
+SHA-256 da cópia:    47947C911D96BE4C48227C2BE29A948D4ED183188657504EF80E4AFA69F9B9F9
+Os arquivos são diferentes.
+
+Única diferença (diff, linha 153 de 807, FT-102 no passo 1038):
+153c153
+< 1038, 10.38, 1, 22229, 13824, 0, 0, 0, 0, 0, 0, 0, 0, 24, Counts27648, HighWordFirst, 0, 2, 1, 1, 0.8040002893518519, 0.5, 0.5, 0.5989871779628945, 999817.2577351859, 2.012718580672193, 1.9926093709
+607502, 0.8275048643388093, 0.5, 0.5, 1, 0, 0, 0, 0, 0
+---
+> 1038, 10.38, 1, 22229, 13824, 0, 0, 0, 0, 0, 0, 0, 0, 24, Counts27648, HighWordFirst, 0, 2, 1, 1, 0.8040002893518519, 0.5, 0.5, 0.5989871779628945, 999817.2577351859, 2.012718580672193, 1.9926093709
+607504, 0.8275048643388093, 0.5, 0.5, 1, 0, 0, 0, 0, 0
