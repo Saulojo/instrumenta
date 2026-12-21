@@ -354,7 +354,7 @@
   },
   "forced": {
     "heading": "Valores forçados",
-    "hint": "O mestre lê estes valores no lugar da medição, até serem liberados.",
+    "hint": "O mestre lê estes valores no lugar da medição, até serem liberados. Só a leitura muda: o processo continua igual.",
     "release": "Liberar"
   },
   "log": {
@@ -491,7 +491,7 @@
     "close": "Fechar detalhe",
     "normal": "Normal",
     "forceHeading": "Forçar valor",
-    "forceHint": "O mestre passa a ler este valor no lugar da medição, até você liberar.",
+    "forceHint": "O mestre passa a ler este valor no lugar da medição, até você liberar. Só a leitura muda: o processo continua igual.",
     "transmitter": {
       "level": "Transmissor de nível · HART",
       "pressure": "Transmissor de pressão · HART",
