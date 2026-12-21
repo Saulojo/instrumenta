@@ -196,14 +196,16 @@ Problema achado e corrigido (`f7812a8`):
 - **Teste:** na VM, simulando instalação nova, atualização e o mesmo pacote de novo, com `-f` e com `-e`.
 - **Na VM:** o link errado foi removido e o script corrigido copiado.
 
-Ainda na VM, com o nome antigo (a remover só com a confirmação do autor):
+Limpeza da instalação antiga, com a confirmação do autor (`vm/limpar.sh`, `vm/limpar.log`). O script só remove se o `instrumenta` estiver ativo e as 11 gravações conferirem byte a byte na pasta nova. Depois:
 
-- `/opt/industrialsim`, `/etc/industrialsim`, `/var/lib/industrialsim` (as gravações já estão copiadas);
-- o usuário `industrialsim`;
-- a unidade `industrialsim.service`, já desabilitada;
-- `/etc/systemd/journald.conf.d/industrialsim.conf`;
-- `/etc/sysctl.d/90-industrialsim.conf`, que o `instalar.sh` não recria quando a troca já está ativa;
-- o pacote antigo e a cópia antiga de `deploy/` em `~azureuser`.
+- foram removidos `/opt/industrialsim`, `/etc/industrialsim` e `/var/lib/industrialsim`;
+- foram removidos o usuário `industrialsim`, a unidade `industrialsim.service` e `/etc/systemd/journald.conf.d/industrialsim.conf`;
+- foram removidos o pacote antigo e a cópia antiga de `deploy/` em `~azureuser`;
+- `/etc/sysctl.d/90-industrialsim.conf` foi renomeado para `90-instrumenta.conf` (o `instalar.sh` não o recria quando a troca já está ativa);
+- `find / -xdev -iname "*industrialsim*"` não acha nada;
+- `instrumenta` e `caddy` continuam ativos, e o `/api/health` responde.
+
+O script da migração está em `vm/migrar.sh`.
 
 A prova HART em `~azureuser/hart-poc` não roda como serviço e não mudou.
 
@@ -217,7 +219,9 @@ A gravação feita na VM (Linux) foi reproduzida no Windows:
 
 A validação da Etapa 1 já deixou registrado que "Igualdade bit a bit entre Windows e Linux não foi testada". A causa provável são as funções de `Math` que dependem da biblioteca matemática do sistema (`Exp`, `Log`, `Pow`, por exemplo na válvula de igual porcentagem). Não tem relação com a troca do nome. O RNF02 vale em cada plataforma, como os testes de hash mostram no CI. A igualdade entre plataformas fica como pendência para uma etapa própria.
 
-## Decisão nova proposta (D62)
+## Decisão nova (D62)
+
+Registrada no descritivo com a confirmação do autor; o texto abaixo é o resumo.
 
 > **D62** (21/12/2026, Etapa N) Compatibilidade com o nome antigo:
 >
@@ -229,4 +233,4 @@ A validação da Etapa 1 já deixou registrado que "Igualdade bit a bit entre Wi
 >
 > **Alternativa descartada:** recusar os arquivos antigos ou perder as preferências.
 
-A D34 ganharia a nota "(formato renomeado na Etapa N, D62)".
+A D34 ganhou a nota "formato renomeado na Etapa N, pela D62". Critérios marcados em `docs/plano.md` e linha "Estado atual" do descritivo atualizada em 21/12/2026.
