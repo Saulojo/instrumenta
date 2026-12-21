@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Instala ou atualiza o servidor na VM (D10, Etapa 9A), como root, a partir de um pacote de deploy/empacotar.sh.
-# Confere o SHA-256 (se o .sha256 estiver ao lado), extrai em /opt/industrialsim/versoes/, aponta
-# /opt/industrialsim/atual para a versão nova, reinicia o serviço e espera o /api/health. Se o servidor não
+# Confere o SHA-256 (se o .sha256 estiver ao lado), extrai em /opt/instrumenta/versoes/, aponta
+# /opt/instrumenta/atual para a versão nova, reinicia o serviço e espera o /api/health. Se o servidor não
 # responder em 60 s, volta sozinho para a versão anterior.
 #
 # Atenção: reiniciar o serviço encerra as plantas em execução (até a Etapa 10, elas só existem na memória).
 #
-# Uso: sudo deploy/atualizar.sh <industrialsim-...-linux-x64.tar.gz>
+# Uso: sudo deploy/atualizar.sh <instrumenta-...-linux-x64.tar.gz>
 set -euo pipefail
 
 if [ "$#" -ne 1 ]; then
@@ -15,7 +15,7 @@ if [ "$#" -ne 1 ]; then
 fi
 
 pacote="$(realpath "$1")"
-base=/opt/industrialsim
+base=/opt/instrumenta
 versoes="$base/versoes"
 manter=3
 
@@ -46,7 +46,7 @@ tar -C "$versoes" -xzf "$pacote"
 chown -R root:root "$versoes/$nome"
 chmod -R go-w "$versoes/$nome"
 # Um pacote feito no Windows (Git Bash) pode chegar sem o bit de execução.
-chmod 755 "$versoes/$nome/IndustrialSim.Server"
+chmod 755 "$versoes/$nome/Instrumenta.Server"
 
 anterior="$(readlink -f "$base/atual" 2>/dev/null || true)"
 ln -sfn "$versoes/$nome" "$base/atual.novo"
@@ -66,17 +66,17 @@ saude() {
 }
 
 echo "== Reiniciando o serviço"
-systemctl restart industrialsim
+systemctl restart instrumenta
 if saude; then
   echo "Servidor no ar: $(curl -sf http://127.0.0.1:5080/api/health)"
 else
   echo "O servidor não respondeu em 60 s. Últimas linhas do log:" >&2
-  journalctl -u industrialsim -n 30 --no-pager >&2 || true
+  journalctl -u instrumenta -n 30 --no-pager >&2 || true
   if [ -n "$anterior" ] && [ "$anterior" != "$versoes/$nome" ]; then
     echo "Voltando para $(basename "$anterior") ..." >&2
     ln -sfn "$anterior" "$base/atual.novo"
     mv -T "$base/atual.novo" "$base/atual"
-    systemctl restart industrialsim
+    systemctl restart instrumenta
     saude && echo "Versão anterior de volta no ar." >&2
   fi
   exit 1

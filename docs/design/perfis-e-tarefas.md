@@ -1,6 +1,6 @@
 # Perfis e tarefas
 
-Etapa D1, parte A. Quem usa o IndustrialSim Web, em que situação e para fazer o quê. Os perfis vêm do público descrito no descritivo (seção "Visão geral e objetivo" e "Plantas, contas e colaboração") e das formas de uso previstas (visitante, usuário com conta, professor). As tarefas alimentam o mapa de telas (`mapa-de-telas.md`) e o roteiro do teste (`teste/roteiro.md`, parte E).
+Etapa D1, parte A. Quem usa o Instrumenta, em que situação e para fazer o quê. Os perfis vêm do público descrito no descritivo (seção "Visão geral e objetivo" e "Plantas, contas e colaboração") e das formas de uso previstas (visitante, usuário com conta, professor). As tarefas alimentam o mapa de telas (`mapa-de-telas.md`) e o roteiro do teste (`teste/roteiro.md`, parte E).
 
 Os perfis são descrições de uso, não pessoas reais nem personas inventadas com nome e foto: cada um junta o que o descritivo e o plano já dizem sobre aquele tipo de usuário.
 

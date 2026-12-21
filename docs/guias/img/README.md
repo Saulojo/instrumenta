@@ -2,7 +2,7 @@
 
 As imagens aparecem nos guias do repositório (GitHub) e na documentação do site (`/docs`). No Markdown, `![texto alternativo](img/arquivo.png "legenda")`: o texto alternativo descreve a imagem para quem não a vê; a legenda aparece embaixo dela no site.
 
-## Telas do IndustrialSim
+## Telas do Instrumenta
 
 Geradas pelos testes de telas, com os dados fixos (`web/ui-tests/docs-images.spec.ts`). Quando a tela mudar, refaça:
 

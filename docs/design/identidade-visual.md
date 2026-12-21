@@ -4,7 +4,7 @@ Etapa D1, parte C, com o nome e o logotipo trocados na Etapa N (D60 e D61). Os v
 
 ## Nome
 
-**Instrumenta** (D60, 16/12/2026), um nome só em todo lugar. Junto do nome, no título do site, no README e na descrição do repositório, vai o complemento fixo "simulador de plantas industriais" (em inglês, "industrial process plant simulator"). No logotipo, o nome vai em IBM Plex Sans semibold, na cor do texto. Até 16/12/2026 o nome era "IndustrialSim Web" (D48).
+**Instrumenta** (D60, 16/12/2026), um nome só em todo lugar. Junto do nome, no título do site, no README e na descrição do repositório, vai o complemento fixo "simulador de plantas industriais" (em inglês, "industrial process plant simulator"). No logotipo, o nome vai em IBM Plex Sans semibold, na cor do texto. Até 16/12/2026 o nome era o da D48, trocado na Etapa N.
 
 ## Logotipo
 
