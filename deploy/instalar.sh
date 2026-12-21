@@ -6,7 +6,7 @@
 # Uso: sudo deploy/instalar.sh <domínio> <IP público da VM>
 #   ex.: sudo REDE_SSH=any deploy/instalar.sh instrumenta.chilecentral.cloudapp.azure.com 20.0.0.10
 #   (REDE_SSH vai para o deploy/firewall.sh; no Azure é any, porque o NSG já limita o SSH ao IP do autor.)
-# Pode ser repetido: não sobrescreve /etc/industrialsim/industrialsim.env se ele já existir.
+# Pode ser repetido: não sobrescreve /etc/instrumenta/instrumenta.env se ele já existir.
 set -euo pipefail
 
 if [ "$#" -ne 2 ]; then
@@ -42,8 +42,8 @@ if [ "$mem_kb" -lt 2097152 ] && [ -z "$(swapon --show=NAME --noheadings)" ]; the
   fi
   swapon /swapfile
   grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
-  echo 'vm.swappiness=10' > /etc/sysctl.d/90-industrialsim.conf
-  sysctl -p /etc/sysctl.d/90-industrialsim.conf
+  echo 'vm.swappiness=10' > /etc/sysctl.d/90-instrumenta.conf
+  sysctl -p /etc/sysctl.d/90-instrumenta.conf
 else
   echo "Não precisa (memória de $((mem_kb / 1024)) MiB ou troca já ativa)."
 fi
@@ -67,30 +67,30 @@ fi
 apt-get install -y caddy
 
 echo "== Usuário e pastas do serviço"
-if ! id industrialsim > /dev/null 2>&1; then
-  useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin industrialsim
+if ! id instrumenta > /dev/null 2>&1; then
+  useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin instrumenta
 fi
-install -d -m 755 /opt/industrialsim /opt/industrialsim/versoes
-install -d -m 750 -o industrialsim -g industrialsim /var/lib/industrialsim /var/lib/industrialsim/recordings
-install -d -m 755 /etc/industrialsim
+install -d -m 755 /opt/instrumenta /opt/instrumenta/versoes
+install -d -m 750 -o instrumenta -g instrumenta /var/lib/instrumenta /var/lib/instrumenta/recordings
+install -d -m 755 /etc/instrumenta
 
 echo "== Configuração do servidor"
-if [ ! -f /etc/industrialsim/industrialsim.env ]; then
-  sed "s/IP_PUBLICO/$ip_publico/" "$aqui/industrialsim.env.exemplo" > /etc/industrialsim/industrialsim.env
-  chmod 640 /etc/industrialsim/industrialsim.env
-  chgrp industrialsim /etc/industrialsim/industrialsim.env
+if [ ! -f /etc/instrumenta/instrumenta.env ]; then
+  sed "s/IP_PUBLICO/$ip_publico/" "$aqui/instrumenta.env.exemplo" > /etc/instrumenta/instrumenta.env
+  chmod 640 /etc/instrumenta/instrumenta.env
+  chgrp instrumenta /etc/instrumenta/instrumenta.env
 else
-  echo "/etc/industrialsim/industrialsim.env já existe; mantido."
+  echo "/etc/instrumenta/instrumenta.env já existe; mantido."
 fi
 
 echo "== systemd e journald"
-install -m 644 "$aqui/systemd/industrialsim.service" /etc/systemd/system/industrialsim.service
+install -m 644 "$aqui/systemd/instrumenta.service" /etc/systemd/system/instrumenta.service
 install -d -m 755 /etc/systemd/journald.conf.d
-install -m 644 "$aqui/journald/industrialsim.conf" /etc/systemd/journald.conf.d/industrialsim.conf
+install -m 644 "$aqui/journald/instrumenta.conf" /etc/systemd/journald.conf.d/instrumenta.conf
 systemctl daemon-reload
 systemctl restart systemd-journald
 # Liga o serviço no boot; ele só sobe de fato quando houver uma versão instalada (deploy/atualizar.sh).
-systemctl enable industrialsim
+systemctl enable instrumenta
 
 echo "== Caddy"
 sed "s/DOMINIO/$dominio/" "$aqui/caddy/Caddyfile" > /etc/caddy/Caddyfile

@@ -1,4 +1,4 @@
-# IndustrialSim Web — instruções para o Claude Code
+# Instrumenta — instruções para o Claude Code
 
 Simulador de plantas industriais de processo contínuo que roda no navegador, aberto ao público, para ensino e pesquisa (iniciação científica). A planta é controlada por qualquer mestre Modbus TCP (CLP real, PLCSIM Advanced, CODESYS, OpenPLC, SCADA, script) e tem instrumentos HART.
 

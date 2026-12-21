@@ -6,7 +6,7 @@ Você vai precisar de:
 
 - um navegador atualizado;
 - o [Python](https://www.python.org/downloads/) 3.10 ou mais novo, no computador que vai fazer o papel de mestre;
-- acesso à rede do servidor do IndustrialSim Web (no laboratório, a rede local; no seu PC, o próprio computador).
+- acesso à rede do servidor do Instrumenta (no laboratório, a rede local; no seu PC, o próprio computador).
 
 ## Abrir uma planta
 

@@ -1,19 +1,19 @@
-# Serviço do servidor do IndustrialSim Web (D10, Etapa 9A): site, API, WebSocket e Modbus TCP num processo só.
+# Serviço do servidor do Instrumenta (D10, Etapa 9A): site, API, WebSocket e Modbus TCP num processo só.
 # Instalado em /etc/systemd/system/ por deploy/instalar.sh. O site só escuta no loopback (o Caddy faz o HTTPS na
 # 443); o Modbus escuta em todas as interfaces, na faixa de portas de planta.
 [Unit]
-Description=IndustrialSim Web (site, WebSocket e Modbus TCP)
+Description=Instrumenta (site, WebSocket e Modbus TCP)
 Wants=network-online.target
 After=network-online.target
 
 [Service]
 Type=exec
-User=industrialsim
-Group=industrialsim
-WorkingDirectory=/opt/industrialsim/atual
-ExecStart=/opt/industrialsim/atual/IndustrialSim.Server
-EnvironmentFile=/etc/industrialsim/industrialsim.env
-SyslogIdentifier=industrialsim
+User=instrumenta
+Group=instrumenta
+WorkingDirectory=/opt/instrumenta/atual
+ExecStart=/opt/instrumenta/atual/Instrumenta.Server
+EnvironmentFile=/etc/instrumenta/instrumenta.env
+SyslogIdentifier=instrumenta
 
 # Reinício em falha e parada limpa: o SIGTERM encerra as plantas e as threads do laço (Etapa 5).
 Restart=always
@@ -24,14 +24,14 @@ TimeoutStopSec=20
 # Uma conexão por mestre e por navegador; folga para o ensaio de carga crescente.
 LimitNOFILE=65536
 
-# Endurecimento: só /var/lib/industrialsim (gravações dos ensaios) é gravável. MemoryDenyWriteExecute fica
+# Endurecimento: só /var/lib/instrumenta (gravações dos ensaios) é gravável. MemoryDenyWriteExecute fica
 # desligado porque o JIT do .NET precisa de memória gravável e executável.
 NoNewPrivileges=true
 PrivateTmp=true
 PrivateDevices=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=/var/lib/industrialsim
+ReadWritePaths=/var/lib/instrumenta
 ProtectKernelTunables=true
 ProtectKernelModules=true
 ProtectKernelLogs=true

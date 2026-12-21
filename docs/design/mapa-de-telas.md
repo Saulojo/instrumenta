@@ -1,6 +1,6 @@
 # Mapa de telas e fluxos
 
-Etapa D1, parte A. Lista todas as telas do IndustrialSim Web (as que já existem e as das Fases 2 a 4), como se chega a cada uma e os fluxos dos perfis de `perfis-e-tarefas.md`. Cada tela tem um identificador (T01…) usado nos wireframes, no protótipo, no roteiro do teste e no relatório.
+Etapa D1, parte A. Lista todas as telas do Instrumenta (as que já existem e as das Fases 2 a 4), como se chega a cada uma e os fluxos dos perfis de `perfis-e-tarefas.md`. Cada tela tem um identificador (T01…) usado nos wireframes, no protótipo, no roteiro do teste e no relatório.
 
 Critério da D1 ligado a este arquivo: "todas as telas do mapa existem no protótipo e cobrem os fluxos do visitante, do aluno e do professor". A coluna "Prancha" traz o arquivo da prancha nos wireframes (`wf:`, parte B) e, depois, no protótipo (`pt:`, parte D); a correspondência é conferida por script na parte F. Links dos canvases em `README.md`.
 
@@ -229,7 +229,7 @@ Os textos das telas novas ainda não existem nos arquivos de idioma. Na parte D,
   },
   "nav": {
     "label": "Menu principal",
-    "homeLink": "IndustrialSim Web, página inicial",
+    "homeLink": "Instrumenta, página inicial",
     "scenarios": "Cenários",
     "myPlants": "Minhas plantas",
     "classes": "Turmas",

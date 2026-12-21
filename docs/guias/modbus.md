@@ -10,7 +10,7 @@ Assim que a planta abre, a faixa **Conecte seu mestre Modbus** mostra o que conf
 
 | Campo | O que é |
 | --- | --- |
-| Servidor | Endereço IP do servidor do IndustrialSim Web. No mesmo computador do servidor, `127.0.0.1`. |
+| Servidor | Endereço IP do servidor do Instrumenta. No mesmo computador do servidor, `127.0.0.1`. |
 | Porta | A porta Modbus TCP desta planta, entre 15000 e 15999. Cada planta tem a sua. |
 | Unit ID | O endereço de escravo a que a planta responde: 1, por padrão. |
 | Formato analógico | Como as medições e os comandos analógicos viajam: 0–27648 (Siemens), por padrão. Veja [Mapa Modbus e escala](mapa-e-escala.md). |

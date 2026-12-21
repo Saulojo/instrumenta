@@ -1,12 +1,18 @@
-# IndustrialSim Web
+# Instrumenta — simulador de plantas industriais
 
-Simulador de plantas industriais de processo contínuo que roda no navegador, para ensino e pesquisa em automação, instrumentação e controle. A planta roda no servidor e é controlada por qualquer mestre Modbus TCP (CLP real, PLCSIM Advanced, CODESYS, OpenPLC, SCADA ou script). Os instrumentos falam HART.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/design/logo/logo-escuro.svg">
+  <img src="docs/design/logo/logo.svg" alt="Instrumenta" height="48">
+</picture>
 
+Simulador de plantas industriais de processo contínuo que roda no navegador, para ensino e pesquisa em automação, instrumentação e controle. A planta roda no servidor e é controlada por qualquer mestre Modbus TCP (CLP real, PLCSIM Advanced, CODESYS, OpenPLC, SCADA ou script). Os instrumentos falam HART. Projeto de iniciação científica na Universidade Federal de Uberlândia (UFU).
+
+- Site: <https://instrumenta.chilecentral.cloudapp.azure.com> (hospedagem de desenvolvimento)
 - Requisitos, decisões e arquitetura: [docs/descritivo.md](docs/descritivo.md)
 - Etapas e critérios de validação: [docs/plano.md](docs/plano.md)
 - Evidências de cada etapa: [docs/validacao/](docs/validacao/)
 
-> Estado: Etapa 0 (fundação do repositório e CI). Ainda não há simulação; o site só mostra a versão do servidor.
+> Estado: Marco 1 (MVP) no ar; a linha "Estado atual" do [descritivo](docs/descritivo.md) diz a etapa em andamento.
 
 ## Pré-requisitos
 
@@ -36,11 +42,11 @@ Os comandos abaixo valem para Windows (Git Bash ou PowerShell), Linux e macOS.
 1. Clone o repositório:
 
    ```bash
-   git clone https://github.com/Saulojo/industrialsim-web.git
+   git clone https://github.com/Saulojo/instrumenta.git
    ```
 
    ```bash
-   cd industrialsim-web
+   cd instrumenta
    ```
 
 2. Backend: compile e rode os testes.
@@ -81,12 +87,12 @@ Os comandos abaixo valem para Windows (Git Bash ou PowerShell), Linux e macOS.
    npm run build
    ```
 
-   O `npm run build` grava o site em `server/src/IndustrialSim.Server/wwwroot/`.
+   O `npm run build` grava o site em `server/src/Instrumenta.Server/wwwroot/`.
 
 4. Suba o servidor:
 
    ```bash
-   cd ../server/src/IndustrialSim.Server
+   cd ../server/src/Instrumenta.Server
    ```
 
    ```bash
@@ -102,7 +108,7 @@ Para editar a interface com recarga automática, use dois terminais:
 - Terminal 1, servidor (a partir da raiz):
 
   ```bash
-  dotnet run --project server/src/IndustrialSim.Server
+  dotnet run --project server/src/Instrumenta.Server
   ```
 
 - Terminal 2, Vite (a partir de `web/`):
@@ -131,8 +137,8 @@ Abra o endereço que o Vite mostrar (normalmente <http://localhost:5173>). As ch
 ## Estrutura
 
 ```text
-industrialsim-web/
-├─ server/      solução .NET 10 (IndustrialSim.sln): src/ e tests/
+instrumenta/
+├─ server/      solução .NET 10 (Instrumenta.sln): src/ e tests/
 ├─ web/         site: Vite, React, TypeScript, i18next
 ├─ scenarios/   pacotes de cenário (a partir da Etapa 3)
 ├─ tools/       implementações de referência para validação cruzada

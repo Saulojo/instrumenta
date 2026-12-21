@@ -1,8 +1,8 @@
-# IndustrialSim Web — Plano de Desenvolvimento
+# Instrumenta — Plano de Desenvolvimento
 
 Nov 9, 2026 · @Saulo
 
-O plano tem 24 etapas em 4 fases, mais uma trilha de design com 2 etapas (D1 e D2). Cada etapa cabe em um chat e só termina com todos os seus critérios de validação verificados. O contexto técnico está no documento “IndustrialSim Web — Descritivo do Projeto”.
+O plano tem 24 etapas em 4 fases, mais uma trilha de design com 2 etapas (D1 e D2). Cada etapa cabe em um chat e só termina com todos os seus critérios de validação verificados. O contexto técnico está no documento “Instrumenta — Descritivo do Projeto”.
 
 ## Como usar este plano
 
@@ -91,7 +91,7 @@ Evidências: `docs/validacao/etapa-00.md`.
 
 **Escopo**
 
-- Criar em `IndustrialSim.Core`, do zero: integrador RK4 (escalar e vetorial), atuador de 1ª ordem, modelo de tanque e conversão de função de transferência para espaço de estados.
+- Criar em `Instrumenta.Core`, do zero: integrador RK4 (escalar e vetorial), atuador de 1ª ordem, modelo de tanque e conversão de função de transferência para espaço de estados.
 - Bomba comandável desde o início (o protótipo forçava a bomba ligada a cada passo; não repetir). Nenhum controlador dentro da planta; um PID existe só nos testes, como referência.
 - Relógio de simulação de passo fixo e gerador pseudoaleatório com semente, para ruído.
 - Abstração de componente: estado, entradas, saídas e `Step(dt)`, com sinais nomeados.
@@ -265,7 +265,7 @@ Evidências: `docs/validacao/etapa-05.md`. O ensaio de carga foi medido no PC de
 
 **Escopo**
 
-- Criar o servidor Modbus, sobre uma biblioteca escolhida na etapa (NModbus ou FluentModbus), em `IndustrialSim.Modbus`, ligado à imagem de I/O da planta.
+- Criar o servidor Modbus, sobre uma biblioteca escolhida na etapa (NModbus ou FluentModbus), em `Instrumenta.Modbus`, ligado à imagem de I/O da planta.
 - Portas na faixa configurada (padrão 15000–15999), liberadas ao fim da planta; Unit ID configurável.
 - Pareamento por IP (por API nesta etapa; a tela vem na Etapa 7): conexão pendente, aceitar ou recusar, lista de IPs autorizados, recusa dos demais, retirada de autorização.
 - Registro de autor (IP) e horário da última escrita em cada registrador, para o monitor da Etapa 8.
@@ -291,7 +291,7 @@ Evidências: `docs/validacao/etapa-06.md`.
 
 **Escopo**
 
-- Contrato em `IndustrialSim.Contracts` e geração automática dos tipos TypeScript; mensagem inicial com a versão do protocolo.
+- Contrato em `Instrumenta.Contracts` e geração automática dos tipos TypeScript; mensagem inicial com a versão do protocolo.
 - WebSocket: estado da planta a 20–30 Hz; eventos (pedido de pareamento, alarmes, watchdog); comandos (distúrbio em FV-103, reset, aceitar ou recusar pareamento). *(19/11/2026: “reset” é reiniciar a planta no estado inicial do cenário, com a mesma semente; o reinício sai da Etapa 8, que fica com pausar e retomar.)*
 - IHM em React: escolha de cenário, dados de conexão (IP, porta, Unit ID), diálogo de pareamento, sinóptico 2D simples da caldeira com valores, tendências, alarmes, controle do distúrbio e exportação de CSV.
 - Todos os textos vindos dos arquivos de idioma.
