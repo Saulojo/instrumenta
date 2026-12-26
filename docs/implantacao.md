@@ -18,7 +18,7 @@ Você (administração) ── SSH 22, aceito só do seu IP ──► VM
 | Região | Chile Central (Santiago). A assinatura só pode criar recursos em Canada Central, South Africa North, Belgium Central, Brazil South e Chile Central (política "Allowed resource deployment regions"), e em Brazil South nenhum tamanho de VM está liberado para ela; Chile Central é a mais próxima com o B2ats v2 liberado (conferido em 16/12/2026, ver 1.2). Latência medida da internet do autor, em Uberlândia, pelo [azurespeed](https://www.azurespeed.com/Azure/Latency) em 16/12/2026: 74 ms até Chile Central (25 ms até Brazil South, 130 ms até East US) |
 | VM | `Standard_B2ats_v2` (x64, 2 vCPU com 20% de base, 1 GiB), gratuita por 12 meses (750 h por mês); disco do sistema SSD Premium de 64 GiB (P6) |
 | Sistema | Ubuntu Server 24.04 LTS, o mesmo do CI (`ubuntu-24.04`) |
-| Servidor | Pacote self-contained `linux-x64` (`deploy/empacotar.sh`), serviço systemd `industrialsim` |
+| Servidor | Pacote self-contained `linux-x64` (`deploy/empacotar.sh`), serviço systemd `instrumenta` |
 | Domínio | Nome de DNS gratuito do Azure, `<nome>.chilecentral.cloudapp.azure.com` (ou DuckDNS) |
 | HTTPS | Caddy (repositório oficial), certificado do Let's Encrypt pelo desafio TLS-ALPN na 443 |
 | Portas abertas para a internet | TCP 443 e TCP 15000–15999 (RNF06) |
@@ -30,12 +30,12 @@ Arquivos em `deploy/`:
 
 | Arquivo | Para quê | Onde roda |
 | --- | --- | --- |
-| `empacotar.sh` | Gera o pacote `industrialsim-<versão>-<commit>-<sistema>.tar.gz` com o SHA-256 | PC de desenvolvimento ou CI (job "Pacote de implantação") |
+| `empacotar.sh` | Gera o pacote `instrumenta-<versão>-<commit>-<sistema>.tar.gz` com o SHA-256 | PC de desenvolvimento ou CI (job "Pacote de implantação") |
 | `instalar.sh` | Instalação inicial: memória de troca, dependências, Caddy, usuário, pastas, systemd, journald e firewall | VM, uma vez |
 | `atualizar.sh` | Instala um pacote, reinicia e volta sozinho se o servidor não responder | VM, a cada versão |
 | `voltar.sh` | Volta para a versão anterior | VM |
 | `firewall.sh` | Abre só 443, a faixa de plantas e o SSH no firewall da VM | VM (chamado pelo `instalar.sh`) |
-| `industrialsim.env.exemplo` | Configuração do serviço (vai para `/etc/industrialsim/industrialsim.env`) | VM |
+| `instrumenta.env.exemplo` | Configuração do serviço (vai para `/etc/instrumenta/instrumenta.env`) | VM |
 | `systemd/`, `caddy/`, `journald/` | Serviço, `Caddyfile` e retenção dos logs | VM |
 
 ## 1. No Azure (o autor, uma vez)
@@ -51,14 +51,14 @@ New-Item -ItemType Directory -Force "$HOME\.ssh"
 ```
 
 ```powershell
-ssh-keygen -t ed25519 -f "$HOME\.ssh\industrialsim"
+ssh-keygen -t ed25519 -f "$HOME\.ssh\instrumenta"
 ```
 
 ```powershell
-Get-Content "$HOME\.ssh\industrialsim.pub"
+Get-Content "$HOME\.ssh\instrumenta.pub"
 ```
 
-O conteúdo do `.pub` vai para o portal. A chave privada (`industrialsim`, sem `.pub`) nunca sai do seu PC, nem para mim.
+O conteúdo do `.pub` vai para o portal. A chave privada (`instrumenta`, sem `.pub`) nunca sai do seu PC, nem para mim.
 
 ### 1.2 Criar a VM
 
@@ -139,7 +139,7 @@ A assinatura Azure for Students não tem cartão nem forma de pagamento: os gast
 ### 1.6 Entrar na VM
 
 ```powershell
-ssh -i "$HOME\.ssh\industrialsim" azureuser@<IP público>
+ssh -i "$HOME\.ssh\instrumenta" azureuser@<IP público>
 ```
 
 ### 1.7 O que me passar
@@ -159,11 +159,11 @@ bash deploy/empacotar.sh linux-x64
 Copie para a VM a pasta `deploy/` e os dois arquivos do pacote (o `scp` do Windows não expande `*`, então os nomes vão inteiros). Copiar a pasta, em vez de clonar o repositório na VM, garante que os scripts são os da mesma versão do pacote, inclusive de uma branch que ainda não está no GitHub:
 
 ```powershell
-scp -i "$HOME\.ssh\industrialsim" -r deploy azureuser@<IP público>:
+scp -i "$HOME\.ssh\instrumenta" -r deploy azureuser@<IP público>:
 ```
 
 ```powershell
-scp -i "$HOME\.ssh\industrialsim" artifacts\industrialsim-<versão>-<commit>-linux-x64.tar.gz artifacts\industrialsim-<versão>-<commit>-linux-x64.tar.gz.sha256 azureuser@<IP público>:
+scp -i "$HOME\.ssh\instrumenta" artifacts\instrumenta-<versão>-<commit>-linux-x64.tar.gz artifacts\instrumenta-<versão>-<commit>-linux-x64.tar.gz.sha256 azureuser@<IP público>:
 ```
 
 **Na VM**, um comando de cada vez. As variáveis do `apt-get` evitam as telas de pergunta do `needrestart`; o `chmod` devolve a permissão de execução, que a cópia a partir do Windows perde:
@@ -172,19 +172,19 @@ scp -i "$HOME\.ssh\industrialsim" artifacts\industrialsim-<versão>-<commit>-lin
 sudo NEEDRESTART_MODE=a DEBIAN_FRONTEND=noninteractive apt-get update && sudo NEEDRESTART_MODE=a DEBIAN_FRONTEND=noninteractive apt-get -y upgrade
 chmod +x deploy/*.sh
 sudo REDE_SSH=any deploy/instalar.sh <domínio> <IP público>
-sudo deploy/atualizar.sh ~/industrialsim-<versão>-<commit>-linux-x64.tar.gz
+sudo deploy/atualizar.sh ~/instrumenta-<versão>-<commit>-linux-x64.tar.gz
 ```
 
 `REDE_SSH=any` deixa o firewall da VM aceitar o SSH de qualquer origem, porque quem limita o SSH ao seu IP é o NSG (1.3); uma regra fixa na VM trancaria você para fora quando o seu IP mudasse.
 
-O `instalar.sh` cria 2 GiB de memória de troca (a VM tem 1 GiB), instala as dependências do .NET e o Caddy, cria o usuário `industrialsim`, as pastas `/opt/industrialsim` (programa) e `/var/lib/industrialsim` (gravações), copia a configuração para `/etc/industrialsim/industrialsim.env`, instala o serviço, a retenção dos logs e o `Caddyfile` e abre o firewall da VM (`ufw`). O `atualizar.sh` termina com "Servidor no ar" e a versão; o certificado HTTPS sai sozinho em alguns segundos, na primeira conexão pela 443.
+O `instalar.sh` cria 2 GiB de memória de troca (a VM tem 1 GiB), instala as dependências do .NET e o Caddy, cria o usuário `instrumenta`, as pastas `/opt/instrumenta` (programa) e `/var/lib/instrumenta` (gravações), copia a configuração para `/etc/instrumenta/instrumenta.env`, instala o serviço, a retenção dos logs e o `Caddyfile` e abre o firewall da VM (`ufw`). O `atualizar.sh` termina com "Servidor no ar" e a versão; o certificado HTTPS sai sozinho em alguns segundos, na primeira conexão pela 443.
 
 Conferências:
 
 ```bash
-systemctl status industrialsim caddy
+systemctl status instrumenta caddy
 curl -s http://127.0.0.1:5080/api/health
-journalctl -u industrialsim -f
+journalctl -u instrumenta -f
 journalctl -u caddy -n 50
 ```
 
@@ -196,7 +196,7 @@ Atualizar e voltar **encerram as plantas em execução** (até a Etapa 10, elas 
 
 ```bash
 # se deploy/ mudou, copie a pasta de novo do seu PC (seção 2) e rode chmod +x deploy/*.sh
-sudo deploy/atualizar.sh ~/industrialsim-<nova>-linux-x64.tar.gz
+sudo deploy/atualizar.sh ~/instrumenta-<nova>-linux-x64.tar.gz
 sudo deploy/voltar.sh                   # volta para a versão anterior; rodar de novo desfaz
 ```
 
@@ -206,15 +206,15 @@ O `atualizar.sh` volta sozinho para a versão anterior se o servidor não respon
 
 O `simrun carga-rede` roda no seu PC, pela internet, como os usuários: cria as plantas, abre um mestre Modbus por planta, aceita o pareamento pela API, roda a malha a cada 100 ms e, no fim, encerra as plantas e mostra deriva, atraso do passo, CPU e memória da VM e o tempo de resposta do Modbus.
 
-As métricas do laço acumulam desde o início do serviço; por isso, reinicie antes de cada ensaio (`sudo systemctl restart industrialsim`).
+As métricas do laço acumulam desde o início do serviço; por isso, reinicie antes de cada ensaio (`sudo systemctl restart instrumenta`).
 
 30 plantas por 30 minutos (critério da 9A):
 
 ```powershell
-dotnet run --project server/src/IndustrialSim.SimRun -c Release -- carga-rede --servidor https://<domínio> --modbus <IP público> --plantas 30 --minutos 30 --relatorio carga-30.json
+dotnet run --project server/src/Instrumenta.SimRun -c Release -- carga-rede --servidor https://<domínio> --modbus <IP público> --plantas 30 --minutos 30 --relatorio carga-30.json
 ```
 
-Carga crescente: em `/etc/industrialsim/industrialsim.env`, suba `Simulation__Instances__MaxInstances` para `1000`, reinicie o serviço e repita com 30, 60, 100, 200… plantas (5 a 10 minutos cada, reiniciando o serviço entre um e outro), até a primeira meta quebrar. Volte o limite para 40 no fim.
+Carga crescente: em `/etc/instrumenta/instrumenta.env`, suba `Simulation__Instances__MaxInstances` para `1000`, reinicie o serviço e repita com 30, 60, 100, 200… plantas (5 a 10 minutos cada, reiniciando o serviço entre um e outro), até a primeira meta quebrar. Volte o limite para 40 no fim.
 
 Limites medidos em 17/12/2026 na VM `instrumenta` (Azure B2ats v2: x64, 2 vCPU com 20% de base, 1 GiB de RAM e 2 GiB de troca), com os mestres no PC do autor, numa internet doméstica a 74 ms do Chile Central; cenário caldeira, um mestre por planta a cada 100 ms (3 requisições por varredura). Com 60 a 200 plantas, o serviço não foi reiniciado entre os degraus (o atraso inclui os degraus anteriores); antes dos degraus de 300 e 400, foi.
 
@@ -245,8 +245,16 @@ Só devem aparecer abertas a 443 e as portas de plantas em execução (cada plan
 
 1. Exclua a VM antiga (**Excluir**, com o disco do SO). O IP público e o nome de DNS ficam, porque não foram marcados para exclusão (1.2, item 10).
 2. Repita 1.2 escolhendo, em **Rede**, o IP público que ficou; refaça as regras de 1.3 se o grupo de segurança de rede foi excluído; siga a seção 2.
-3. Se o IP público também foi excluído, o IP muda: refaça o domínio (1.4) e use o IP novo no `instalar.sh` (ou em `Simulation__Socket__PublicAddress`, no `industrialsim.env`).
+3. Se o IP público também foi excluído, o IP muda: refaça o domínio (1.4) e use o IP novo no `instalar.sh` (ou em `Simulation__Socket__PublicAddress`, no `instrumenta.env`).
 4. A partir da Etapa 10: restaure o backup do banco (procedimento entra nesta seção na Etapa 10).
+
+### 6.1 Reinstalar na mesma VM
+
+Para refazer a instalação sem recriar a VM (por exemplo, depois de mudar nomes ou pastas em `deploy/`), mantendo o domínio e o certificado:
+
+1. Pare o serviço (`sudo systemctl disable --now instrumenta`) e guarde as gravações de `/var/lib/instrumenta/recordings`, se quiser mantê-las.
+2. Copie a pasta `deploy` e o pacote para a VM e rode `instalar.sh` e `atualizar.sh` como na seção 2. O `instalar.sh` mantém o `/etc/instrumenta/instrumenta.env` que já existir e reescreve o `/etc/caddy/Caddyfile` com o mesmo domínio.
+3. O certificado continua valendo: o Caddy o guarda na pasta de dados dele (`/var/lib/caddy/.local/share/caddy`), que a instalação não apaga, e o renova sozinho. Confira com `journalctl -u caddy -n 50` (sem "obtaining certificate" novo) e abrindo o site.
 
 ## 7. Migrar para a hospedagem permanente (Etapa 9C)
 

@@ -118,7 +118,7 @@ public sealed class HartDevice
 
     public string Descriptor { get; init; } = "LD301 SIMULADO";
 
-    public string Message { get; init; } = "INDUSTRIALSIM WEB - PROVA HART";
+    public string Message { get; init; } = "INSTRUMENTA - PROVA HART";
 
     /// <summary>Dia, mês e ano − 1900 (HCF_SPEC-127 r7.1, seção 5, "Date").</summary>
     public (byte Day, byte Month, byte YearSince1900) Date { get; init; } = (14, 11, 126);

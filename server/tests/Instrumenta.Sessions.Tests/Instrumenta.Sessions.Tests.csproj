@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Instrumenta.Sessions\Instrumenta.Sessions.csproj" />
+  </ItemGroup>
+
+  <!-- Os cenários do produto, copiados para a pasta de saída. -->
+  <ItemGroup>
+    <None Include="..\..\..\scenarios\**\*.json" Link="ProductScenarios\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Mestre Modbus de socket dos testes do Modbus. -->
+  <ItemGroup>
+    <Compile Include="..\Instrumenta.Modbus.Tests\RawModbusClient.cs" Link="RawModbusClient.cs" />
+  </ItemGroup>
+</Project>

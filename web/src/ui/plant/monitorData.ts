@@ -7,7 +7,7 @@ import {
 /** Notação dos endereços no monitor, escolhida por usuário (descritivo: "Notação de endereços exibida"). */
 export type AddressNotation = 'base0' | 'classic';
 
-const NOTATION_KEY = 'industrialsim.addressNotation';
+const NOTATION_KEY = 'instrumenta.addressNotation';
 export const NOTATIONS: readonly AddressNotation[] = ['base0', 'classic'];
 
 /** Notação guardada no navegador; base 0 se não houver (ou se o armazenamento estiver bloqueado). */

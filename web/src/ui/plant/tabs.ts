@@ -43,7 +43,7 @@ export function tabFromHash(hash: string): PlantTabId {
 }
 
 export function tabsStorageKey(plantId: string): string {
-  return `industrialsim:tabs:${plantId}`;
+  return `instrumenta:tabs:${plantId}`;
 }
 
 /**

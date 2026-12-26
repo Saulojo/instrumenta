@@ -8,6 +8,7 @@ Etapa D1, parte C. Resultado do verificador `tools/design/contraste.mjs` sobre `
 - **3:1** para elementos gráficos e componentes de interface que precisam ser percebidos: bordas de campos, indicador de foco, traços de equipamento, séries de tendência, indicadores de alarme (critério 1.4.11, nível AA). Texto grande também pede 3:1, mas a paleta usa 4,5:1 em todo texto.
 - A razão segue as definições de luminância relativa e de razão de contraste do WCAG 2.2, com o limiar de linearização 0,04045 da especificação sRGB. A razão não é arredondada antes da comparação (4,499 reprova num mínimo de 4,5); a tabela mostra o valor truncado em 2 casas.
 - Indicadores de alarme de prioridade 2 e 3 (laranja e amarelo) não alcançam 3:1 contra o fundo claro. No tema claro eles têm contorno na cor do texto (`alarm-2-edge` e `alarm-3-edge`); no escuro, o próprio preenchimento já contrasta. Os pares `*-edge` conferem isso. A prioridade também é indicada por forma e número, nunca só por cor (critério 1.4.1).
+- O logotipo (D61) usa só `text` (malha, seta, tubulão e nome) e `accent` (nível de água) sobre `bg` e `surface`; os pares de texto e de links cobrem esse uso, com folga sobre o 3:1 de elemento gráfico. A versão monocromática usa só `text`.
 - Cores que não carregam informação sozinhas ficam fora da lista: `border` (divisórias decorativas), `water` (preenchimento do tubulão; o nível é dado pela linha em `equipment-on`, conferida contra a água, e pelo valor numérico), `text-disabled` (controles desabilitados são isentos pelo critério 1.4.3) e `overlay`.
 
 ## Como reproduzir
@@ -22,22 +23,22 @@ node --test tools/design/
 
 O primeiro comando imprime a tabela abaixo e sai com código 1 se algum par reprovar; o segundo roda os testes do verificador (valores de referência, como preto sobre branco = 21:1 e #777 sobre branco < 4,5:1) e confere de novo a paleta.
 
-## Resultado (23/11/2026, Node 26.13.0)
+## Resultado (21/12/2026, Node 26.13.0)
 
-Saída: código 0. Testes: 7 de 7 passam.
+Saída: código 0. Testes de `node --test tools/design/`: 30 de 30 passam.
 
 ### Tema light
 
 | Frente | Fundo | Razão | Mínimo | Resultado | Uso |
 | --- | --- | --- | --- | --- | --- |
-| `text` #1A1D21 | `bg` #E9EBED | 14.15:1 | 4.5:1 | passa | Texto sobre o fundo da IHM |
-| `text` #1A1D21 | `surface` #FFFFFF | 16.91:1 | 4.5:1 | passa | Texto em painéis |
+| `text` #1A1D21 | `bg` #E9EBED | 14.15:1 | 4.5:1 | passa | Texto sobre o fundo da IHM; traço e nome do logotipo |
+| `text` #1A1D21 | `surface` #FFFFFF | 16.91:1 | 4.5:1 | passa | Texto em painéis; traço e nome do logotipo na barra global |
 | `text` #1A1D21 | `surface-sunken` #F3F4F6 | 15.36:1 | 4.5:1 | passa | Texto em áreas rebaixadas (tabelas, campos) |
 | `text-muted` #4D555D | `bg` #E9EBED | 6.33:1 | 4.5:1 | passa | Rótulos e textos secundários sobre o fundo |
 | `text-muted` #4D555D | `surface` #FFFFFF | 7.57:1 | 4.5:1 | passa | Rótulos e textos secundários em painéis |
 | `text-muted` #4D555D | `surface-sunken` #F3F4F6 | 6.88:1 | 4.5:1 | passa | Rótulos em áreas rebaixadas |
-| `accent` #1C5A91 | `surface` #FFFFFF | 7.19:1 | 4.5:1 | passa | Links em painéis |
-| `accent` #1C5A91 | `bg` #E9EBED | 6.01:1 | 4.5:1 | passa | Links sobre o fundo |
+| `accent` #1C5A91 | `surface` #FFFFFF | 7.19:1 | 4.5:1 | passa | Links em painéis; nível de água do logotipo na barra global |
+| `accent` #1C5A91 | `bg` #E9EBED | 6.01:1 | 4.5:1 | passa | Links sobre o fundo; nível de água do logotipo |
 | `on-accent` #FFFFFF | `accent` #1C5A91 | 7.19:1 | 4.5:1 | passa | Texto do botão principal |
 | `on-accent` #FFFFFF | `accent-hover` #154773 | 9.62:1 | 4.5:1 | passa | Texto do botão principal sob o ponteiro |
 | `border-strong` #6E7780 | `surface` #FFFFFF | 4.55:1 | 3:1 | passa | Borda de campos e controles (1.4.11) |
@@ -84,14 +85,14 @@ Saída: código 0. Testes: 7 de 7 passam.
 
 | Frente | Fundo | Razão | Mínimo | Resultado | Uso |
 | --- | --- | --- | --- | --- | --- |
-| `text` #E7EAED | `bg` #121518 | 15.17:1 | 4.5:1 | passa | Texto sobre o fundo da IHM |
-| `text` #E7EAED | `surface` #1C2024 | 13.57:1 | 4.5:1 | passa | Texto em painéis |
+| `text` #E7EAED | `bg` #121518 | 15.17:1 | 4.5:1 | passa | Texto sobre o fundo da IHM; traço e nome do logotipo |
+| `text` #E7EAED | `surface` #1C2024 | 13.57:1 | 4.5:1 | passa | Texto em painéis; traço e nome do logotipo na barra global |
 | `text` #E7EAED | `surface-sunken` #16191C | 14.61:1 | 4.5:1 | passa | Texto em áreas rebaixadas (tabelas, campos) |
 | `text-muted` #A7AFB7 | `bg` #121518 | 8.25:1 | 4.5:1 | passa | Rótulos e textos secundários sobre o fundo |
 | `text-muted` #A7AFB7 | `surface` #1C2024 | 7.38:1 | 4.5:1 | passa | Rótulos e textos secundários em painéis |
 | `text-muted` #A7AFB7 | `surface-sunken` #16191C | 7.94:1 | 4.5:1 | passa | Rótulos em áreas rebaixadas |
-| `accent` #8CC2F2 | `surface` #1C2024 | 8.67:1 | 4.5:1 | passa | Links em painéis |
-| `accent` #8CC2F2 | `bg` #121518 | 9.69:1 | 4.5:1 | passa | Links sobre o fundo |
+| `accent` #8CC2F2 | `surface` #1C2024 | 8.67:1 | 4.5:1 | passa | Links em painéis; nível de água do logotipo na barra global |
+| `accent` #8CC2F2 | `bg` #121518 | 9.69:1 | 4.5:1 | passa | Links sobre o fundo; nível de água do logotipo |
 | `on-accent` #0B1A28 | `accent` #8CC2F2 | 9.31:1 | 4.5:1 | passa | Texto do botão principal |
 | `on-accent` #0B1A28 | `accent-hover` #A9D3F7 | 11.19:1 | 4.5:1 | passa | Texto do botão principal sob o ponteiro |
 | `border-strong` #7C858E | `surface` #1C2024 | 4.37:1 | 3:1 | passa | Borda de campos e controles (1.4.11) |

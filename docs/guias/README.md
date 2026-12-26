@@ -1,4 +1,4 @@
-# Documentação do IndustrialSim Web
+# Documentação do Instrumenta
 
 Estes arquivos são a documentação de uso do simulador. O site mostra as mesmas páginas em `/docs`, com navegação, busca e imagens; aqui no GitHub elas também podem ser lidas direto.
 

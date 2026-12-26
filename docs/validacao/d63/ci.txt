@@ -1,0 +1,58 @@
+CI: https://github.com/Saulojo/instrumenta/actions/runs/50823737530 (commit 6ca0236, branch investigacao-ulp-plataforma)
+Só os testes que falham aparecem no log; os outros testes destas classes passaram.
+
+=== .NET (build e testes, windows-latest) — https://github.com/Saulojo/instrumenta/actions/runs/50823737530/job/156852728033
+failed Instrumenta.SimRun.Tests.CrossPlatformDeterminismTests.TheRecordingMadeOnTheLinuxVm_IsReproducedWithTheSameHash (61ms)
+  SHA-256 da cópia:    47947C911D96BE4C48227C2BE29A948D4ED183188657504EF80E4AFA69F9B9F9
+failed Instrumenta.Core.Tests.Numerics.MathLibraryTests.LogCosAndPow_AreCorrectlyRoundedOnTheTrialArguments (50ms)
+  cos: 49 de 1203 diferentes do valor corretamente arredondado
+    cos(0.7276707657100645) = 0.7467256751526219, correto 0.746725675152622 (-1 ULP)
+    cos(2.341077433129863) = -0.6963370203572947, correto -0.6963370203572948 (-1 ULP)
+    cos(2.5150532485287935) = -0.8100614572608069, correto -0.810061457260807 (-1 ULP)
+  log: 2 de 1203 diferentes do valor corretamente arredondado
+    log(0.8020293299439274) = -0.2206101007819221, correto -0.22061010078192214 (-1 ULP)
+    log(0.7721080534964819) = -0.25863077308262317, correto -0.2586307730826232 (-1 ULP)
+  pow50: 3 de 1028 diferentes do valor corretamente arredondado
+    pow50(-0.17762366327921275) = 0.4991404015091675, correto 0.49914040150916755 (-1 ULP)
+    pow50(-0.17888421598408322) = 0.49668504390825335, correto 0.4966850439082533 (+1 ULP)
+    pow50(-0.17770687675591856) = 0.49897794126377903, correto 0.498977941263779 (+1 ULP)
+  total: 513
+  failed: 2
+  succeeded: 510
+  skipped: 1
+
+=== .NET (build e testes, ubuntu-latest) — https://github.com/Saulojo/instrumenta/actions/runs/50823737530/job/156852728239
+failed Instrumenta.Core.Tests.Numerics.MathLibraryTests.LogCosAndPow_AreCorrectlyRoundedOnTheTrialArguments (38ms)
+  cos: 2 de 1203 diferentes do valor corretamente arredondado
+    cos(2.0299441947284835) = -0.44318439080979455, correto -0.4431843908097946 (-1 ULP)
+    cos(1.6790031913249124) = -0.10799582737048652, correto -0.10799582737048653 (-1 ULP)
+  log: 2 de 1203 diferentes do valor corretamente arredondado
+    log(0.5591516971575706) = -0.5813344702669578, correto -0.581334470266958 (-1 ULP)
+    log(0.7432934674404202) = -0.2966643358803604, correto -0.29666433588036045 (-1 ULP)
+  pow50: 2 de 1028 diferentes do valor corretamente arredondado
+    pow50(-0.0034239048820177143) = 0.9866949110606744, correto 0.9866949110606745 (-1 ULP)
+    pow50(-0.17888421598408322) = 0.49668504390825335, correto 0.4966850439082533 (+1 ULP)
+failed Instrumenta.SimRun.Tests.CrossPlatformDeterminismTests.CaldeiraStepScript_AllOutputsOnEveryStep_AreTheSameOnEveryPlatform (1ms)
+  SHA-256 das saídas BAC91AE2234C14219478A4B765EBB53F40B5DCA4F9ACDE618B778B993CEBAFBE em Ubuntu 26.04.1 LTS | X64 | .NET 10.0.16; referência 5318A303135AB9BCAACC2C731732C970C3DDE3ABF49B1EB605B8A1846B17CF1F
+  total: 513
+  failed: 2
+  succeeded: 510
+  skipped: 1
+
+=== .NET (build e testes, ubuntu-24.04-arm) — https://github.com/Saulojo/instrumenta/actions/runs/50823737530/job/156852728194
+failed Instrumenta.Core.Tests.Numerics.MathLibraryTests.LogCosAndPow_AreCorrectlyRoundedOnTheTrialArguments (47ms)
+  cos: 2 de 1203 diferentes do valor corretamente arredondado
+    cos(2.0299441947284835) = -0.44318439080979455, correto -0.4431843908097946 (-1 ULP)
+    cos(1.6790031913249124) = -0.10799582737048652, correto -0.10799582737048653 (-1 ULP)
+  log: 2 de 1203 diferentes do valor corretamente arredondado
+    log(0.5591516971575706) = -0.5813344702669578, correto -0.581334470266958 (-1 ULP)
+    log(0.7432934674404202) = -0.2966643358803604, correto -0.29666433588036045 (-1 ULP)
+  pow50: 2 de 1028 diferentes do valor corretamente arredondado
+    pow50(-0.0034239048820177143) = 0.9866949110606744, correto 0.9866949110606745 (-1 ULP)
+    pow50(-0.17888421598408322) = 0.49668504390825335, correto 0.4966850439082533 (+1 ULP)
+failed Instrumenta.SimRun.Tests.CrossPlatformDeterminismTests.CaldeiraStepScript_AllOutputsOnEveryStep_AreTheSameOnEveryPlatform (1ms)
+  SHA-256 das saídas BAC91AE2234C14219478A4B765EBB53F40B5DCA4F9ACDE618B778B993CEBAFBE em Ubuntu 24.04.5 LTS | Arm64 | .NET 10.0.16; referência 5318A303135AB9BCAACC2C731732C970C3DDE3ABF49B1EB605B8A1846B17CF1F
+  total: 513
+  failed: 2
+  succeeded: 510
+  skipped: 1

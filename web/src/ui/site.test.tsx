@@ -43,7 +43,7 @@ describe('barra global (T02)', () => {
     const docsLink = within(nav).getByRole('link', { name: 'Documentação' });
     expect(docsLink).toHaveAttribute('href', '/docs');
     expect(docsLink).not.toHaveAttribute('target');
-    expect(screen.getByRole('link', { name: 'IndustrialSim Web, página inicial' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Instrumenta, página inicial' })).toHaveAttribute(
       'href',
       '/',
     );
@@ -72,13 +72,20 @@ describe('rodapé', () => {
       />,
     );
     expect(await screen.findByTestId('health-version')).toHaveTextContent(
-      'servidor no ar · versão 0.1.0+abc123',
+      'Servidor no ar · versão 0.1.0+abc123',
+    );
+  });
+
+  it('cita a UFU (D60)', () => {
+    render(<SiteFooter load={() => new Promise(() => {})} />);
+    expect(screen.getByTestId('footer-institution')).toHaveTextContent(
+      'Universidade Federal de Uberlândia (UFU)',
     );
   });
 
   it('avisa quando o servidor não responde', async () => {
     render(<SiteFooter load={() => Promise.reject(new Error('offline'))} />);
-    expect(await screen.findByText(/servidor fora do ar/)).toBeInTheDocument();
+    expect(await screen.findByText(/Servidor fora do ar/)).toBeInTheDocument();
   });
 });
 

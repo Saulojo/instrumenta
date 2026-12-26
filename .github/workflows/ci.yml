@@ -36,10 +36,10 @@ jobs:
           cache-dependency-path: server/**/packages.lock.json
 
       - name: Restore (versões travadas)
-        run: dotnet restore server/IndustrialSim.sln --locked-mode
+        run: dotnet restore server/Instrumenta.sln --locked-mode
 
       - name: Build (avisos são erros)
-        run: dotnet build server/IndustrialSim.sln --no-restore --configuration Release -warnaserror
+        run: dotnet build server/Instrumenta.sln --no-restore --configuration Release -warnaserror
 
       - name: Testes
         working-directory: server
@@ -90,12 +90,12 @@ jobs:
 
       - name: O pacote tem o servidor, o site e os cenários
         run: |
-          tar -tzf artifacts/industrialsim-*-${{ matrix.rid }}.tar.gz > conteudo.txt
-          grep -q '/IndustrialSim.Server$' conteudo.txt
+          tar -tzf artifacts/instrumenta-*-${{ matrix.rid }}.tar.gz > conteudo.txt
+          grep -q '/Instrumenta.Server$' conteudo.txt
           grep -q '/wwwroot/index.html$' conteudo.txt
           grep -q '/scenarios/caldeira/scenario.json$' conteudo.txt
           grep -q '/VERSAO$' conteudo.txt
-          (cd artifacts && sha256sum -c industrialsim-*-${{ matrix.rid }}.tar.gz.sha256)
+          (cd artifacts && sha256sum -c instrumenta-*-${{ matrix.rid }}.tar.gz.sha256)
 
       - uses: actions/upload-artifact@v7
         with:
@@ -271,15 +271,15 @@ jobs:
         run: npm ci && npm run build
 
       - name: Build do servidor
-        run: dotnet build server/src/IndustrialSim.Server --configuration Release
+        run: dotnet build server/src/Instrumenta.Server --configuration Release
 
       # Roda a DLL direto (e não por "dotnet run"), para o sinal chegar ao próprio servidor. O encerramento é
       # por SIGTERM, o sinal de um gerenciador de serviços: num bash não interativo, um processo iniciado com
       # "&" ignora o SIGINT (POSIX, sem controle de jobs). O Ctrl+C foi verificado no Windows (Etapa 5).
       - name: Sobe o servidor, confere a página e a API e encerra com plantas ativas (Etapa 5)
-        working-directory: server/src/IndustrialSim.Server
+        working-directory: server/src/Instrumenta.Server
         run: |
-          dotnet bin/Release/net10.0/IndustrialSim.Server.dll --urls http://127.0.0.1:5080 > "$GITHUB_WORKSPACE/server.log" 2>&1 &
+          dotnet bin/Release/net10.0/Instrumenta.Server.dll --urls http://127.0.0.1:5080 > "$GITHUB_WORKSPACE/server.log" 2>&1 &
           SERVER_PID=$!
           for i in $(seq 1 60); do
             curl -sf http://127.0.0.1:5080/api/health > health.json && break

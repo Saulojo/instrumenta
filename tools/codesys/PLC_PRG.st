@@ -1,4 +1,4 @@
-(* Malha de nível LIC-101 da caldeira do IndustrialSim Web no CODESYS (V3.5 SP22): LT-101 -> PI -> FV-101.
+(* Malha de nível LIC-101 da caldeira do Instrumenta no CODESYS (V3.5 SP22): LT-101 -> PI -> FV-101.
    O editor do PLC_PRG tem duas áreas: a de cima (declarações) e a de baixo (código). Cole a PARTE 1 na de cima,
    no lugar do VAR END_VAR vazio, e a PARTE 2 na de baixo. Veja docs/guias/codesys.md.
    As variáveis Medicoes, FV101_CMD, HEARTBEAT e P101_RUN são criadas na aba "ModbusTCPServer Mapeamento de E/S":

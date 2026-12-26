@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Instrumenta.Core\Instrumenta.Core.csproj" />
+  </ItemGroup>
+
+  <!-- Os testes exercitam as fases do passo (copiar comandos, publicar medições) separadamente. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Instrumenta.IO.Tests" />
+    <!-- Os testes do Modbus publicam medições conhecidas na imagem, sem montar uma planta. -->
+    <InternalsVisibleTo Include="Instrumenta.Modbus.Tests" />
+  </ItemGroup>
+</Project>

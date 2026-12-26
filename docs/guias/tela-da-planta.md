@@ -58,7 +58,7 @@ Clique numa medição do sinóptico (LT-101, PT-101, FT-101 ou FT-102) para abri
 Feche o detalhe no **×** ou com a tecla Esc.
 
 > [!WARNING]
-> Um valor forçado engana o mestre de propósito, para testar o programa (por exemplo, simular um nível alto). Enquanto estiver forçado, ele aparece em magenta, com a marca FORÇADO, no sinóptico, no detalhe, no painel **Valores forçados** e no monitor. Lembre-se de liberar.
+> Um valor forçado engana o mestre de propósito, para testar o programa (por exemplo, simular um nível alto). Só a leitura muda: o processo continua igual, e o detalhe mostra a medição real em **Medição da planta**. Enquanto estiver forçado, ele aparece em magenta, com a marca FORÇADO, no sinóptico, no detalhe, no painel **Valores forçados** e no monitor. Lembre-se de liberar.
 
 ## Pausar e reiniciar
 

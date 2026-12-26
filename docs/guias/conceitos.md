@@ -1,6 +1,6 @@
 # Como o simulador funciona
 
-O IndustrialSim Web simula uma planta de processo contínuo num servidor e a expõe como um escravo Modbus TCP. Qualquer mestre Modbus controla a planta: um CLP real, um soft-PLC, um SCADA ou um script. A página no navegador é a IHM: mostra a planta, os alarmes e os gráficos, mas não faz o controle.
+O Instrumenta simula uma planta de processo contínuo num servidor e a expõe como um escravo Modbus TCP. Qualquer mestre Modbus controla a planta: um CLP real, um soft-PLC, um SCADA ou um script. A página no navegador é a IHM: mostra a planta, os alarmes e os gráficos, mas não faz o controle.
 
 ## A planta
 
