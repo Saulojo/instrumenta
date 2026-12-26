@@ -1,6 +1,6 @@
 # Validação — Etapa 10: Contas e plantas salvas
 
-> **Parcial (26/12/2026).** O código está pronto e testado no PC do autor. Faltam a rodada do CI, a publicação na VM, o login social de verdade (critério 2) e a restauração na VM (critério 7). Nenhum critério foi marcado no plano.
+> **Parcial (26/12/2026).** O código está pronto e testado no PC do autor e no CI. Faltam a publicação na VM, o login social de verdade (critério 2) e a restauração na VM (critério 7). Nenhum critério foi marcado no plano.
 
 - Branch: `etapa-10-contas`
 - Evidências: `docs/validacao/etapa-10/` e `docs/validacao/img/etapa-10-*.png`
@@ -26,13 +26,13 @@
 
 | # | Critério | Como foi verificado | Resultado |
 | --- | --- | --- | --- |
-| 1 | Cadastro, verificação, login, logout e recuperação em testes automatizados | `AccountApiTests` (API, com PostgreSQL) e `accounts.spec.ts` "critério 1" (navegador, com o link lido do e-mail gravado em arquivo); captura `criterio-1-entrou` | Passa no PC; falta o CI |
+| 1 | Cadastro, verificação, login, logout e recuperação em testes automatizados | `AccountApiTests` (API, com PostgreSQL) e `accounts.spec.ts` "critério 1" (navegador, com o link lido do e-mail gravado em arquivo); captura `criterio-1-entrou` | Passa no PC e no CI |
 | 2 | Login com pelo menos um provedor social na VM publicada | Fluxo OAuth testado com um provedor falso (`ExternalLoginTests`) | **Falta**: aplicativo no GitHub e login do autor na VM |
-| 3 | A planta hiberna e retoma o mesmo estado (hash igual ao gravado) | `SavedPlantTests` (hash da planta, da linha no banco e da planta reaberta); `ResumeTests` (a continuação é idêntica, bit a bit, à de uma planta que nunca parou, com o ruído); `accounts.spec.ts` (mesmos valores na tela); `criterio-3-retomada.json` | Passa no PC; falta o CI |
-| 4 | Volta à mesma porta Modbus quando livre | `SavedPlantTests`: porta livre (mesma) e ocupada (outra, com aviso); `accounts.spec.ts`: porta 15500 antes e depois | Passa no PC; falta o CI |
-| 5 | Visitante não salva nem compartilha, e a planta expira | `VisitorTests` (relógio adiantado, limites, recusa da API) e `accounts.spec.ts` "critério 5" (outro navegador não abre a planta) | Passa no PC; falta o CI |
-| 6 | Excluir a conta remove dados pessoais e plantas | `SavedPlantTests` (nenhuma linha no banco, nenhum arquivo de ensaio) e `accounts.spec.ts` "critério 6" | Passa no PC; falta o CI |
-| 7 | Restaurar o backup num banco vazio recupera contas e plantas | `BackupTests`: `pg_dump` e `pg_restore` com as opções dos scripts; mesmas contagens, login com a mesma senha, planta reaberta com o mesmo hash. Os scripts da VM: job "Implantação" do CI (`.github/scripts/implantacao.py`) | Passa no PC; **faltam** o CI e a VM |
+| 3 | A planta hiberna e retoma o mesmo estado (hash igual ao gravado) | `SavedPlantTests` (hash da planta, da linha no banco e da planta reaberta); `ResumeTests` (a continuação é idêntica, bit a bit, à de uma planta que nunca parou, com o ruído); `accounts.spec.ts` (mesmos valores na tela); `criterio-3-retomada.json` | Passa no PC e no CI |
+| 4 | Volta à mesma porta Modbus quando livre | `SavedPlantTests`: porta livre (mesma) e ocupada (outra, com aviso); `accounts.spec.ts`: porta 15500 antes e depois | Passa no PC e no CI |
+| 5 | Visitante não salva nem compartilha, e a planta expira | `VisitorTests` (relógio adiantado, limites, recusa da API) e `accounts.spec.ts` "critério 5" (outro navegador não abre a planta) | Passa no PC e no CI |
+| 6 | Excluir a conta remove dados pessoais e plantas | `SavedPlantTests` (nenhuma linha no banco, nenhum arquivo de ensaio) e `accounts.spec.ts` "critério 6" | Passa no PC e no CI |
+| 7 | Restaurar o backup num banco vazio recupera contas e plantas | `BackupTests`: `pg_dump` e `pg_restore` com as opções dos scripts; mesmas contagens, login com a mesma senha, planta reaberta com o mesmo hash. Os scripts da VM: job "Implantação" do CI (`.github/scripts/implantacao.py`) | Passa no PC e no CI, com os scripts da VM num Ubuntu 24.04; **falta** a VM |
 
 ## Números
 
@@ -43,6 +43,8 @@
 | `npm run lint` | sem erros |
 | `npm run e2e` | 17 de 17 |
 | Telas com o axe (`screens.spec.ts`) | 37 de 37; a comparação com as capturas de referência só roda no CI |
+
+CI: [rodada 52016061093](https://github.com/Saulojo/instrumenta/actions/runs/52016061093) (commit `948134a`), 13 de 13 verificações, em Windows, Linux x64 e Linux ARM. O job "Implantação" instala o PostgreSQL com os scripts da VM, faz o backup, envia a cópia a um armazenamento de teste, restaura e confere: a conta entra com a mesma senha, o estado da planta é igual e a porta Modbus também.
 
 ## Achados
 
