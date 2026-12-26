@@ -37,7 +37,18 @@ public enum EndReason
 
     /// <summary>O servidor está encerrando.</summary>
     Shutdown,
+
+    /// <summary>Chegou ao prazo de uma planta de visitante (<see cref="PlantInstance.ExpiresUtc"/>).</summary>
+    TimeLimit,
 }
+
+/// <summary>Uma gravação de ensaio (RF07) feita nesta sessão da planta.</summary>
+/// <param name="FileName">Nome do arquivo na pasta das gravações.</param>
+/// <param name="StartedUtc">Início.</param>
+/// <param name="EndedUtc">Fim; nulo se ainda está gravando.</param>
+/// <param name="FirstStep">Passo de onde a gravação parte.</param>
+/// <param name="LastStep">Último passo gravado.</param>
+public sealed record RecordingInfo(string FileName, DateTimeOffset StartedUtc, DateTimeOffset? EndedUtc, long FirstStep, long LastStep);
 
 /// <summary>Valor de um sinal externo da planta.</summary>
 public readonly record struct SignalValue(string Name, double Value);
@@ -93,6 +104,7 @@ public sealed class PlantInstance : IRealTimeStepper
     private readonly Lock _settingsGate = new();
     private PlantSavedState? _finalState;
     private int _nextRecording;
+    private readonly List<RecordingInfo> _recordings = [];
 
     /// <param name="recording">Onde gravar o ensaio e de quanto em quanto amostrar; nulo para não gravar.</param>
     /// <param name="publishEverySteps">Um <see cref="PlantSnapshot"/> para os assinantes a cada tantos passos.</param>
@@ -214,8 +226,32 @@ public sealed class PlantInstance : IRealTimeStepper
     /// <summary>Semente do ruído dos instrumentos (D22, D25).</summary>
     public ulong NoiseSeed { get; }
 
-    /// <summary>Dono da planta; nulo para visitante. Usado a partir da Etapa 10.</summary>
+    /// <summary>Dono: quem pode usar a planta (Etapa 10); nulo para uma planta sem dono.</summary>
     public string? OwnerId { get; }
+
+    /// <summary>Nome dado pelo dono; nulo numa planta sem nome.</summary>
+    public string? Name { get; set; }
+
+    /// <summary>Endereço de onde a planta foi criada, se há limite por endereço.</summary>
+    public string? CreatorAddress { get; init; }
+
+    /// <summary>Quando a planta encerra, mesmo em uso (visitantes); nulo se não tem prazo.</summary>
+    public DateTimeOffset? ExpiresUtc { get; init; }
+
+    /// <summary>Porta que a planta tinha antes, se não estava livre ao retomar (D14).</summary>
+    public int? PreviousPort { get; internal set; }
+
+    /// <summary>Gravações desta sessão, da mais antiga para a mais nova.</summary>
+    public IReadOnlyList<RecordingInfo> Recordings
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return [.. _recordings.Select(r => r.EndedUtc is null ? r with { LastStep = Io.Plant.Clock.StepCount } : r)];
+            }
+        }
+    }
 
     public DateTimeOffset CreatedUtc { get; }
 
@@ -232,7 +268,7 @@ public sealed class PlantInstance : IRealTimeStepper
     public PlantSettings Settings => new(Io.RequestedSettings, Modbus.UnitId, Modbus.Pairing.Policy);
 
     /// <summary>Nome nos logs do laço.</summary>
-    public string Name => $"Planta {Id}";
+    string IRealTimeStepper.Name => $"Planta {Id}";
 
     public InstanceStatus Status
     {
@@ -506,6 +542,7 @@ public sealed class PlantInstance : IRealTimeStepper
             }
 
             stepCount = Io.Plant.Clock.StepCount;
+            EndRecordingLocked();
             Io.ReplacePlant(ScenarioPlant.Create(Scenario.Definition, noiseSeed: NoiseSeed));
             _alarms.Clear();
             _history.Clear();
@@ -798,6 +835,16 @@ public sealed class PlantInstance : IRealTimeStepper
         _recordingFile = new RecordingFile(runPath, _logger);
         var header = new RecordingHeader(Scenario.Id, NoiseSeed, Scenario.Definition.StepSeconds, sampleEverySteps, InitialState: initialState);
         _recorder = new PlantRecorder(Io, header, _recordingFile.WriteLine);
+        long firstStep = Io.Plant.Clock.StepCount;
+        _recordings.Add(new RecordingInfo(System.IO.Path.GetFileName(runPath), _time.GetUtcNow(), null, firstStep, firstStep));
+    }
+
+    private void EndRecordingLocked()
+    {
+        if (_recordings is [.., { EndedUtc: null } current])
+        {
+            _recordings[^1] = current with { EndedUtc = _time.GetUtcNow(), LastStep = Io.Plant.Clock.StepCount };
+        }
     }
 
     private void CompleteRecording(RecordingFile? file)
@@ -892,6 +939,7 @@ public sealed class PlantInstance : IRealTimeStepper
             }
 
             _finalState = CaptureStateLocked(policy);
+            EndRecordingLocked();
             _status = InstanceStatus.Ended;
             _endReason = reason;
             registration = _registration;

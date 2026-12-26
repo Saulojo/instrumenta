@@ -154,6 +154,52 @@ public sealed class ResumeTests : IDisposable
         Assert.Throws<CheckpointMismatchException>(() => PlantSavedState.FromJson((saved with { Version = 99 }).ToJson()));
     }
 
+    /// <summary>Quem encerra uma planta recebe o estado final antes de o identificador voltar a valer.</summary>
+    [Fact]
+    public void Ended_ComesBeforeTheIdCanBeUsedAgain()
+    {
+        PlantInstance plant = Create(new CreatePlantRequest("caldeira", Name: "Bancada 3"));
+        CreatePlantStatus? during = null;
+        void OnEnded(PlantInstance ended)
+        {
+            Assert.Same(plant, ended);
+            Assert.NotNull(ended.FinalState);
+            during = _manager.Create(new CreatePlantRequest("caldeira", Id: ended.Id)).Status;
+        }
+
+        _manager.Ended += OnEnded;
+        _manager.End(plant.Id);
+        _manager.Ended -= OnEnded;
+
+        Assert.Equal(CreatePlantStatus.Ending, during);
+        PlantInstance again = Create(new CreatePlantRequest("caldeira", Id: plant.Id, PreferredPort: plant.Modbus.Port));
+        Assert.Null(again.PreviousPort);
+        PlantInstance other = Create(new CreatePlantRequest("caldeira", PreferredPort: again.Modbus.Port));
+        Assert.Equal(again.Modbus.Port, other.PreviousPort);
+    }
+
+    [Fact]
+    public void Recordings_AreListedWithTheirSteps()
+    {
+        PlantInstance plant = Create(new CreatePlantRequest("caldeira", Record: true));
+        Step(plant, 120);
+        plant.Restart();
+        Step(plant, 30);
+        Assert.Collection(
+            plant.Recordings,
+            r => Assert.Equal((0L, 120L, true), (r.FirstStep, r.LastStep, r.EndedUtc is not null)),
+            r => Assert.Equal((0L, 30L, false), (r.FirstStep, r.LastStep, r.EndedUtc is not null)));
+        _manager.End(plant.Id);
+
+        PlantInstance resumed = Create(new CreatePlantRequest("caldeira", Record: true, Id: plant.Id, Resume: plant.FinalState));
+        Step(resumed, 10);
+        _manager.End(resumed.Id);
+        RecordingInfo last = Assert.Single(resumed.Recordings);
+        Assert.Equal((30L, 40L), (last.FirstStep, last.LastStep));
+        Assert.True(File.Exists(Path.Combine(_directory, last.FileName)));
+        Assert.DoesNotContain(plant.Recordings, r => r.FileName == last.FileName);
+    }
+
     private PlantInstance Create(CreatePlantRequest request)
     {
         CreatePlantResult result = _manager.Create(request);

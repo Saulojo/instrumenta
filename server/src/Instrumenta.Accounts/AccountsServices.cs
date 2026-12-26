@@ -55,6 +55,7 @@ public static class AccountsServices
             })
             .AddPasswordValidator<AccountPasswordValidator>()
             .AddEntityFrameworkStores<AccountsDbContext>()
+            .AddClaimsPrincipalFactory<AccountClaims.Factory>()
             .AddSignInManager()
             .AddDefaultTokenProviders();
 

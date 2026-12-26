@@ -4,6 +4,9 @@
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\Instrumenta.Server.Tests\PlantSocketClient.cs" Link="PlantSocketClient.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Instrumenta.Server\Instrumenta.Server.csproj" />
   </ItemGroup>
 </Project>

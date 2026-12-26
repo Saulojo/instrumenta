@@ -18,6 +18,7 @@ export interface AccountDetails {
 export interface AccountExport {
   exportedUtc: string;
   account: AccountDetails;
+  plants: ExportedPlant[];
 }
 
 export interface AccountSummary {
@@ -69,6 +70,13 @@ export const ApiErrorCodes = {
   pairingRequestNotFound: 'pairing-request-not-found',
   masterNotFound: 'master-not-found',
   invalidSettings: 'invalid-settings',
+  visitorPlantLimit: 'visitor-plant-limit',
+  visitorAddressLimit: 'visitor-address-limit',
+  accountPlantLimit: 'account-plant-limit',
+  accountRunningLimit: 'account-running-limit',
+  invalidPlantName: 'invalid-plant-name',
+  plantNotSaved: 'plant-not-saved',
+  plantStateMismatch: 'plant-state-mismatch',
   accountsUnavailable: 'accounts-unavailable',
   emailUnavailable: 'email-unavailable',
   notSignedIn: 'not-signed-in',
@@ -134,6 +142,16 @@ export interface DurationStats {
 
 export interface EmailRequest {
   email: string | null;
+}
+
+export interface ExportedPlant {
+  id: string;
+  name: string;
+  scenarioId: string;
+  createdUtc: string;
+  lastActivityUtc: string;
+  state: string | null;
+  trials: TrialSummary[];
 }
 
 export interface ForceInputCommand {
@@ -403,6 +421,15 @@ export interface PlantCreateRequest {
   record: boolean;
   format: string | null;
   unitId: number | null;
+  name: string | null;
+}
+
+export interface PlantNameRequest {
+  name: string | null;
+}
+
+export interface PlantOpenRequest {
+  fromStart: boolean;
 }
 
 export interface PlantSettingsInfo {
@@ -416,7 +443,7 @@ export interface PlantSettingsInfo {
 }
 
 export const PlantSocketProtocol = {
-  version: 4,
+  version: 5,
   path: '/api/plants/{id}/ws',
 } as const;
 
@@ -436,6 +463,7 @@ export const PlantStatuses = {
   paused: 'paused',
   faulted: 'faulted',
   ended: 'ended',
+  hibernated: 'hibernated',
 } as const;
 
 export interface PlantSummary {
@@ -448,6 +476,10 @@ export interface PlantSummary {
   clientCount: number;
   recording: boolean;
   modbusPort: number;
+  name: string | null;
+  saved: boolean;
+  expiresUtc: string | null;
+  masters: string[];
 }
 
 export interface RealTimeStats {
@@ -576,6 +608,12 @@ export const SocketErrorCodes = {
   severalMastersAuthorized: 'several-masters-authorized',
   inputNotFound: 'input-not-found',
   masterNotFound: 'master-not-found',
+  visitorTimeOver: 'visitor-time-over',
+  plantStateMismatch: 'plant-state-mismatch',
+  accountRunningLimit: 'account-running-limit',
+  instanceLimitReached: 'instance-limit-reached',
+  modbusPortsExhausted: 'modbus-ports-exhausted',
+  accountsUnavailable: 'accounts-unavailable',
 } as const;
 
 export interface SocketErrorMessage {
@@ -598,6 +636,15 @@ export interface StateMessage {
 export interface SubscribeMonitorCommand {
   type: 'subscribeMonitor';
   enabled: boolean;
+}
+
+export interface TrialSummary {
+  id: string;
+  startedUtc: string;
+  endedUtc: string | null;
+  startSeconds: number;
+  durationSeconds: number;
+  sizeBytes: number;
 }
 
 export interface UnitIdRequest {
@@ -631,6 +678,8 @@ export interface WelcomeMessage {
   outputs: SignalInfo[];
   disturbances: DisturbanceInfo[];
   alarms: string[];
+  remainingSeconds: number | null;
+  previousPort: number | null;
 }
 
 export const WordOrders = {

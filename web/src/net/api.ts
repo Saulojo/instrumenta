@@ -36,6 +36,8 @@ export async function fetchScenarios(signal?: AbortSignal): Promise<ScenarioSumm
 export interface PlantCreateOptions {
   format?: string | null;
   unitId?: number | null;
+  /** Nome da planta salva; sem conta, não é usado. */
+  name?: string | null;
 }
 
 /** Cria uma planta; a IHM sempre grava o ensaio, para o CSV poder ser baixado (RF07). */
@@ -49,6 +51,7 @@ export async function createPlant(
     record: true,
     format: options.format ?? null,
     unitId: options.unitId ?? null,
+    name: options.name ?? null,
   };
   const response = await check(
     await fetch('/api/plants', {

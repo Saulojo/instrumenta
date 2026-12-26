@@ -240,6 +240,7 @@ public sealed class AccountService(
 
         account.DisplayName = name;
         Check(await users.UpdateAsync(account));
+        await signIn.RefreshSignInAsync(account); // o nome vai no cookie
         return AccountResult.Ok;
     }
 
@@ -260,24 +261,26 @@ public sealed class AccountService(
         return AccountResult.Ok;
     }
 
-    /// <summary>Exclui a conta e tudo o que é dela, sem volta (RNF10).</summary>
+    /// <summary>Confere se quem pede a exclusão é o dono.</summary>
     /// <param name="account">Conta.</param>
     /// <param name="confirmation">A senha; numa conta sem senha, o e-mail dela.</param>
-    public async Task<AccountResult> DeleteAsync(Account account, string? confirmation)
+    public async Task<AccountResult> ConfirmDeletionAsync(Account account, string? confirmation)
     {
         ArgumentNullException.ThrowIfNull(account);
         bool confirmed = account.PasswordHash is null
             ? string.Equals(confirmation?.Trim(), account.Email, StringComparison.OrdinalIgnoreCase)
             : await users.CheckPasswordAsync(account, confirmation ?? "");
-        if (!confirmed)
-        {
-            return account.PasswordHash is null ? AccountResult.WrongConfirmation : AccountResult.WrongPassword;
-        }
+        return confirmed ? AccountResult.Ok
+            : account.PasswordHash is null ? AccountResult.WrongConfirmation : AccountResult.WrongPassword;
+    }
 
+    /// <summary>Exclui a conta e, com ela, as plantas salvas e os logins ligados, sem volta (RNF10).</summary>
+    public async Task DeleteAsync(Account account)
+    {
+        ArgumentNullException.ThrowIfNull(account);
         Check(await users.DeleteAsync(account));
         await signIn.SignOutAsync();
         AccountsLog.AccountEvent(logger, account.Id, "excluída pelo dono");
-        return AccountResult.Ok;
     }
 
     /// <summary>

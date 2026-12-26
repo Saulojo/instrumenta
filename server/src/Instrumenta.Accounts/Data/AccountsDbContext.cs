@@ -13,6 +13,10 @@ namespace Instrumenta.Accounts.Data;
 public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> options)
     : IdentityUserContext<Account, Guid>(options)
 {
+    public DbSet<SavedPlant> Plants => Set<SavedPlant>();
+
+    public DbSet<SavedTrial> Trials => Set<SavedTrial>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -39,6 +43,25 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
         builder.Entity<IdentityUserClaim<Guid>>().ToTable("account_claims");
         builder.Entity<IdentityUserLogin<Guid>>().ToTable("account_logins");
         builder.Entity<IdentityUserToken<Guid>>().ToTable("account_tokens");
+
+        // Excluir a conta leva as plantas, e excluir a planta leva os ensaios (os arquivos saem pelo servidor).
+        builder.Entity<SavedPlant>(plant =>
+        {
+            plant.ToTable("plants");
+            plant.Property(p => p.Name).HasMaxLength(SavedPlant.MaxNameLength);
+            plant.Property(p => p.ScenarioId).HasMaxLength(64);
+            plant.Property(p => p.StateHash).HasMaxLength(16);
+            plant.HasIndex(p => p.OwnerId);
+            plant.HasOne<Account>().WithMany().HasForeignKey(p => p.OwnerId).OnDelete(DeleteBehavior.Cascade);
+            plant.HasMany(p => p.Trials).WithOne().HasForeignKey(t => t.PlantId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<SavedTrial>(trial =>
+        {
+            trial.ToTable("trials");
+            trial.Property(t => t.Id).ValueGeneratedNever();
+            trial.Property(t => t.FileName).HasMaxLength(128);
+            trial.HasIndex(t => new { t.PlantId, t.FileName }).IsUnique();
+        });
     }
 }
 

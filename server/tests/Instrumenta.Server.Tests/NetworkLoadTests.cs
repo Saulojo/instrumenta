@@ -1,7 +1,9 @@
 extern alias simrun;
 
-using System.Net.Http.Json;
 using Instrumenta.Contracts;
+using Instrumenta.Sessions;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using simrun::Instrumenta.SimRun;
 
 namespace Instrumenta.Server.Tests;
@@ -19,7 +21,8 @@ public class NetworkLoadTests(ITestOutputHelper output)
     public async Task ShortRun_PairsEveryMaster_RunsTheLoop_AndEndsThePlants()
     {
         using var factory = new SimulationFactory();
-        using HttpClient client = factory.CreateClient();
+        using HttpClient client = factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        client.DefaultRequestHeaders.Remove("Cookie"); // cada planta do ensaio é de um visitante
         using var log = new StringWriter();
 
         NetworkLoadReport report = await NetworkLoadCommand.RunAsync(
@@ -47,9 +50,7 @@ public class NetworkLoadTests(ITestOutputHelper output)
         Assert.Empty(report.Warnings);
 
         // As plantas do ensaio foram encerradas.
-        PlantSummary[]? plants = await client.GetFromJsonAsync<PlantSummary[]>("/api/plants", Cancel);
-        Assert.NotNull(plants);
-        Assert.Empty(plants);
+        Assert.Equal(0, factory.Services.GetRequiredService<InstanceManager>().Count);
     }
 
     [Fact]

@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Instrumenta.Accounts.Data;
 using Instrumenta.Accounts.Mail;
 using Instrumenta.Contracts;
+using Instrumenta.Server.Tests;
 using Microsoft.AspNetCore.Authentication.OAuth;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -60,6 +61,8 @@ internal sealed partial class AccountsFactory : WebApplicationFactory<Program>
 
     private readonly Dictionary<string, string> _settings;
     private readonly HttpMessageHandler? _providers;
+    private readonly ConcurrentDictionary<HttpClient, string> _cookies = new();
+    private bool _keepData;
 
     public AccountsFactory(string connectionString, HttpMessageHandler? providers = null, params (string Key, string Value)[] settings)
     {
@@ -69,9 +72,6 @@ internal sealed partial class AccountsFactory : WebApplicationFactory<Program>
         {
             ["Accounts:ConnectionString"] = connectionString,
             ["Accounts:PublicUrl"] = PublicUrl,
-            ["Accounts:KeysDirectory"] = Path.Combine(DataDirectory, "keys"),
-            ["Accounts:Mail:PickupDirectory"] = Path.Combine(DataDirectory, "mail"),
-            ["Simulation:Instances:RecordingDirectory"] = Path.Combine(DataDirectory, "recordings"),
             ["Simulation:Modbus:BindAddress"] = "127.0.0.1",
             ["Simulation:Modbus:PortRangeStart"] = "15600",
             ["Simulation:Modbus:PortRangeEnd"] = "15699",
@@ -84,7 +84,9 @@ internal sealed partial class AccountsFactory : WebApplicationFactory<Program>
 
     public string ConnectionString { get; }
 
-    public string DataDirectory { get; } = Path.Combine(Path.GetTempPath(), "instrumenta-accounts-" + Guid.NewGuid().ToString("N"));
+    public string DataDirectory { get; init; } = Path.Combine(Path.GetTempPath(), "instrumenta-accounts-" + Guid.NewGuid().ToString("N"));
+
+    public string RecordingDirectory => Path.Combine(DataDirectory, "recordings");
 
     public TestClock Clock { get; } = new();
 
@@ -108,9 +110,21 @@ internal sealed partial class AccountsFactory : WebApplicationFactory<Program>
         (await browser.PostAsJsonAsync("/api/account/register", new RegisterRequest(email, name, password), Cancel)).EnsureSuccessStatusCode();
         (Guid id, string code) = ReadLink(await Mails.WaitAsync(AccountMailKind.ConfirmEmail, email));
         (await browser.PostAsJsonAsync("/api/account/confirm-email", new ConfirmEmailRequest(id, code), Cancel)).EnsureSuccessStatusCode();
-        (await browser.PostAsJsonAsync("/api/account/login", new LoginRequest(email, password), Cancel)).EnsureSuccessStatusCode();
+        await LogInAsync(browser, email, password);
         return browser;
     }
+
+    /// <summary>Entra e guarda o cookie, que o cliente de WebSocket não compartilha com o HTTP.</summary>
+    public async Task LogInAsync(HttpClient browser, string email, string password = "uma senha boa")
+    {
+        HttpResponseMessage login = await browser.PostAsJsonAsync("/api/account/login", new LoginRequest(email, password), Cancel);
+        login.EnsureSuccessStatusCode();
+        _cookies[browser] = login.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
+    }
+
+    /// <summary>Abre o WebSocket de uma planta com a sessão de um navegador.</summary>
+    public Task<PlantSocketClient> SocketAsync(HttpClient browser, Guid plantId) =>
+        PlantSocketClient.ConnectAsync(this, plantId, _cookies.GetValueOrDefault(browser, "sem=sessao"));
 
     /// <summary>Conta e código do link de um e-mail.</summary>
     public static (Guid AccountId, string Code) ReadLink(AccountMail mail)
@@ -135,6 +149,10 @@ internal sealed partial class AccountsFactory : WebApplicationFactory<Program>
             builder.UseSetting(key, value);
         }
 
+        builder.UseSetting("Accounts:KeysDirectory", Path.Combine(DataDirectory, "keys"));
+        builder.UseSetting("Accounts:Mail:PickupDirectory", Path.Combine(DataDirectory, "mail"));
+        builder.UseSetting("Simulation:Instances:RecordingDirectory", RecordingDirectory);
+
         builder.ConfigureTestServices(services =>
         {
             services.AddSingleton<TimeProvider>(Clock);
@@ -146,10 +164,17 @@ internal sealed partial class AccountsFactory : WebApplicationFactory<Program>
         });
     }
 
+    /// <summary>Para o servidor e deixa os arquivos, para outro continuar com o mesmo banco e as mesmas pastas.</summary>
+    public async Task StopAsync()
+    {
+        _keepData = true;
+        await DisposeAsync();
+    }
+
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        if (disposing && Directory.Exists(DataDirectory))
+        if (disposing && !_keepData && Directory.Exists(DataDirectory))
         {
             Directory.Delete(DataDirectory, recursive: true);
         }

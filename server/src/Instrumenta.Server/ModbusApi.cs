@@ -9,8 +9,7 @@ namespace Instrumenta.Server;
 
 /// <summary>
 /// API REST do Modbus de uma planta (Etapa 6): porta, Unit ID, pareamento dos mestres (D07, D38), conexões e
-/// autor da última escrita em cada endereço. A tela de pareamento chega na Etapa 7; até as contas (Etapa 10),
-/// quem tem o identificador da planta pode aceitar e recusar mestres.
+/// autor da última escrita em cada endereço. Só o dono da planta aceita e recusa mestres.
 /// </summary>
 internal static class ModbusApi
 {
@@ -26,20 +25,20 @@ internal static class ModbusApi
         modbus.MapPut("/unit-id", SetUnitId);
     }
 
-    private static IResult GetInfo(Guid id, InstanceManager manager) =>
-        WithPlant(id, manager, plant => Results.Ok(ToResponse(plant.Modbus)));
+    private static IResult GetInfo(Guid id, PlantDirectory directory, HttpContext context) =>
+        WithPlant(id, directory, context, plant => Results.Ok(ToResponse(plant.Modbus)));
 
-    private static IResult GetWrites(Guid id, InstanceManager manager) =>
-        WithPlant(id, manager, plant => Results.Ok(plant.Modbus.Device.Writes.Entries().Select(ToResponse).ToArray()));
+    private static IResult GetWrites(Guid id, PlantDirectory directory, HttpContext context) =>
+        WithPlant(id, directory, context, plant => Results.Ok(plant.Modbus.Device.Writes.Entries().Select(ToResponse).ToArray()));
 
-    private static IResult Accept(Guid id, Guid requestId, InstanceManager manager, HttpContext context) =>
-        WithPlant(id, manager, plant => plant.Modbus.Pairing.Accept(requestId, Author(context)) ? Results.NoContent() : PairingRequestNotFound());
+    private static IResult Accept(Guid id, Guid requestId, PlantDirectory directory, HttpContext context) =>
+        WithPlant(id, directory, context, plant => plant.Modbus.Pairing.Accept(requestId, Author(context)) ? Results.NoContent() : PairingRequestNotFound());
 
-    private static IResult Refuse(Guid id, Guid requestId, InstanceManager manager, HttpContext context) =>
-        WithPlant(id, manager, plant => plant.Modbus.Pairing.Refuse(requestId, Author(context)) ? Results.NoContent() : PairingRequestNotFound());
+    private static IResult Refuse(Guid id, Guid requestId, PlantDirectory directory, HttpContext context) =>
+        WithPlant(id, directory, context, plant => plant.Modbus.Pairing.Refuse(requestId, Author(context)) ? Results.NoContent() : PairingRequestNotFound());
 
-    private static IResult Authorize(Guid id, MasterAuthorizeRequest? request, InstanceManager manager, HttpContext context) =>
-        WithPlant(id, manager, plant =>
+    private static IResult Authorize(Guid id, MasterAuthorizeRequest? request, PlantDirectory directory, HttpContext context) =>
+        WithPlant(id, directory, context, plant =>
         {
             if (request is null || !TryParseAddress(request.Address, out IPAddress? address))
             {
@@ -50,8 +49,8 @@ internal static class ModbusApi
             return Results.NoContent();
         });
 
-    private static IResult Revoke(Guid id, string address, InstanceManager manager, HttpContext context) =>
-        WithPlant(id, manager, plant =>
+    private static IResult Revoke(Guid id, string address, PlantDirectory directory, HttpContext context) =>
+        WithPlant(id, directory, context, plant =>
         {
             if (!TryParseAddress(address, out IPAddress? parsed))
             {
@@ -64,8 +63,8 @@ internal static class ModbusApi
         });
 
     /// <summary>Muda o Unit ID pela mesma regra da tela de configurações (vai para o log de comunicação).</summary>
-    private static IResult SetUnitId(Guid id, UnitIdRequest? request, InstanceManager manager, HttpContext context) =>
-        WithPlant(id, manager, plant =>
+    private static IResult SetUnitId(Guid id, UnitIdRequest? request, PlantDirectory directory, HttpContext context) =>
+        WithPlant(id, directory, context, plant =>
         {
             if (request is null || request.UnitId is < 1 or > 255)
             {
@@ -77,14 +76,12 @@ internal static class ModbusApi
                 : Results.BadRequest(new ApiError(ApiErrorCodes.InvalidRequest));
         });
 
-    /// <summary>Autor das ações no log: até as contas (Etapa 10), o IP de quem chamou a API.</summary>
-    internal static string? Author(HttpContext context) =>
-        context.Connection.RemoteIpAddress is IPAddress remote ? ModbusTcpServer.Normalize(remote).ToString() : null;
+    private static string? Author(HttpContext context) => Caller.Of(context).Author;
 
-    /// <summary>Executa a ação na planta, se ela existir, e marca atividade.</summary>
-    private static IResult WithPlant(Guid id, InstanceManager manager, Func<PlantInstance, IResult> action)
+    /// <summary>Executa a ação na planta, se for de quem pede, e marca atividade.</summary>
+    private static IResult WithPlant(Guid id, PlantDirectory directory, HttpContext context, Func<PlantInstance, IResult> action)
     {
-        if (!manager.TryGet(id, out PlantInstance? plant))
+        if (directory.Find(Caller.Of(context), id) is not { } plant)
         {
             return SimulationApi.PlantNotFound();
         }

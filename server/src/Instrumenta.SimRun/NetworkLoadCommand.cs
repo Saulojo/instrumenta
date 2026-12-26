@@ -48,7 +48,9 @@ internal static class NetworkLoadCommand
             return SimRunApp.ExitUsage;
         }
 
-        using var http = new HttpClient { BaseAddress = server, Timeout = TimeSpan.FromSeconds(15) };
+        // Sem guardar cookies: cada planta é de um visitante diferente (Etapa 10), com o cookie dela.
+        using var handler = new HttpClientHandler { UseCookies = false };
+        using var http = new HttpClient(handler) { BaseAddress = server, Timeout = TimeSpan.FromSeconds(15) };
         NetworkLoadReport report;
         try
         {
@@ -70,7 +72,9 @@ internal static class NetworkLoadCommand
         return report.AllMet ? SimRunApp.ExitOk : SimRunApp.ExitFailed;
     }
 
-    /// <summary>Roda o ensaio com o cliente HTTP dado (os testes passam o do servidor em memória).</summary>
+    /// <summary>
+    /// Roda o ensaio com o cliente HTTP dado (os testes passam o do servidor em memória), que não pode guardar cookies.
+    /// </summary>
     internal static async Task<NetworkLoadReport> RunAsync(HttpClient http, NetworkLoadSettings settings, TextWriter stdout, CancellationToken cancellationToken)
     {
         var warnings = new List<string>();
@@ -100,8 +104,9 @@ internal static class NetworkLoadCommand
                 }
 
                 PlantSummary summary = (await created.Content.ReadFromJsonAsync<PlantSummary>(cancellationToken))!;
-                IoMapResponse map = await GetAsync<IoMapResponse>(http, $"/api/plants/{summary.Id}/io-map", cancellationToken);
-                plants.Add(new LoadPlant(summary, MasterPlan.From(map)));
+                string visitor = VisitorCookie(created);
+                IoMapResponse map = await GetAsync<IoMapResponse>(http, $"/api/plants/{summary.Id}/io-map", cancellationToken, visitor);
+                plants.Add(new LoadPlant(summary, MasterPlan.From(map), visitor));
             }
 
             stdout.WriteLine($"Pareando {plants.Count} mestres Modbus em {settings.ModbusHost} ...");
@@ -156,7 +161,7 @@ internal static class NetworkLoadCommand
             double maxDrift = 0;
             foreach (LoadPlant plant in plants)
             {
-                PlantStateResponse state = await GetAsync<PlantStateResponse>(http, $"/api/plants/{plant.Summary.Id}", cancellationToken);
+                PlantStateResponse state = await GetAsync<PlantStateResponse>(http, $"/api/plants/{plant.Summary.Id}", cancellationToken, plant.Visitor);
                 maxDrift = Math.Max(maxDrift, Math.Abs(state.RealTime.Drift));
             }
 
@@ -202,7 +207,7 @@ internal static class NetworkLoadCommand
                 // Encerra as plantas do ensaio mesmo se ele parou no meio.
                 try
                 {
-                    using HttpResponseMessage ended = await http.DeleteAsync($"/api/plants/{plant.Summary.Id}", CancellationToken.None);
+                    using HttpResponseMessage ended = await SendAsync(http, HttpMethod.Delete, $"/api/plants/{plant.Summary.Id}", plant.Visitor, CancellationToken.None);
                 }
                 catch (HttpRequestException)
                 {
@@ -219,7 +224,7 @@ internal static class NetworkLoadCommand
         long start = Stopwatch.GetTimestamp();
         while (true)
         {
-            ModbusInfoResponse info = await GetAsync<ModbusInfoResponse>(http, $"/api/plants/{plant.Summary.Id}/modbus", cancellationToken);
+            ModbusInfoResponse info = await GetAsync<ModbusInfoResponse>(http, $"/api/plants/{plant.Summary.Id}/modbus", cancellationToken, plant.Visitor);
             if (info.AuthorizedMasters.Count > 0)
             {
                 return;
@@ -227,7 +232,8 @@ internal static class NetworkLoadCommand
 
             if (info.PendingRequests.Count > 0)
             {
-                using HttpResponseMessage accepted = await http.PostAsync($"/api/plants/{plant.Summary.Id}/modbus/pairing/{info.PendingRequests[0].Id}/accept", null, cancellationToken);
+                using HttpResponseMessage accepted = await SendAsync(
+                    http, HttpMethod.Post, $"/api/plants/{plant.Summary.Id}/modbus/pairing/{info.PendingRequests[0].Id}/accept", plant.Visitor, cancellationToken);
                 accepted.EnsureSuccessStatusCode();
                 return;
             }
@@ -324,8 +330,30 @@ internal static class NetworkLoadCommand
         }
     }
 
-    private static async Task<T> GetAsync<T>(HttpClient http, string path, CancellationToken cancellationToken) =>
-        await http.GetFromJsonAsync<T>(path, cancellationToken) ?? throw new InvalidOperationException($"Resposta vazia de {path}.");
+    private static async Task<T> GetAsync<T>(HttpClient http, string path, CancellationToken cancellationToken, string? visitor = null)
+    {
+        using HttpResponseMessage response = await SendAsync(http, HttpMethod.Get, path, visitor, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<T>(cancellationToken) ?? throw new InvalidOperationException($"Resposta vazia de {path}.");
+    }
+
+    private static async Task<HttpResponseMessage> SendAsync(HttpClient http, HttpMethod method, string path, string? visitor, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(method, path);
+        if (visitor is not null)
+        {
+            request.Headers.Add("Cookie", visitor);
+        }
+
+        return await http.SendAsync(request, cancellationToken);
+    }
+
+    /// <summary>O cookie que dá acesso à planta recém-criada (<c>nome=valor</c>).</summary>
+    private static string VisitorCookie(HttpResponseMessage created) =>
+        created.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies)
+            && cookies.FirstOrDefault(c => c.StartsWith("instrumenta.visitor=", StringComparison.Ordinal)) is string cookie
+                ? cookie.Split(';')[0]
+                : throw new InvalidOperationException("O servidor não devolveu o cookie de visitante; use a mesma versão do simrun e do servidor.");
 
     private static double Percentile(double[] sorted, double fraction) =>
         sorted.Length == 0 ? 0 : sorted[Math.Clamp((int)Math.Ceiling(fraction * sorted.Length) - 1, 0, sorted.Length - 1)];
@@ -402,7 +430,7 @@ internal static class NetworkLoadCommand
         return true;
     }
 
-    private sealed record LoadPlant(PlantSummary Summary, MasterPlan Plan)
+    private sealed record LoadPlant(PlantSummary Summary, MasterPlan Plan, string Visitor)
     {
         public LoadStats Stats { get; } = new();
     }
