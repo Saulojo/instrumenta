@@ -1,3 +1,4 @@
+using Instrumenta.Core.Scenarios;
 using Instrumenta.Core.Simulation;
 
 namespace Instrumenta.Core.Components;
@@ -79,6 +80,55 @@ public abstract class Component
 
     /// <summary>Acrescenta o estado deste componente a um hash de determinismo.</summary>
     public void AddStateTo(ref StateHasher hasher) => hasher.Add(_states.Values);
+
+    /// <summary>Copia tudo o que o componente guarda entre dois passos, para retomá-lo depois (D14).</summary>
+    public ComponentCheckpoint Capture() => new(
+        Name,
+        GetType().Name,
+        _states.Values.ToArray(),
+        Inputs.Values.ToArray(),
+        _outputs.Values.ToArray(),
+        CaptureMemory());
+
+    /// <summary>
+    /// Volta ao ponto de <see cref="Capture"/>. As saídas são as gravadas, e não recalculadas: algumas (como a
+    /// geração de vapor do tubulão) dependem do que aconteceu no passo. Lança
+    /// <see cref="CheckpointMismatchException"/> se os dados não forem deste componente.
+    /// </summary>
+    public void Restore(ComponentCheckpoint checkpoint)
+    {
+        ArgumentNullException.ThrowIfNull(checkpoint);
+        EnsureMatches(checkpoint);
+        _states.CopyFrom([.. checkpoint.States]);
+        Inputs.CopyFrom([.. checkpoint.Inputs]);
+        _outputs.CopyFrom([.. checkpoint.Outputs]);
+        RestoreMemory(checkpoint.Memory);
+    }
+
+    /// <summary>
+    /// Memória que não está nos sinais e que influi nos passos seguintes; por padrão, nenhuma. Um componente que
+    /// guarde algo de um passo para o outro fora de <see cref="States"/> precisa devolvê-lo aqui.
+    /// </summary>
+    protected virtual IReadOnlyList<ulong>? CaptureMemory() => null;
+
+    /// <summary>Restaura a memória de <see cref="CaptureMemory"/>, com os sinais já restaurados.</summary>
+    protected virtual void RestoreMemory(IReadOnlyList<ulong>? memory)
+    {
+    }
+
+    /// <summary>Confere identificação, tipo e quantidade de sinais; lança <see cref="CheckpointMismatchException"/>.</summary>
+    internal void EnsureMatches(ComponentCheckpoint checkpoint)
+    {
+        if (checkpoint.Id != Name
+            || checkpoint.Type != GetType().Name
+            || checkpoint.States.Count != _states.Count
+            || checkpoint.Inputs.Count != Inputs.Count
+            || checkpoint.Outputs.Count != _outputs.Count)
+        {
+            throw new CheckpointMismatchException(
+                $"o estado salvo de '{checkpoint.Id}' ({checkpoint.Type}) não corresponde ao componente '{Name}' ({GetType().Name}) do cenário atual.");
+        }
+    }
 
     /// <summary>Ajuste do estado às entradas iniciais; por padrão, nada.</summary>
     protected virtual void OnInitialize()

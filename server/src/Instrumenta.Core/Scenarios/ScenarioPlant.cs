@@ -259,6 +259,47 @@ public sealed class ScenarioPlant
         }
     }
 
+    /// <summary>Ponto de retomada da planta como está agora. Chame entre dois passos.</summary>
+    public PlantCheckpoint Capture() => new(
+        Clock.StepCount,
+        [.. _inputValues],
+        [.. _components.Select(c => c.Capture())]);
+
+    /// <summary>
+    /// Volta ao ponto de <see cref="Capture"/>: os passos seguintes são idênticos, bit a bit, aos da planta
+    /// original. Confere tudo antes de mudar qualquer coisa; lança <see cref="CheckpointMismatchException"/> se
+    /// o cenário não tiver os mesmos componentes, na mesma ordem.
+    /// </summary>
+    public void Restore(PlantCheckpoint checkpoint)
+    {
+        ArgumentNullException.ThrowIfNull(checkpoint);
+        if (checkpoint.StepCount < 0
+            || checkpoint.Inputs.Count != _inputValues.Length
+            || checkpoint.Components.Count != _components.Length)
+        {
+            throw new CheckpointMismatchException(
+                $"o estado salvo não corresponde ao cenário '{Definition.Id}': {checkpoint.Components.Count} componentes e "
+                + $"{checkpoint.Inputs.Count} entradas; o cenário tem {_components.Length} e {_inputValues.Length}.");
+        }
+
+        for (int i = 0; i < _components.Length; i++)
+        {
+            _components[i].EnsureMatches(checkpoint.Components[i]);
+        }
+
+        for (int i = 0; i < _components.Length; i++)
+        {
+            _components[i].Restore(checkpoint.Components[i]);
+        }
+
+        for (int i = 0; i < _inputValues.Length; i++)
+        {
+            _inputValues[i] = checkpoint.Inputs[i];
+        }
+
+        Clock.Restore(checkpoint.StepCount);
+    }
+
     /// <summary>Hash do estado atual.</summary>
     public ulong StateHash()
     {
