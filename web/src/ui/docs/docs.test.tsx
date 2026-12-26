@@ -18,6 +18,7 @@ describe('documentação (T26): conteúdo', () => {
       'tia-portal',
       'python',
       'tela-da-planta',
+      'contas',
       'graficos',
       'monitor-e-log',
       'configuracoes',
@@ -49,6 +50,11 @@ describe('documentação (T26): conteúdo', () => {
           if (target.internal && slug) {
             expect(slugs.has(slug), `${doc}: ${link.href}`).toBe(true);
             const title = findDoc(slug)?.title;
+            const anchor = target.href.split('#')[1];
+            if (anchor) {
+              const anchors = findDoc(slug)?.headings.map((h) => h.slug);
+              expect(anchors, `${doc}: ${link.href}`).toContain(anchor);
+            }
             // O texto do link é o título da página (ou o nome do arquivo, em código).
             if (!link.text.startsWith('`')) expect(link.text, `${doc}: ${link.href}`).toBe(title);
           }

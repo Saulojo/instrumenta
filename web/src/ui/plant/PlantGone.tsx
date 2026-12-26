@@ -1,34 +1,72 @@
 import { RotateCcw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../../design/components';
+import { Button, Notice } from '../../design/components';
+import { openPlant } from '../../net/api';
 import type { IncompatibleMessage } from '../../net/contracts.generated';
-import { SocketErrorCodes } from '../../net/contracts.generated';
+import { AccountsStatuses, SocketErrorCodes } from '../../net/contracts.generated';
 import type { ConnectionStatus } from '../../net/plantSocket';
+import { useSession } from '../../net/session';
+import { useAction } from '../account/useAction';
 import { AppLink } from '../AppLink';
-import { socketErrorText } from '../format';
-import { scenariosPath } from '../links';
+import { apiErrorText, socketErrorText } from '../format';
+import { loginLink, plantsPath, scenariosPath } from '../links';
+import { plantPath } from '../navigation';
 
 export interface PlantGoneProps {
+  plantId: string;
   status: ConnectionStatus;
   errorCode: string | null;
   incompatible: IncompatibleMessage | null;
+  /** A planta é salva: encerrada, ela está hibernando, e recarregar a página a retoma. */
+  saved: boolean;
 }
 
 /**
- * A planta não pode ser mostrada (E06): o site foi atualizado (outra versão do protocolo) ou a planta não
- * existe mais. Em vez dos painéis, a ação certa: recarregar a página ou abrir outra planta.
+ * A planta não pode ser mostrada (E06). Em vez dos painéis, o motivo e a ação certa: recarregar a página, retomar
+ * a planta salva, recomeçar do início, entrar na conta ou abrir outra planta.
  */
-export function PlantGone({ status, errorCode, incompatible }: PlantGoneProps) {
+export function PlantGone({ plantId, status, errorCode, incompatible, saved }: PlantGoneProps) {
   const { t } = useTranslation();
-  const ended =
-    errorCode === SocketErrorCodes.plantNotFound || errorCode === SocketErrorCodes.plantEnded;
+  const session = useSession();
+  const restart = useAction();
 
-  const title =
-    status === 'incompatible'
-      ? t('notices.updatedTitle')
+  const updated = status === 'incompatible';
+  const hibernated = errorCode === SocketErrorCodes.plantEnded && saved;
+  const timeOver = errorCode === SocketErrorCodes.visitorTimeOver;
+  const mismatch = errorCode === SocketErrorCodes.plantStateMismatch;
+  const ended =
+    !hibernated &&
+    (errorCode === SocketErrorCodes.plantNotFound || errorCode === SocketErrorCodes.plantEnded);
+  // Sem conta, a planta de uma conta "não existe": oferece entrar e voltar para cá.
+  const signIn =
+    (ended || timeOver) && session?.accounts === AccountsStatuses.enabled && !session.account;
+  const final = ended || timeOver;
+
+  const title = updated
+    ? t('notices.updatedTitle')
+    : hibernated
+      ? t('notices.hibernatedTitle')
+      : timeOver
+        ? t('notices.timeOverTitle')
+        : ended
+          ? t('notices.endedTitle')
+          : t('notices.failedTitle');
+
+  const text = hibernated
+    ? t('notices.hibernatedText')
+    : timeOver
+      ? t('notices.timeOverText')
       : ended
-        ? t('notices.endedTitle')
-        : t('notices.failedTitle');
+        ? t('notices.endedText')
+        : errorCode
+          ? socketErrorText(t, errorCode)
+          : t('connection.status.failed');
+
+  async function startOver() {
+    if (await restart.run(async () => void (await openPlant(plantId, true)))) {
+      window.location.reload();
+    }
+  }
 
   return (
     <div className="plant-gone">
@@ -43,25 +81,38 @@ export function PlantGone({ status, errorCode, incompatible }: PlantGoneProps) {
               server: incompatible.serverProtocolVersion,
             })}
           </p>
-        ) : ended ? (
-          <p data-testid="socket-error">{t('notices.endedText')}</p>
         ) : (
-          <p data-testid="socket-error">
-            {errorCode ? socketErrorText(t, errorCode) : t('connection.status.failed')}
-          </p>
+          <p data-testid="socket-error">{text}</p>
         )}
+        {signIn && ended && <p>{t('notices.signInText')}</p>}
+        {mismatch && <p>{t('notices.mismatchText')}</p>}
+        {restart.error && <Notice live="alert">{apiErrorText(t, restart.error)}</Notice>}
         <div className="plant-gone__actions">
-          {status === 'incompatible' || !ended ? (
-            <Button variant="primary" icon={RotateCcw} onClick={() => window.location.reload()}>
-              {t('notices.reload')}
+          {mismatch ? (
+            <Button variant="primary" disabled={restart.busy} onClick={() => void startOver()}>
+              {t('notices.restartFromStart')}
             </Button>
-          ) : null}
+          ) : (
+            !final && (
+              <Button variant="primary" icon={RotateCcw} onClick={() => window.location.reload()}>
+                {hibernated ? t('notices.resume') : t('notices.reload')}
+              </Button>
+            )
+          )}
           <AppLink
-            to={scenariosPath}
-            className={ended ? 'ui-button ui-button--primary' : 'ui-button ui-button--secondary'}
+            to={session?.account ? plantsPath : scenariosPath}
+            className={final ? 'ui-button ui-button--primary' : 'ui-button ui-button--secondary'}
           >
-            {t('connection.backHome')}
+            {session?.account ? t('nav.myPlants') : t('connection.backHome')}
           </AppLink>
+          {signIn && (
+            <AppLink
+              to={loginLink(ended ? plantPath(plantId) : undefined)}
+              className="ui-button ui-button--secondary"
+            >
+              {t('plantBar.signIn')}
+            </AppLink>
+          )}
         </div>
       </section>
     </div>

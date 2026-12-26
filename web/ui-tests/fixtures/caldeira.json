@@ -46,7 +46,11 @@
   "lastActivityUtc": "2026-11-29T20:20:51.7929531+00:00",
   "clientCount": 0,
   "recording": false,
-  "modbusPort": 15001
+  "modbusPort": 15001,
+  "name": null,
+  "saved": false,
+  "expiresUtc": "2026-11-29T21:20:51.7929531+00:00",
+  "masters": []
  },
  "ioMap": {
   "plantId": "6b129341-6462-4c45-84e3-5eec2cef89d2",
@@ -376,7 +380,7 @@
  "messages": {
   "welcome": {
    "type": "welcome",
-   "protocolVersion": 4,
+   "protocolVersion": 5,
    "serverVersion": "0.1.0+4eb48b4e031103672755238f95a700c594c01407",
    "plant": {
     "id": "6b129341-6462-4c45-84e3-5eec2cef89d2",
@@ -387,7 +391,11 @@
     "lastActivityUtc": "2026-11-29T20:20:51.8249643+00:00",
     "clientCount": 1,
     "recording": false,
-    "modbusPort": 15001
+    "modbusPort": 15001,
+    "name": null,
+    "saved": false,
+    "expiresUtc": "2026-11-29T21:20:51.7929531+00:00",
+    "masters": []
    },
    "stepSeconds": 0.01,
    "statePeriodSeconds": 0.05,
@@ -460,7 +468,7 @@
      "name": "PT-101",
      "kind": "analog",
      "unit": "bar",
-     "unitFactor": 0.00001,
+     "unitFactor": 1e-05,
      "lrv": 0,
      "urv": 1600000,
      "modbus": {
@@ -615,7 +623,9 @@
     "PSH-101",
     "PSV-101_open",
     "watchdog"
-   ]
+   ],
+   "remainingSeconds": 3570.0,
+   "previousPort": null
   },
   "history": {
    "type": "history",

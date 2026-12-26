@@ -1,35 +1,22 @@
 import type {
-  ApiError,
   IoMapResponse,
   PlantCreateRequest,
+  PlantNameRequest,
+  PlantOpenRequest,
   PlantSummary,
   ScenarioSummary,
+  TrialSummary,
 } from './contracts.generated';
+import { request, requestJson } from './request';
 
-/** Erro da API REST: só o código (D35), traduzido pela interface. */
-export class ApiRequestError extends Error {
-  constructor(
-    readonly code: string,
-    readonly status: number,
-  ) {
-    super(`API respondeu HTTP ${status} (${code})`);
-  }
+export { ApiRequestError, errorCode } from './request';
+
+function plantUrl(plantId: string, action = ''): string {
+  return `/api/plants/${encodeURIComponent(plantId)}${action}`;
 }
 
-async function check(response: Response): Promise<Response> {
-  if (response.ok) return response;
-  let code = 'unknown';
-  try {
-    code = ((await response.json()) as ApiError).code ?? code;
-  } catch {
-    // corpo vazio ou não JSON
-  }
-  throw new ApiRequestError(code, response.status);
-}
-
-export async function fetchScenarios(signal?: AbortSignal): Promise<ScenarioSummary[]> {
-  const response = await check(await fetch('/api/scenarios', { signal: signal ?? null }));
-  return (await response.json()) as ScenarioSummary[];
+export function fetchScenarios(signal?: AbortSignal): Promise<ScenarioSummary[]> {
+  return requestJson('/api/scenarios', { signal });
 }
 
 /** Comunicação inicial escolhida ao criar a planta (T04); nulo deixa o padrão do servidor. */
@@ -41,7 +28,7 @@ export interface PlantCreateOptions {
 }
 
 /** Cria uma planta; a IHM sempre grava o ensaio, para o CSV poder ser baixado (RF07). */
-export async function createPlant(
+export function createPlant(
   scenarioId: string,
   options: PlantCreateOptions = {},
 ): Promise<PlantSummary> {
@@ -53,30 +40,59 @@ export async function createPlant(
     unitId: options.unitId ?? null,
     name: options.name ?? null,
   };
-  const response = await check(
-    await fetch('/api/plants', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    }),
-  );
-  return (await response.json()) as PlantSummary;
+  return requestJson('/api/plants', { method: 'POST', body });
+}
+
+/** Plantas de quem está usando o site: as salvas da conta e a de visitante deste navegador. */
+export function fetchPlants(signal?: AbortSignal): Promise<PlantSummary[]> {
+  return requestJson('/api/plants', { signal });
+}
+
+/** Retoma uma planta salva; `fromStart` deixa o estado salvo para trás. */
+export function openPlant(plantId: string, fromStart = false): Promise<PlantSummary> {
+  const body: PlantOpenRequest = { fromStart };
+  return requestJson(plantUrl(plantId, '/open'), { method: 'POST', body });
+}
+
+export async function hibernatePlant(plantId: string): Promise<void> {
+  await request(plantUrl(plantId, '/hibernate'), { method: 'POST' });
+}
+
+export async function renamePlant(plantId: string, name: string): Promise<void> {
+  const body: PlantNameRequest = { name };
+  await request(plantUrl(plantId), { method: 'PUT', body });
+}
+
+export function duplicatePlant(plantId: string, name: string): Promise<PlantSummary> {
+  const body: PlantNameRequest = { name };
+  return requestJson(plantUrl(plantId, '/duplicate'), { method: 'POST', body });
+}
+
+/** Exclui a planta salva, com os ensaios, ou encerra a de visitante. */
+export async function deletePlant(plantId: string): Promise<void> {
+  await request(plantUrl(plantId), { method: 'DELETE' });
+}
+
+/** Ensaios gravados de uma planta salva, do mais novo ao mais antigo. */
+export function fetchTrials(plantId: string, signal?: AbortSignal): Promise<TrialSummary[]> {
+  return requestJson(plantUrl(plantId, '/trials'), { signal });
+}
+
+export function trialUrl(plantId: string, trialId: string): string {
+  return plantUrl(plantId, `/trials/${encodeURIComponent(trialId)}`);
 }
 
 /** Gravação do ensaio em CSV, desde o último reinício (D34). */
 export function recordingUrl(plantId: string): string {
-  return `/api/plants/${encodeURIComponent(plantId)}/recording`;
+  return plantUrl(plantId, '/recording');
 }
 
 /** Mapa de I/O da planta em CSV, no formato e com as faixas atuais (Etapa 8). */
 export function ioMapCsvUrl(plantId: string): string {
-  return `/api/plants/${encodeURIComponent(plantId)}/io-map.csv`;
+  return plantUrl(plantId, '/io-map.csv');
 }
 
 /** Mapa de I/O da planta, para a página de impressão (PDF). */
-export async function fetchIoMap(plantId: string, signal?: AbortSignal): Promise<IoMapResponse> {
-  const response = await check(
-    await fetch(`/api/plants/${encodeURIComponent(plantId)}/io-map`, { signal: signal ?? null }),
-  );
-  return (await response.json()) as IoMapResponse;
+export function fetchIoMap(plantId: string, signal?: AbortSignal): Promise<IoMapResponse> {
+  return requestJson(plantUrl(plantId, '/io-map'), { signal });
 }

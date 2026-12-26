@@ -3,6 +3,7 @@ import {
   compareScreenshots,
   expectAccessible,
   fixedNow,
+  memberSession,
   mockServer,
   plantPath,
   reviewShot,
@@ -103,6 +104,51 @@ function withLog(m: Messages): void {
       }),
     ],
   });
+}
+
+/** Plantas da conta de exemplo: uma com mestre, uma pausada e duas hibernando. */
+const plants = [
+  ['p-1', 'Bancada 3 · PID de nível', 'running', 40, ['200.18.4.42']],
+  ['p-2', 'Ensaio de degrau na carga', 'paused', 300, []],
+  ['p-3', 'Caldeira com tubulão', 'hibernated', 90_000, []],
+  ['p-4', 'Três elementos (cópia)', 'hibernated', 400_000, []],
+].map(([id, name, status, seconds, masters]) => ({
+  id,
+  name,
+  status,
+  masters,
+  scenarioId: 'caldeira',
+  noiseSeed: 101,
+  createdUtc: ago(500_000),
+  lastActivityUtc: ago(Number(seconds)),
+  clientCount: 0,
+  recording: true,
+  modbusPort: 15001,
+  saved: true,
+  expiresUtc: null,
+}));
+
+const trials = [0, 1, 2].map((n) => ({
+  id: `t-${n}`,
+  startedUtc: ago(3600 * (n + 1)),
+  endedUtc: n === 0 ? null : ago(3600 * n),
+  startSeconds: [1820, 600, 0][n],
+  durationSeconds: 600 + n * 310,
+  sizeBytes: 480_000 + n * 250_000,
+}));
+
+const accountDetails = {
+  ...memberSession.account,
+  createdUtc: ago(500_000),
+  hasPassword: true,
+  logins: ['github'],
+};
+
+/** A planta de exemplo, salva na conta. */
+function savedPlant(m: Messages): void {
+  connected(m);
+  Object.assign(m.welcome.plant, { name: 'Bancada 3 · PID de nível', saved: true });
+  Object.assign(m.welcome, { remainingSeconds: null, previousPort: 15007 });
 }
 
 interface Screen {
@@ -227,6 +273,88 @@ const screens: readonly Screen[] = [
     path: `${plantPath}/io-map`,
     act: async (page) => {
       await expect(page.getByTestId('io-map-row').first()).toBeVisible();
+    },
+  },
+  {
+    name: 't13-entrar',
+    path: '/login',
+    themes: ['light', 'dark'],
+    act: async (page) => {
+      await expect(page.getByTestId('auth-submit')).toBeVisible();
+    },
+  },
+  {
+    name: 't13-criar-conta',
+    path: '/login',
+    act: async (page) => {
+      await page.getByTestId('auth-sign-up').click();
+      await expect(page.getByLabel('Nome de exibição')).toBeVisible();
+    },
+  },
+  {
+    name: 't14-minhas-plantas',
+    path: '/plants',
+    themes: ['light', 'dark'],
+    mock: { session: memberSession, api: { '/api/plants': plants } },
+    act: async (page) => {
+      await page.getByTestId('plant-actions-p-1').click();
+      // O menu inteiro à vista: nem a tabela nem a janela o cortam.
+      await expect(page.getByRole('menuitem', { name: 'Excluir…' })).toBeInViewport({ ratio: 1 });
+    },
+  },
+  {
+    name: 't14-ensaios',
+    path: '/plants',
+    mock: {
+      session: memberSession,
+      api: { '/api/plants': plants, '/api/plants/p-1/trials': trials },
+    },
+    act: async (page) => {
+      await page.getByTestId('plant-actions-p-1').click();
+      await page.getByRole('menuitem', { name: 'Ensaios gravados…' }).click();
+      await expect(page.getByTestId('trial')).toHaveCount(3);
+    },
+  },
+  {
+    name: 'conta',
+    path: '/account',
+    themes: ['light', 'dark'],
+    mock: { session: memberSession, api: { '/api/account': accountDetails } },
+    act: async (page) => {
+      await expect(page.getByTestId('export-account')).toBeVisible();
+    },
+  },
+  {
+    name: 't06-planta-salva',
+    path: plantPath,
+    plant: true,
+    mock: { session: memberSession, edit: savedPlant },
+    act: async (page) => {
+      await expect(page.getByTestId('port-changed')).toBeVisible();
+      await page.getByTestId('plant-menu').click();
+      await expect(page.getByRole('menuitem', { name: 'Hibernar agora' })).toBeVisible();
+    },
+  },
+  {
+    name: 'e08-visitante-perto-do-fim',
+    path: plantPath,
+    plant: true,
+    mock: {
+      edit: (m) => {
+        connected(m);
+        Object.assign(m.welcome, { remainingSeconds: 570 });
+      },
+    },
+    act: async (page) => {
+      await expect(page.getByTestId('visitor-ending')).toBeVisible();
+    },
+  },
+  {
+    name: 'e08-tempo-esgotado',
+    path: plantPath,
+    mock: { refuse: 'visitor-time-over' },
+    act: async (page) => {
+      await expect(page.getByTestId('socket-error')).toBeVisible();
     },
   },
   {

@@ -18,6 +18,7 @@ Estes arquivos são a documentação de uso do simulador. O site mostra as mesma
 ## Usar a planta
 
 - [A tela da planta](tela-da-planta.md)
+- [Contas e plantas salvas](contas.md)
 - [Gráficos](graficos.md)
 - [Monitor e log](monitor-e-log.md)
 - [Configurações da comunicação](configuracoes.md)

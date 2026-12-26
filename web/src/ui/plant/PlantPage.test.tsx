@@ -211,7 +211,9 @@ describe('planta: abas (D49) e menu de nova aba (T23)', () => {
   it('o menu da planta avisa que sair não a desliga e troca o tema', () => {
     renderPlant();
     fireEvent.click(screen.getByTestId('plant-menu'));
-    expect(screen.getByText(/Sair da planta não a desliga/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Planta temporária: sem ninguém nem mestre conectado/),
+    ).toBeInTheDocument();
     expect(screen.getByText('Caldeira com tubulão · porta Modbus 15003')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Tema: escuro' }));
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark');

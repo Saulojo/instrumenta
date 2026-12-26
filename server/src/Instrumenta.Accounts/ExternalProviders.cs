@@ -29,7 +29,7 @@ public static class ExternalProviders
     internal const string VerifiedEmailClaim = "instrumenta:verified-email";
 
     /// <summary>Página que recebe a pessoa quando o provedor devolve um erro ou ela desiste.</summary>
-    public const string FailurePath = "/sign-in?error=external-login-failed";
+    public const string FailurePath = "/login?error=external-login-failed";
 
     /// <summary>Provedores com identificador e segredo configurados, na ordem da tela.</summary>
     public static IReadOnlyList<string> Enabled(AccountsOptions options)

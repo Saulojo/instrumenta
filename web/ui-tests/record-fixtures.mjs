@@ -6,19 +6,24 @@ const base = process.env.SERVER ?? 'http://localhost:5080';
 const json = (r) => r.json();
 const scenarios = await fetch(`${base}/api/scenarios`).then(json);
 const health = await fetch(`${base}/api/health`).then(json);
-const plant = await fetch(`${base}/api/plants`, {
+const created = await fetch(`${base}/api/plants`, {
   method: 'POST',
   headers: { 'content-type': 'application/json' },
   body: JSON.stringify({ scenarioId: 'caldeira', noiseSeed: 101 }),
-}).then(json);
+});
+const plant = await created.json();
+// A planta é deste visitante: o cookie vai em todos os pedidos.
+const headers = { cookie: created.headers.getSetCookie()[0].split(';')[0] };
 const protocol = (await import('../src/net/contracts.generated.ts').catch(() => null))
   ?.PlantSocketProtocol;
 
 const messages = {};
 const states = [];
-const socket = new WebSocket(`${base.replace('http', 'ws')}/api/plants/${plant.id}/ws`);
+const socket = new WebSocket(`${base.replace('http', 'ws')}/api/plants/${plant.id}/ws`, {
+  headers,
+});
 await new Promise((resolve) => (socket.onopen = resolve));
-socket.send(JSON.stringify({ type: 'hello', protocolVersion: protocol?.version ?? 4 }));
+socket.send(JSON.stringify({ type: 'hello', protocolVersion: protocol?.version ?? 5 }));
 socket.onmessage = (event) => {
   const message = JSON.parse(event.data);
   messages[message.type] = message;
@@ -39,8 +44,8 @@ messages.history = {
   inputs: states.map((s) => s.inputs),
   outputs: states.map((s) => s.outputs),
 };
-const ioMap = await fetch(`${base}/api/plants/${plant.id}/io-map`).then(json);
-await fetch(`${base}/api/plants/${plant.id}`, { method: 'DELETE' });
+const ioMap = await fetch(`${base}/api/plants/${plant.id}/io-map`, { headers }).then(json);
+await fetch(`${base}/api/plants/${plant.id}`, { method: 'DELETE', headers });
 
 writeFileSync(
   new URL('./fixtures/caldeira.json', import.meta.url),

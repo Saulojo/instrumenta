@@ -28,7 +28,7 @@ export const docGroups = [
   { id: 'masters', guides: ['modbus', 'codesys', 'openplc', 'tia-portal', 'python'] },
   {
     id: 'usage',
-    guides: ['tela-da-planta', 'graficos', 'monitor-e-log', 'configuracoes', 'exportar'],
+    guides: ['tela-da-planta', 'contas', 'graficos', 'monitor-e-log', 'configuracoes', 'exportar'],
   },
   { id: 'reference', guides: ['caldeira', 'mapa-e-escala', 'problemas'] },
 ] as const;

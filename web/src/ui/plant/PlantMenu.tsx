@@ -1,11 +1,22 @@
-import { ChevronDown, ExternalLink, House, Plus } from 'lucide-react';
+import {
+  ChevronDown,
+  ExternalLink,
+  House,
+  LayoutList,
+  LogIn,
+  Moon,
+  Pencil,
+  Plus,
+} from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Menu, type MenuEntry } from '../../design/components';
 import { useDismiss } from '../../design/components/useDismiss';
 import { Icon } from '../../design/Icon';
 import { useTheme } from '../../design/theme';
-import { docsPath, scenariosPath } from '../links';
+import { AccountsStatuses, type AccountSummary } from '../../net/contracts.generated';
+import { useSession } from '../../net/session';
+import { docsPath, loginPath, plantsPath, scenariosPath } from '../links';
 import { navigate } from '../navigation';
 import { themeMenuItems } from '../shell/ThemeMenu';
 
@@ -14,16 +25,29 @@ export interface PlantMenuProps {
   name: string;
   scenarioName: string;
   port: number | null;
+  /** Conta de quem usa; nula para visitantes. */
+  account: AccountSummary | null;
+  /** Renomear e hibernar: só numa planta salva. */
+  onRename?: (() => void) | undefined;
+  onHibernate?: (() => void) | undefined;
 }
 
 /**
- * Menu da planta (T24), no nome da planta na barra de abas: sair para o início, abrir outra planta, ajuda e
- * tema. Avisa que sair não desliga a planta. Minhas plantas, Turmas, renomear, idioma e conta entram com as
- * Etapas 10 a 13.
+ * Menu da planta (T24), no nome da planta na barra de abas: sair (para Minhas plantas ou o início), abrir outra
+ * planta, renomear e hibernar a planta salva, entrar, ajuda e tema. Avisa que sair não desliga a planta. Turmas e
+ * idioma entram com as Etapas 12 e 13.
  */
-export function PlantMenu({ name, scenarioName, port }: PlantMenuProps) {
+export function PlantMenu({
+  name,
+  scenarioName,
+  port,
+  account,
+  onRename,
+  onHibernate,
+}: PlantMenuProps) {
   const { t } = useTranslation();
   const { preference } = useTheme();
+  const session = useSession();
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -31,13 +55,36 @@ export function PlantMenu({ name, scenarioName, port }: PlantMenuProps) {
   useDismiss(anchor, open, () => setOpen(false));
 
   const items: MenuEntry[] = [
-    { id: 'home', label: t('plantBar.home'), icon: House, onSelect: () => navigate('/') },
+    account
+      ? {
+          id: 'my-plants',
+          label: t('nav.myPlants'),
+          icon: LayoutList,
+          onSelect: () => navigate(plantsPath),
+        }
+      : { id: 'home', label: t('plantBar.home'), icon: House, onSelect: () => navigate('/') },
     {
       id: 'scenarios',
       label: t('plantBar.openOther'),
       icon: Plus,
       onSelect: () => navigate(scenariosPath),
     },
+    ...(session?.accounts === AccountsStatuses.enabled && !account
+      ? [
+          {
+            id: 'sign-in',
+            label: t('plantBar.signIn'),
+            icon: LogIn,
+            onSelect: () => navigate(loginPath),
+          },
+        ]
+      : []),
+    ...(onRename
+      ? [{ id: 'rename', label: t('plantBar.rename'), icon: Pencil, onSelect: onRename }]
+      : []),
+    ...(onHibernate
+      ? [{ id: 'hibernate', label: t('plantBar.hibernate'), icon: Moon, onSelect: onHibernate }]
+      : []),
     'separator',
     {
       id: 'help',
@@ -90,7 +137,9 @@ export function PlantMenu({ name, scenarioName, port }: PlantMenuProps) {
               if (reason !== 'tab') button.current?.focus();
             }}
           />
-          <p className="plant-menu__hint">{t('plantBar.leaveHint')}</p>
+          <p className="plant-menu__hint">
+            {onRename ? t('plantBar.leaveSavedHint') : t('plantBar.leaveHint')}
+          </p>
         </div>
       )}
     </span>

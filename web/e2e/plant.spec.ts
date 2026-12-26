@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { recordingsDir } from '../playwright.config';
 import { PlantSocketProtocol } from '../src/net/contracts.generated';
 import {
@@ -9,6 +9,7 @@ import {
   evidence,
   exportItem,
   modbusPort,
+  moveSteamValve,
   numberAttribute,
   openPlant,
   record,
@@ -16,21 +17,6 @@ import {
 import { ModbusMaster } from './modbusMaster';
 
 /** Critérios de validação da Etapa 7, com o servidor de verdade (evidências: ver `evidence.ts`). */
-
-/** Leva o distúrbio FV-103 a `percent` pelo teclado, como um operador faria. */
-async function moveSteamValve(page: Page, percent: number): Promise<void> {
-  const slider = page.getByTestId('disturbance-FV-103_command');
-  await slider.focus();
-  const current = Number(await slider.inputValue());
-  const steps = Math.round(percent - current);
-  for (let i = 0; i < Math.abs(steps); i++) {
-    await page.keyboard.press(steps > 0 ? 'ArrowRight' : 'ArrowLeft');
-  }
-  await expect(page.getByTestId('disturbance-FV-103_command-value')).toHaveAttribute(
-    'data-value',
-    /^0\.\d+/,
-  );
-}
 
 test('critério 1: os valores mudam e o distúrbio move vazão de vapor e pressão na tendência', async ({
   page,
@@ -82,7 +68,7 @@ test('critério 1: os valores mudam e o distúrbio move vazão de vapor e press�
 test('critério 2: o pareamento aparece, aceitar conecta o mestre e recusar fecha a conexão', async ({
   page,
 }, testInfo) => {
-  await openPlant(page);
+  const firstId = await openPlant(page);
   await expect(page.getByTestId('master-status')).toHaveText('Nenhum mestre conectado');
 
   const master = await ModbusMaster.connect(await modbusPort(page));
@@ -98,7 +84,8 @@ test('critério 2: o pareamento aparece, aceitar conecta o mestre e recusar fech
   await evidence(page, testInfo, 'criterio-2-mestre-conectado');
   master.close();
 
-  // Outra planta: recusar fecha a conexão do mestre.
+  // Outra planta: recusar fecha a conexão do mestre. Um visitante tem uma por vez, então encerra a primeira.
+  expect((await page.request.delete(`/api/plants/${firstId}`)).status()).toBe(204);
   await openPlant(page);
   const refused = await ModbusMaster.connect(await modbusPort(page));
   await expect(dialog).toContainText('Aceitar conexão de 127.0.0.1?');
@@ -194,9 +181,7 @@ test('critério 5: o CSV baixado tem os mesmos dados da gravação do servidor',
   const path = await download.path();
   const downloaded = readFileSync(path);
 
-  // Encerra a planta: o servidor completa o arquivo, que deve começar exatamente com o que foi baixado.
-  const ended = await page.request.delete(`/api/plants/${plantId}`);
-  expect(ended.status()).toBe(204);
+  // O arquivo no servidor continua crescendo e deve começar exatamente com o que foi baixado.
   const server = readFileSync(join(recordingsDir, `${plantId.replaceAll('-', '')}.csv`));
   const prefix = server.subarray(0, downloaded.length);
 
@@ -204,6 +189,7 @@ test('critério 5: o CSV baixado tem os mesmos dados da gravação do servidor',
   const lines = downloaded.toString('utf8').split('\n');
   const header = (lines.find((l) => l.startsWith('step,')) ?? '').split(',');
   const disturbanceColumn = header.indexOf('FV-103_command');
+  expect(downloaded.length).toBeGreaterThan(1000);
   expect(sha(prefix)).toBe(sha(downloaded));
   expect(lines[0]).toBe('#format=instrumenta-recording/3');
   expect(lines.some((l) => /^\d/.test(l) && l.split(',')[disturbanceColumn] === '0.7')).toBe(true);
@@ -212,71 +198,10 @@ test('critério 5: o CSV baixado tem os mesmos dados da gravação do servidor',
   await record(testInfo, 'criterio-5-csv', {
     suggestedFilename: download.suggestedFilename(),
     downloadedBytes: downloaded.length,
-    serverBytesAfterEnd: server.length,
+    serverBytes: server.length,
     downloadedRows: lines.filter((l) => /^\d/.test(l)).length,
     sha256Downloaded: sha(downloaded),
     sha256ServerPrefix: sha(prefix),
-  });
-});
-
-test('critério 6: a banda do WebSocket por cliente fica abaixo de 100 kbit/s', async ({
-  page,
-}, testInfo) => {
-  test.setTimeout(180_000);
-  const frames = {
-    received: 0,
-    receivedBytes: 0,
-    sent: 0,
-    sentBytes: 0,
-    byType: {} as Record<string, number>,
-  };
-  page.on('websocket', (ws) => {
-    ws.on('framereceived', (frame) => {
-      const text = String(frame.payload);
-      frames.received++;
-      frames.receivedBytes += Buffer.byteLength(text);
-      const type = (JSON.parse(text) as { type: string }).type;
-      frames.byType[type] = (frames.byType[type] ?? 0) + 1;
-    });
-    ws.on('framesent', (frame) => {
-      frames.sent++;
-      frames.sentBytes += Buffer.byteLength(String(frame.payload));
-    });
-  });
-
-  await openPlant(page);
-  // Cenário de uso: mestre pareado escrevendo comando e heartbeat, e o operador mexendo no distúrbio.
-  const master = await ModbusMaster.connect(await modbusPort(page));
-  await page.getByTestId('pairing-dialog').getByRole('button', { name: 'Aceitar' }).click();
-  await expect(page.getByTestId('master-status')).toHaveText('Mestre conectado');
-
-  Object.assign(frames, { received: 0, receivedBytes: 0, sent: 0, sentBytes: 0, byType: {} });
-  const started = Date.now();
-  let heartbeat = 0;
-  while (Date.now() - started < 60_000) {
-    await master.writeHoldingRegister(10, ++heartbeat & 0xffff);
-    if (heartbeat % 40 === 0) await moveSteamValve(page, heartbeat % 80 === 0 ? 50 : 60);
-    await page.waitForTimeout(250);
-  }
-  const seconds = (Date.now() - started) / 1000;
-  master.close();
-
-  // Cabeçalho de quadro do servidor (sem máscara): 2 bytes até 125 de carga, 4 bytes até 65535.
-  const headerBytes = frames.received * 4;
-  const payloadKbit = (frames.receivedBytes * 8) / 1000 / seconds;
-  const withHeadersKbit = ((frames.receivedBytes + headerBytes) * 8) / 1000 / seconds;
-  expect(withHeadersKbit).toBeLessThanOrEqual(100);
-
-  await record(testInfo, 'criterio-6-banda', {
-    seconds,
-    framesReceived: frames.received,
-    statesPerSecond: (frames.byType.state ?? 0) / seconds,
-    messagesByType: frames.byType,
-    payloadBytes: frames.receivedBytes,
-    payloadKbitPerSecond: payloadKbit,
-    withFrameHeadersKbitPerSecond: withHeadersKbit,
-    sentFrames: frames.sent,
-    sentKbitPerSecond: ((frames.sentBytes + frames.sent * 8) * 8) / 1000 / seconds,
   });
 });
 

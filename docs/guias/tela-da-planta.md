@@ -8,8 +8,8 @@ A página de uma planta é a IHM: mostra o processo, os alarmes e o estado da co
 
 A barra do alto funciona como a de um navegador:
 
-- **⌂** sai da planta para a página inicial. Sair não desliga a planta (veja [Como o simulador funciona](conceitos.md)).
-- O **nome da planta** abre o menu da planta: abrir outra planta, a documentação e o tema (automático, claro ou escuro).
+- **⌂** sai da planta para a página inicial, ou para **Minhas plantas** se você entrou na conta. Sair não desliga a planta (veja [Como o simulador funciona](conceitos.md)).
+- O **nome da planta** abre o menu da planta: abrir outra planta, a documentação e o tema (automático, claro ou escuro). Na planta salva, também renomear e hibernar; veja [Contas e plantas salvas](contas.md).
 - **Processo** fica sempre aberta. As outras ferramentas abrem em abas próprias, que você fecha no **×** e reordena arrastando (ou pelo teclado, com Alt+Shift+← e Alt+Shift+→).
 - O **+** abre **Abrir em nova aba**: as ferramentas (Gráficos, Conexão, Configurações, Monitor, Log e Mapa de I/O) e os instrumentos da planta. Digite parte do nome para filtrar.
 
@@ -28,6 +28,7 @@ Logo abaixo das abas, a barra de estado aparece em qualquer aba:
 | Mestre | **Nenhum mestre conectado**, **Pedido de conexão de…** (com **Responder**), **Mestre conectado** e o IP, ou **Mestre com exceções Modbus** |
 | Situação | **Rodando** ou **PAUSADA** |
 | Tempo simulado | Segundos de processo desde o início (ou o último reinício) |
+| Visitante | Quanto falta para a planta de visitante terminar |
 | Alarmes | **Sem alarmes** ou **Alarmes ativos**, com o símbolo da prioridade mais alta |
 | **Pausar** / **Retomar** | Para e solta o tempo simulado; o mestre continua conectado |
 | **Reiniciar…** | Volta a planta ao estado inicial, depois de confirmar |

@@ -2,8 +2,10 @@ import { Activity, ArrowRight, Box, Plug, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Chip } from '../../design/components';
 import { Icon } from '../../design/Icon';
+import { AccountsStatuses } from '../../net/contracts.generated';
+import { useSession } from '../../net/session';
 import { AppLink } from '../AppLink';
-import { docsPath, scenariosPath } from '../links';
+import { docsPath, loginPath, plantsPath, scenariosPath } from '../links';
 import { ScenarioList, type ScenarioListProps } from '../scenarios/ScenarioList';
 import { ScenarioSketch } from '../scenarios/ScenarioSketch';
 
@@ -17,11 +19,11 @@ const masters = ['codesys', 'openplc', 'tia', 'plcsim', 'scada', 'nodered', 'pyt
 
 /**
  * Página inicial (T01): o que é o site e como começar sem conta, como funciona, os cenários e os mestres
- * compatíveis. "Entrar ou criar conta" e o cartão de professores entram com as contas e as turmas (Etapas 10 e
- * 12); a figura é um esquema fixo, sem valores (D01).
+ * compatíveis. O cartão de professores entra com as turmas (Etapa 12); a figura é um esquema fixo, sem valores (D01).
  */
 export function HomePage(props: Pick<ScenarioListProps, 'load' | 'create' | 'onCreated'>) {
   const { t } = useTranslation();
+  const session = useSession();
   return (
     <div className="home">
       <section className="home__hero" aria-labelledby="home-title">
@@ -32,11 +34,33 @@ export function HomePage(props: Pick<ScenarioListProps, 'load' | 'create' | 'onC
               {t('home.heading')}
             </h1>
             <p className="home__intro">{t('home.intro')}</p>
-            <div>
-              <AppLink to={scenariosPath} className="ui-button ui-button--primary ui-button--lg">
-                {t('home.tryWithoutAccount')}
-              </AppLink>
-            </div>
+            {session?.account ? (
+              <div className="home__actions">
+                <AppLink to={plantsPath} className="ui-button ui-button--primary ui-button--lg">
+                  {t('nav.myPlants')}
+                </AppLink>
+                <AppLink to={scenariosPath} className="ui-button ui-button--lg">
+                  {t('myPlants.newPlant')}
+                </AppLink>
+              </div>
+            ) : (
+              <>
+                <div className="home__actions">
+                  <AppLink
+                    to={scenariosPath}
+                    className="ui-button ui-button--primary ui-button--lg"
+                  >
+                    {t('home.tryWithoutAccount')}
+                  </AppLink>
+                  {session && session.accounts !== AccountsStatuses.disabled && (
+                    <AppLink to={loginPath} className="ui-button ui-button--lg">
+                      {t('home.signInOrSignUp')}
+                    </AppLink>
+                  )}
+                </div>
+                <p className="home__limit">{t('home.visitorLimit')}</p>
+              </>
+            )}
           </div>
           <figure className="home__figure">
             <ScenarioSketch scenarioId="caldeira" />

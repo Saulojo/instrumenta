@@ -18,11 +18,31 @@ export const plantPath = `/plants/${plantId}`;
 /** Hora fixa da página (prazo do pareamento, horários): 30 s depois da gravação da planta. */
 export const fixedNow = new Date(Date.parse(fixture.plant.createdUtc) + 30_000);
 
+/** Sessões de exemplo: visitante (padrão) e conta. */
+export const visitorSession = {
+  accounts: 'enabled',
+  emailEnabled: true,
+  providers: ['google', 'microsoft', 'github'],
+  account: null as null | { id: string; email: string; displayName: string },
+};
+export const memberSession = {
+  ...visitorSession,
+  account: {
+    id: '0d1c5a52-6a2b-4b0c-8f3e-6f1f0f3c9a10',
+    email: 'ana@exemplo.org',
+    displayName: 'Ana Souza',
+  },
+};
+
 export interface MockOptions {
+  /** Quem usa o site; o padrão é um visitante. */
+  session?: typeof visitorSession;
+  /** Outras respostas da API: o caminho e o JSON. */
+  api?: Record<string, unknown>;
   /** Muda as mensagens antes de mandar (alarmes, forçados, pedido de pareamento…). */
   edit?: (messages: Messages) => void;
   /** Responde ao hello com `incompatible` ou com um erro fatal, em vez do welcome. */
-  refuse?: 'incompatible' | 'ended';
+  refuse?: 'incompatible' | 'ended' | 'visitor-time-over';
 }
 
 /** Troca a API e o WebSocket da planta por dados fixos. */
@@ -31,6 +51,12 @@ export async function mockServer(page: Page, options: MockOptions = {}): Promise
   options.edit?.(messages);
   await page.clock.setFixedTime(fixedNow);
   await page.route('**/api/health', (route) => route.fulfill({ json: fixture.health }));
+  await page.route('**/api/account/session', (route) =>
+    route.fulfill({ json: options.session ?? visitorSession }),
+  );
+  for (const [path, json] of Object.entries(options.api ?? {})) {
+    await page.route(`**${path}`, (route) => route.fulfill({ json }));
+  }
   await page.route('**/api/scenarios', (route) => route.fulfill({ json: fixture.scenarios }));
   await page.route('**/api/plants/*/io-map', (route) => route.fulfill({ json: fixture.ioMap }));
   await page.routeWebSocket(/\/api\/plants\/.+\/ws$/, (ws) => {
@@ -40,12 +66,13 @@ export async function mockServer(page: Page, options: MockOptions = {}): Promise
       const message = JSON.parse(String(raw)) as { type: string; enabled?: boolean };
       if (message.type === 'hello') {
         if (options.refuse === 'incompatible') {
-          send({ type: 'incompatible', serverProtocolVersion: 5, clientProtocolVersion: 4 });
+          send({ type: 'incompatible', serverProtocolVersion: 6, clientProtocolVersion: 5 });
           ws.close();
           return;
         }
-        if (options.refuse === 'ended') {
-          send({ type: 'error', code: 'plant-not-found', fatal: true });
+        if (options.refuse) {
+          const code = options.refuse === 'ended' ? 'plant-not-found' : options.refuse;
+          send({ type: 'error', code, fatal: true });
           ws.close();
           return;
         }

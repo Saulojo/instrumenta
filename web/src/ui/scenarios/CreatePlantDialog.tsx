@@ -1,9 +1,23 @@
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Button, Dialog, Field, Input, Select } from '../../design/components';
-import { ApiRequestError, createPlant, type PlantCreateOptions } from '../../net/api';
-import { AnalogFormats, type PlantSummary } from '../../net/contracts.generated';
+import {
+  createPlant,
+  deletePlant,
+  errorCode,
+  fetchPlants,
+  type PlantCreateOptions,
+} from '../../net/api';
+import {
+  AccountsStatuses,
+  AnalogFormats,
+  ApiErrorCodes,
+  type PlantSummary,
+} from '../../net/contracts.generated';
+import { useSession } from '../../net/session';
+import { AppLink } from '../AppLink';
 import { apiErrorText, translateDynamic } from '../format';
+import { loginLink, plantsPath, scenariosPath } from '../links';
 
 type Step = { kind: 'form' } | { kind: 'opening' } | { kind: 'error'; code: string };
 
@@ -36,7 +50,8 @@ export function parseUnitId(text: string): number | null {
 /**
  * Criar e abrir planta (T04): comunicação com o mestre opcional (formato analógico e Unit ID, que podem mudar
  * depois), "abrindo…" enquanto o servidor reserva a porta, e erro com o que fazer (E07: servidor lotado ou sem
- * porta Modbus livre).
+ * porta Modbus livre). Com conta, a planta é salva e tem nome; o visitante vê o prazo e, se já tem uma planta neste
+ * navegador, pode ir para ela ou trocá-la.
  */
 export function CreatePlantDialog({
   scenarioId,
@@ -46,11 +61,14 @@ export function CreatePlantDialog({
   create = createPlant,
 }: CreatePlantDialogProps) {
   const { t } = useTranslation();
+  const session = useSession();
+  const signedIn = Boolean(session?.account);
   const [step, setStep] = useState<Step>({ kind: 'form' });
   const [format, setFormat] = useState<string>(AnalogFormats.counts27648);
   const [unitIdText, setUnitIdText] = useState('1');
   const [unitIdInvalid, setUnitIdInvalid] = useState(false);
   const scenarioName = translateDynamic(t, `scenarios.names.${scenarioId}`, scenarioId);
+  const [name, setName] = useState(scenarioName);
 
   function close() {
     setStep({ kind: 'form' });
@@ -66,11 +84,30 @@ export function CreatePlantDialog({
     setUnitIdInvalid(false);
     setStep({ kind: 'opening' });
     try {
-      onCreated(await create(scenarioId, { format, unitId }));
+      const plantName = name.trim() || scenarioName;
+      onCreated(await create(scenarioId, { format, unitId, ...(signedIn && { name: plantName }) }));
     } catch (error) {
-      setStep({ kind: 'error', code: error instanceof ApiRequestError ? error.code : 'network' });
+      setStep({ kind: 'error', code: errorCode(error) });
     }
   }
+
+  /** O visitante já tem uma planta neste navegador: vai para ela ou a encerra e abre a nova. */
+  async function resolveExisting(end: boolean) {
+    setStep({ kind: 'opening' });
+    try {
+      const existing = (await fetchPlants()).find((plant) => !plant.saved);
+      if (existing && !end) {
+        onCreated(existing);
+        return;
+      }
+      if (existing) await deletePlant(existing.id);
+      await submit();
+    } catch (error) {
+      setStep({ kind: 'error', code: errorCode(error) });
+    }
+  }
+
+  const errorIs = (...codes: string[]) => step.kind === 'error' && codes.includes(step.code);
 
   const title =
     step.kind === 'opening'
@@ -98,6 +135,26 @@ export function CreatePlantDialog({
               {t('scenarios.open')}
             </Button>
           </>
+        ) : errorIs(ApiErrorCodes.visitorPlantLimit) ? (
+          <>
+            <Button onClick={() => void resolveExisting(true)} data-testid="end-existing">
+              {t('createPlant.endExisting')}
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => void resolveExisting(false)}
+              data-testid="open-existing"
+            >
+              {t('createPlant.openExisting')}
+            </Button>
+          </>
+        ) : errorIs(ApiErrorCodes.accountPlantLimit, ApiErrorCodes.accountRunningLimit) ? (
+          <>
+            <Button onClick={close}>{t('createPlant.backToScenarios')}</Button>
+            <AppLink to={plantsPath} className="ui-button ui-button--primary">
+              {t('nav.myPlants')}
+            </AppLink>
+          </>
         ) : step.kind === 'error' ? (
           <>
             <Button onClick={close}>{t('createPlant.backToScenarios')}</Button>
@@ -111,6 +168,31 @@ export function CreatePlantDialog({
       {step.kind === 'form' && (
         <div className="create-plant">
           <p className="create-plant__scenario">{scenarioName}</p>
+          {signedIn && (
+            <Field label={t('createPlant.name')} hint={t('createPlant.nameHint')}>
+              <Input
+                value={name}
+                maxLength={80}
+                onChange={(event) => setName(event.target.value)}
+                data-testid="create-plant-name"
+              />
+            </Field>
+          )}
+          {session && !signedIn && (
+            <p className="create-plant__visitor" data-testid="visitor-notice">
+              {session.accounts === AccountsStatuses.disabled ? (
+                t('home.visitorLimit')
+              ) : (
+                <Trans
+                  i18nKey="createPlant.visitorNotice"
+                  components={{
+                    strong: <strong />,
+                    login: <AppLink to={loginLink(scenariosPath)}>{null}</AppLink>,
+                  }}
+                />
+              )}
+            </p>
+          )}
           <details className="create-plant__details">
             <summary className="create-plant__summary">{t('createPlant.communication')}</summary>
             <div className="create-plant__fields">

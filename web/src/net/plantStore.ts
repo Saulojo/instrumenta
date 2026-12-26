@@ -51,6 +51,8 @@ export interface PlantView {
   monitorWrites: readonly MonitorWriteInfo[];
   /** Log de comunicação, do mais antigo ao mais novo (até `logLimit` eventos). */
   log: readonly LogEntryInfo[];
+  /** Quando a planta de visitante termina, no relógio desta página (ms); nulo numa planta sem prazo. */
+  expiresAt: number | null;
 }
 
 /** Campos de configuração que a tela pode mudar; os ausentes ficam como estão. */
@@ -82,6 +84,7 @@ const initialView: PlantView = {
   monitor: null,
   monitorWrites: [],
   log: [],
+  expiresAt: null,
 };
 
 /**
@@ -194,7 +197,13 @@ export class PlantStore {
   private handle(message: ServerMessage): void {
     switch (message.type) {
       case 'welcome':
-        this.update({ welcome: message, errorCode: null });
+        this.update({
+          welcome: message,
+          errorCode: null,
+          // O servidor manda o tempo que falta, e não a hora: o relógio deste computador pode estar errado.
+          expiresAt:
+            message.remainingSeconds === null ? null : Date.now() + message.remainingSeconds * 1000,
+        });
         if (this.monitorEnabled) this.socket.send({ type: 'subscribeMonitor', enabled: true });
         break;
       case 'settings':
