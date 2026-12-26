@@ -1,0 +1,70 @@
+# Validação — Etapa 10: Contas e plantas salvas
+
+> **Parcial (26/12/2026).** O código está pronto e testado no PC do autor. Faltam a rodada do CI, a publicação na VM, o login social de verdade (critério 2) e a restauração na VM (critério 7). Nenhum critério foi marcado no plano.
+
+- Branch: `etapa-10-contas`
+- Evidências: `docs/validacao/etapa-10/` e `docs/validacao/img/etapa-10-*.png`
+
+## Ambiente
+
+| Item | Versão |
+| --- | --- |
+| Local | Windows 11 Pro 10.0.26300, .NET SDK 10.0.404, PostgreSQL 16.16 (só os programas: cada rodada de testes cria o seu servidor numa pasta temporária) |
+| Dependências novas | `Microsoft.AspNetCore.Identity.EntityFrameworkCore` 10.0.16 (MIT), `Npgsql.EntityFrameworkCore.PostgreSQL` (PostgreSQL License), MailKit 5.2.0 (MIT) |
+
+## Partes e commits
+
+| Parte | Commit | O quê |
+| --- | --- | --- |
+| A | `ec1ced7`, `b61b7e0` | Ponto de retomada da planta e da imagem de I/O, idêntico bit a bit; retomar com o mesmo id e porta preferida; gravação em formato 3 |
+| B | `c242921` | Contas com Identity e PostgreSQL, e-mail, login social, exportação e exclusão |
+| C | `1acce18` | Plantas salvas que hibernam e retomam, visitante com prazo e limite, acesso só do dono |
+| D | `da8947d` | Telas T13, T14, E08 e conta; guia de contas; testes de ponta a ponta |
+| E | este commit | PostgreSQL na VM, backup diário, restauração, ensaio da implantação no CI, roteiro |
+
+## Critérios
+
+| # | Critério | Como foi verificado | Resultado |
+| --- | --- | --- | --- |
+| 1 | Cadastro, verificação, login, logout e recuperação em testes automatizados | `AccountApiTests` (API, com PostgreSQL) e `accounts.spec.ts` "critério 1" (navegador, com o link lido do e-mail gravado em arquivo); captura `criterio-1-entrou` | Passa no PC; falta o CI |
+| 2 | Login com pelo menos um provedor social na VM publicada | Fluxo OAuth testado com um provedor falso (`ExternalLoginTests`) | **Falta**: aplicativo no GitHub e login do autor na VM |
+| 3 | A planta hiberna e retoma o mesmo estado (hash igual ao gravado) | `SavedPlantTests` (hash da planta, da linha no banco e da planta reaberta); `ResumeTests` (a continuação é idêntica, bit a bit, à de uma planta que nunca parou, com o ruído); `accounts.spec.ts` (mesmos valores na tela); `criterio-3-retomada.json` | Passa no PC; falta o CI |
+| 4 | Volta à mesma porta Modbus quando livre | `SavedPlantTests`: porta livre (mesma) e ocupada (outra, com aviso); `accounts.spec.ts`: porta 15500 antes e depois | Passa no PC; falta o CI |
+| 5 | Visitante não salva nem compartilha, e a planta expira | `VisitorTests` (relógio adiantado, limites, recusa da API) e `accounts.spec.ts` "critério 5" (outro navegador não abre a planta) | Passa no PC; falta o CI |
+| 6 | Excluir a conta remove dados pessoais e plantas | `SavedPlantTests` (nenhuma linha no banco, nenhum arquivo de ensaio) e `accounts.spec.ts` "critério 6" | Passa no PC; falta o CI |
+| 7 | Restaurar o backup num banco vazio recupera contas e plantas | `BackupTests`: `pg_dump` e `pg_restore` com as opções dos scripts; mesmas contagens, login com a mesma senha, planta reaberta com o mesmo hash. Os scripts da VM: job "Implantação" do CI (`.github/scripts/implantacao.py`) | Passa no PC; **faltam** o CI e a VM |
+
+## Números
+
+| Suíte (PC, 26/12/2026) | Resultado |
+| --- | --- |
+| `dotnet test` | 596 de 596 |
+| `npx vitest run` | 199 de 199 |
+| `npm run lint` | sem erros |
+| `npm run e2e` | 17 de 17 |
+| Telas com o axe (`screens.spec.ts`) | 37 de 37; a comparação com as capturas de referência só roda no CI |
+
+## Achados
+
+- **Página presa em "contas fora do ar".** Se o banco ainda não respondia quando a página abria, ela só se recuperava ao ser recarregada. Agora consulta de novo a cada 10 s. Visto no teste de ponta a ponta.
+- **Menu cortado em Minhas plantas.** A caixa de rolagem da tabela escondia Hibernar e Excluir. Visto na captura; o teste da tela agora exige o menu inteiro à vista.
+- **Teste web intermitente.** Era o primeiro teste das regras do ESLint: carregar os plugins passa dos 5 s de prazo com a máquina ocupada (12 falhas em 12 com quatro suítes ao mesmo tempo). Prazo de 60 s; depois, 3 de 3 sob carga.
+- **Ponta a ponta em paralelo.** `npm run e2e` roda cada arquivo com o seu servidor e o seu banco: 1 min 8 s para os 17 testes.
+
+## Limites conhecidos
+
+- Os CSV dos ensaios não entram no backup: se a VM for perdida, eles se perdem.
+- `Microsoft.AspNetCore.App` 10.0.15, o runtime do SDK 10.0.404, tem a CVE-2026-136581 (passkeys, que o projeto não usa). O pacote para a VM deve sair com o runtime 10.0.16 (SDK 10.0.405) ou vir do CI, depois de conferida a versão.
+
+## Decisões a registrar no descritivo (com a confirmação do autor)
+
+1. Uma planta é só do dono; abrir a mesma planta em duas contas volta na Etapa 11.
+2. Visitante: 1 planta por navegador e 30 por IP, por até 60 minutos; ela não vira planta salva ao criar a conta.
+3. Os IPs dos mestres autorizados não são salvos; ao reabrir, o pareamento é pedido de novo.
+4. Sem banco configurado, o servidor funciona só com visitantes.
+5. E-mail por SMTP com MailKit, por uma conta Gmail só do projeto.
+6. Backup diário na VM e no Azure Blob Storage, por até 7 dias, com uma chave que só cria arquivos; ensaios e chaves de sessão ficam de fora.
+7. Licença do Npgsql (PostgreSQL License, permissiva) aceita.
+8. Limites por conta: 20 plantas salvas, 3 em execução e 20 ensaios por planta; cópia do estado a cada 1 minuto.
+9. Protocolo do WebSocket versão 5.
+10. PostgreSQL na própria VM, só pelo socket local e sem senha (autenticação *peer*).

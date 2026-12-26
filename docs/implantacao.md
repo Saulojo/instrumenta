@@ -9,6 +9,7 @@ Roteiro da Etapa 9A: o servidor numa VM Linux do Azure for Students, que serve a
 ```text
 Navegador ── HTTPS 443 ──► Caddy (certificado Let's Encrypt) ──► servidor .NET em 127.0.0.1:5080
 Mestre Modbus ── TCP 15000–15999 ─────────────────────────────► servidor .NET (uma porta por planta)
+                                                                servidor .NET ──► PostgreSQL (socket local, sem porta)
 Você (administração) ── SSH 22, aceito só do seu IP ──► VM
 ```
 
@@ -21,6 +22,8 @@ Você (administração) ── SSH 22, aceito só do seu IP ──► VM
 | Servidor | Pacote self-contained `linux-x64` (`deploy/empacotar.sh`), serviço systemd `instrumenta` |
 | Domínio | Nome de DNS gratuito do Azure, `<nome>.chilecentral.cloudapp.azure.com` (ou DuckDNS) |
 | HTTPS | Caddy (repositório oficial), certificado do Let's Encrypt pelo desafio TLS-ALPN na 443 |
+| Banco | PostgreSQL 16 do Ubuntu na mesma VM (contas e plantas salvas, Etapa 10): só pelo socket local, sem porta de rede e sem senha (autenticação *peer*), ajustado para 1 GiB (`deploy/postgresql/`) |
+| Backup | Todo dia às 4h de Brasília, na VM e no Azure Blob Storage, por até 7 dias (seção 9.3) |
 | Portas abertas para a internet | TCP 443 e TCP 15000–15999 (RNF06) |
 | Administração | SSH com chave, aceito só do seu IP pelo grupo de segurança de rede (NSG) |
 | Memória | 2 GiB de troca criados pelo `instalar.sh` (a VM tem só 1 GiB) |
@@ -32,11 +35,15 @@ Arquivos em `deploy/`:
 | --- | --- | --- |
 | `empacotar.sh` | Gera o pacote `instrumenta-<versão>-<commit>-<sistema>.tar.gz` com o SHA-256 | PC de desenvolvimento ou CI (job "Pacote de implantação") |
 | `instalar.sh` | Instalação inicial: memória de troca, dependências, Caddy, usuário, pastas, systemd, journald e firewall | VM, uma vez |
-| `atualizar.sh` | Instala um pacote, reinicia e volta sozinho se o servidor não responder | VM, a cada versão |
+| `postgresql.sh` | Banco, pastas das chaves e do backup, backup diário | VM (chamado pelo `instalar.sh`; à mão numa VM anterior à Etapa 10) |
+| `backup.sh` | Cópia do banco, na VM e no Azure | VM, todo dia pelo `instrumenta-backup.timer` |
+| `restaurar.sh` | Restaura uma cópia do banco | VM |
+| `atualizar.sh` | Copia o banco, instala um pacote, reinicia e volta sozinho se o servidor não responder | VM, a cada versão |
 | `voltar.sh` | Volta para a versão anterior | VM |
 | `firewall.sh` | Abre só 443, a faixa de plantas e o SSH no firewall da VM | VM (chamado pelo `instalar.sh`) |
 | `instrumenta.env.exemplo` | Configuração do serviço (vai para `/etc/instrumenta/instrumenta.env`) | VM |
-| `systemd/`, `caddy/`, `journald/` | Serviço, `Caddyfile` e retenção dos logs | VM |
+| `backup.env.exemplo` | Destino do backup (vai para `/etc/instrumenta/backup.env`) | VM |
+| `systemd/`, `caddy/`, `journald/`, `postgresql/` | Serviço e backup, `Caddyfile`, retenção dos logs e ajustes do banco | VM |
 
 ## 1. No Azure (o autor, uma vez)
 
@@ -192,7 +199,7 @@ De fora, abra `https://<domínio>` no navegador. O certificado sai na primeira v
 
 ## 3. Atualizar e voltar
 
-Atualizar e voltar **encerram as plantas em execução** (até a Etapa 10, elas só existem na memória). Faça fora do horário de aula.
+Atualizar e voltar **encerram as plantas de visitantes**; as salvas hibernam e voltam de onde pararam quando alguém as abre. Os mestres são desconectados e precisam ser aceitos de novo. Faça fora do horário de aula.
 
 ```bash
 # se deploy/ mudou, copie a pasta de novo do seu PC (seção 2) e rode chmod +x deploy/*.sh
@@ -201,6 +208,8 @@ sudo deploy/voltar.sh                   # volta para a versão anterior; rodar d
 ```
 
 O `atualizar.sh` volta sozinho para a versão anterior se o servidor não responder em 60 s. Ficam guardadas as 3 versões mais novas, além da atual e da anterior.
+
+O `atualizar.sh` copia o banco antes de trocar a versão, porque a nova pode mudar as tabelas ao subir. O `voltar.sh` não desfaz essa mudança: se a versão anterior não funcionar com as tabelas novas, restaure a cópia feita na atualização (seção 9.4), sabendo que se perde o que mudou desde então.
 
 ## 4. Ensaio de carga
 
@@ -214,7 +223,7 @@ As métricas do laço acumulam desde o início do serviço; por isso, reinicie a
 dotnet run --project server/src/Instrumenta.SimRun -c Release -- carga-rede --servidor https://<domínio> --modbus <IP público> --plantas 30 --minutos 30 --relatorio carga-30.json
 ```
 
-Carga crescente: em `/etc/instrumenta/instrumenta.env`, suba `Simulation__Instances__MaxInstances` para `1000`, reinicie o serviço e repita com 30, 60, 100, 200… plantas (5 a 10 minutos cada, reiniciando o serviço entre um e outro), até a primeira meta quebrar. Volte o limite para 40 no fim.
+Cada planta do ensaio é de um visitante novo, e um endereço IP pode ter até 30. Carga crescente: em `/etc/instrumenta/instrumenta.env`, suba `Simulation__Instances__MaxInstances` para `1000` e acrescente `Plants__VisitorPlantsPerAddress=1000`, reinicie o serviço e repita com 30, 60, 100, 200… plantas (5 a 10 minutos cada, reiniciando o serviço entre um e outro), até a primeira meta quebrar. No fim, volte o limite para 40 e tire a linha acrescentada.
 
 Limites medidos em 17/12/2026 na VM `instrumenta` (Azure B2ats v2: x64, 2 vCPU com 20% de base, 1 GiB de RAM e 2 GiB de troca), com os mestres no PC do autor, numa internet doméstica a 74 ms do Chile Central; cenário caldeira, um mestre por planta a cada 100 ms (3 requisições por varredura). Com 60 a 200 plantas, o serviço não foi reiniciado entre os degraus (o atraso inclui os degraus anteriores); antes dos degraus de 300 e 400, foi.
 
@@ -246,7 +255,7 @@ Só devem aparecer abertas a 443 e as portas de plantas em execução (cada plan
 1. Exclua a VM antiga (**Excluir**, com o disco do SO). O IP público e o nome de DNS ficam, porque não foram marcados para exclusão (1.2, item 10).
 2. Repita 1.2 escolhendo, em **Rede**, o IP público que ficou; refaça as regras de 1.3 se o grupo de segurança de rede foi excluído; siga a seção 2.
 3. Se o IP público também foi excluído, o IP muda: refaça o domínio (1.4) e use o IP novo no `instalar.sh` (ou em `Simulation__Socket__PublicAddress`, no `instrumenta.env`).
-4. A partir da Etapa 10: restaure o backup do banco (procedimento entra nesta seção na Etapa 10).
+4. Restaure a cópia mais nova do banco (seção 9.4) e refaça a configuração das contas e do backup (9.2 e 9.3): os segredos não ficam em cópia nenhuma. As pessoas entram de novo, porque as chaves de sessão também não são copiadas. Os CSV dos ensaios antigos se perdem com a VM.
 
 ### 6.1 Reinstalar na mesma VM
 
@@ -276,9 +285,83 @@ A arquitetura é a mesma em qualquer VM Ubuntu Server 24.04; mudam a máquina, a
 
 Com o servidor na nuvem, nada precisa ser instalado na universidade. Só uma pergunta: **a rede do laboratório deixa sair conexões TCP para a internet nas portas 15000–15999?** Sem isso, os mestres do laboratório (CODESYS, PLCSIM, CLPs) não alcançam a planta. CLPs físicos também precisam de rota (gateway) para a internet.
 
+## 9. Contas, plantas salvas e backup (Etapa 10)
+
+### 9.1 Numa VM instalada antes da Etapa 10
+
+O `instalar.sh` de uma VM nova já faz esta parte. Na VM que existe, copie a pasta `deploy` e o pacote novo (seção 2) e rode:
+
+```bash
+chmod +x deploy/*.sh
+sudo deploy/postgresql.sh
+sudo install -m 644 deploy/systemd/instrumenta.service /etc/systemd/system/instrumenta.service
+sudo systemctl daemon-reload
+```
+
+O `/etc/instrumenta/instrumenta.env` que já existe não é trocado. Abra-o com `sudo nano /etc/instrumenta/instrumenta.env` e acrescente no fim o bloco "Contas e plantas salvas" do `deploy/instrumenta.env.exemplo`, com o seu domínio no lugar de `DOMINIO`. Depois, rode o `atualizar.sh` com o pacote. Confira:
+
+```bash
+curl -s http://127.0.0.1:5080/api/account/session     # "accounts":"enabled"
+sudo ss -ltnp | grep 5432                              # nada: o banco não tem porta de rede
+free -m
+```
+
+### 9.2 E-mail e login social (o autor)
+
+As senhas e os segredos vão só no `/etc/instrumenta/instrumenta.env`, digitados por você na VM. Depois de mudar o arquivo, reinicie: `sudo systemctl restart instrumenta`.
+
+**E-mail** (confirmar a conta e trocar a senha). Crie uma conta Gmail só para o projeto, ligue nela a verificação em duas etapas e gere uma **senha de app** em [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords). Preencha:
+
+```bash
+Accounts__Mail__Host=smtp.gmail.com
+Accounts__Mail__UserName=<conta do projeto>
+Accounts__Mail__Password=<senha de app, sem espaços>
+Accounts__Mail__From=<conta do projeto>
+```
+
+**GitHub.** Em **Settings** → **Developer settings** → **OAuth Apps** → **New OAuth App**: nome `Instrumenta`; *Homepage URL* `https://<domínio>`; *Authorization callback URL* `https://<domínio>/api/account/external/github/callback`. Gere um *client secret* e preencha `Accounts__GitHub__ClientId` e `Accounts__GitHub__ClientSecret`.
+
+Google e Microsoft funcionam do mesmo jeito (`Accounts__Google__…`, `Accounts__Microsoft__…`, retorno em `/api/account/external/google/callback` e `/api/account/external/microsoft/callback`). O botão de cada serviço só aparece no site quando os dois campos estão preenchidos.
+
+### 9.3 Backup fora da VM (o autor)
+
+Sem esta parte, o backup diário já existe em `/var/backups/instrumenta`, mas some se a VM for perdida. Nomes do portal, que podem variar:
+
+1. **Contas de armazenamento** → **Criar**: grupo `instrumenta-rg`, região Chile Central (ou outra permitida pela assinatura), desempenho *Standard*, redundância **LRS**. Em **Avançado**, deixe desligado o acesso anônimo aos blobs. Em **Proteção de dados**, desmarque a exclusão reversível de blobs e de contêineres: ela guardaria as cópias além dos 7 dias.
+2. Na conta: **Contêineres** → **Adicionar**, nome `copias`, acesso **Privado**.
+3. **Gerenciamento do ciclo de vida** → **Adicionar regra**: blobs de blocos base; se foram **criados** há mais de **6** dias, **Excluir o blob**. O Azure confere uma vez por dia, então nenhuma cópia passa muito dos 7 dias.
+4. No contêiner: **Tokens de acesso compartilhado** → permissão só **Criar** (desmarque Leitura), só HTTPS, validade até o fim da assinatura (16/12/2027) → **Gerar**. Copie a **URL de SAS de Blob**.
+5. Na VM, `sudo nano /etc/instrumenta/backup.env` e cole a URL em `BACKUP_AZURE_URL=`. Ela é um segredo.
+6. Faça uma cópia na hora e confira a mensagem "Cópia enviada ao Azure" e o arquivo no contêiner:
+
+   ```bash
+   sudo systemctl start instrumenta-backup
+   journalctl -u instrumenta-backup -n 10
+   ```
+
+A assinatura só deixa criar arquivos novos: quem tomar a VM não lê, troca nem apaga as cópias que estão no Azure.
+
+**Custo.** O preço de referência da Microsoft é de uns US$ 0,02 por GB por mês (*Hot*, LRS), e as cópias de uma semana devem somar bem menos que 1 GB. Confira o valor no resumo antes de criar a conta e, alguns dias depois, na análise de custo (1.5).
+
+**Se uma cópia falhar**, o serviço aparece em `systemctl --failed`. Olhe uma vez por semana.
+
+### 9.4 Restaurar
+
+Baixe a cópia no portal (contêiner → arquivo → **Baixar**), leve-a à VM com o `scp` da seção 2 e rode:
+
+```bash
+sudo deploy/restaurar.sh ~/instrumenta-<data>.dump
+```
+
+Num banco que já tem contas, o script para e pede `SUBSTITUIR=1`; com ele, o banco atual vira antes uma cópia em `/var/backups/instrumenta`. No fim, o script mostra quantas contas e plantas voltaram. Entre no site e abra uma planta salva para conferir.
+
+Quem excluiu a conta depois da cópia volta a existir no banco: numa restauração de verdade, exclua de novo essas contas.
+
 ## Referências
 
 - Microsoft, [Azure for Students](https://azure.microsoft.com/en-us/free/students) e [Azure for Students program](https://learn.microsoft.com/en-us/azure/education-hub/azure-dev-tools-teaching/azure-students-program) (crédito, 12 meses, renovação, serviços gratuitos por 12 meses, entre eles 750 h por mês de B1s, B2pts v2 e B2ats v2).
 - Microsoft, [Free services](https://azure.microsoft.com/en-us/pricing/free-services) (lista dos serviços gratuitos).
 - Caddy, [Install](https://caddyserver.com/docs/install) e [Automatic HTTPS](https://caddyserver.com/docs/automatic-https).
 - Oracle Developers, [Enabling network traffic to Ubuntu images in OCI](https://blogs.oracle.com/developers/post/enabling-network-traffic-to-ubuntu-images-in-oracle-cloud-infrastructure) (regras de iptables da imagem, para o modo `oracle` do `firewall.sh`).
+- PostgreSQL, [pg_dump](https://www.postgresql.org/docs/16/app-pgdump.html), [pg_restore](https://www.postgresql.org/docs/16/app-pgrestore.html) e [Peer Authentication](https://www.postgresql.org/docs/16/auth-peer.html).
+- Microsoft, [Put Blob](https://learn.microsoft.com/en-us/rest/api/storageservices/put-blob) e [Create a service SAS](https://learn.microsoft.com/en-us/rest/api/storageservices/create-service-sas) (criar um blob novo pede só a permissão *Create*), e [Estimate the cost of using Azure Blob Storage](https://learn.microsoft.com/en-us/azure/storage/blobs/blob-storage-estimate-costs).

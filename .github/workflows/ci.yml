@@ -41,6 +41,10 @@ jobs:
       - name: Build (avisos são erros)
         run: dotnet build server/Instrumenta.sln --no-restore --configuration Release -warnaserror
 
+      - name: PostgreSQL para os testes das contas (só os programas; cada rodada cria o seu servidor)
+        if: runner.os == 'Linux'
+        run: ls /usr/lib/postgresql/*/bin/initdb || (sudo apt-get update && sudo apt-get install -y postgresql-16)
+
       - name: Testes
         working-directory: server
         run: dotnet test --no-build --configuration Release
@@ -102,6 +106,23 @@ jobs:
           name: pacote-${{ matrix.rid }}
           path: artifacts/
           if-no-files-found: error
+
+  deploy:
+    # Etapa 10: a implantação inteira num Ubuntu 24.04 como o da VM: PostgreSQL, serviço, Caddy, backup diário e
+    # restauração (docs/implantacao.md), com o pacote deste commit.
+    name: Implantação (banco, backup e restauração)
+    runs-on: ubuntu-24.04
+    needs: [package]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: pacote-linux-x64
+          path: artifacts
+
+      - name: Instalar, usar, copiar e restaurar
+        run: sudo python3 .github/scripts/implantacao.py artifacts/instrumenta-*-linux-x64.tar.gz
 
   hart-poc:
     name: Prova HART da Etapa 2 (build e testes)

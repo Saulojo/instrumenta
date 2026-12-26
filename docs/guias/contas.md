@@ -48,6 +48,6 @@ Se o cenário tiver mudado numa atualização do simulador, o estado guardado po
 
 No menu com o seu nome, em **Conta**, dá para mudar o nome e a senha, ligar outros modos de entrar e baixar os seus dados num arquivo JSON.
 
-**Excluir a conta…** apaga na hora a conta, as plantas e os ensaios. As cópias de segurança do servidor, que ainda os contêm, vencem em 7 dias.
+**Excluir a conta…** apaga na hora a conta, as plantas e os ensaios. As cópias de segurança do servidor, que ainda têm a conta e as plantas, vencem em 7 dias.
 
 Esqueceu a senha? Em **Entrar**, clique em **Esqueci a senha** e use o link que chega por e-mail.

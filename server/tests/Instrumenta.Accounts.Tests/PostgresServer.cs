@@ -67,6 +67,10 @@ public sealed class PostgresServer : IAsyncLifetime
         await command.ExecuteNonQueryAsync();
     }
 
+    /// <summary>Roda <c>pg_dump</c> ou <c>pg_restore</c> neste servidor.</summary>
+    public Task RunToolAsync(string program, params string[] arguments) =>
+        RunAsync(program, ["--host=127.0.0.1", $"--port={_port}", "--username=postgres", .. arguments]);
+
     private static async Task RunAsync(string program, params string[] arguments)
     {
         // Sem redirecionar a saída: o servidor iniciado pelo pg_ctl herdaria o pipe e a leitura não terminaria.

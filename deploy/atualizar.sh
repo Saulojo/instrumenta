@@ -4,7 +4,7 @@
 # /opt/instrumenta/atual para a versão nova, reinicia o serviço e espera o /api/health. Se o servidor não
 # responder em 60 s, volta sozinho para a versão anterior.
 #
-# Atenção: reiniciar o serviço encerra as plantas em execução (até a Etapa 10, elas só existem na memória).
+# Atenção: reiniciar o serviço encerra as plantas de visitantes; as salvas hibernam e voltam de onde pararam.
 #
 # Uso: sudo deploy/atualizar.sh <instrumenta-...-linux-x64.tar.gz>
 set -euo pipefail
@@ -65,6 +65,12 @@ saude() {
   done
   return 1
 }
+
+# A versão nova pode mudar as tabelas ao subir: guarda o banco antes.
+if [ -x /usr/local/bin/instrumenta-backup ]; then
+  echo "== Backup do banco"
+  systemctl start instrumenta-backup
+fi
 
 echo "== Reiniciando o serviço"
 systemctl restart instrumenta
