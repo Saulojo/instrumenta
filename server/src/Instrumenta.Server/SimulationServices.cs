@@ -1,3 +1,4 @@
+using Instrumenta.Accounts;
 using Instrumenta.Sessions;
 using Instrumenta.Sessions.Modbus;
 using Instrumenta.Sessions.RealTime;
@@ -12,6 +13,24 @@ namespace Instrumenta.Server;
 internal static class SimulationServices
 {
     public const string SectionName = "Simulation";
+
+    /// <summary>Donos e limites das plantas e, com contas, as plantas salvas (Etapa 10).</summary>
+    public static IServiceCollection AddPlants(this IServiceCollection services, IConfiguration configuration, AccountsOptions accounts)
+    {
+        services.AddSingleton(_ => configuration.GetSection(PlantOptions.SectionName).Get<PlantOptions>() ?? new PlantOptions());
+        services.AddSingleton(sp => new PlantDirectory(
+            sp.GetRequiredService<InstanceManager>(),
+            sp.GetRequiredService<PlantOptions>(),
+            sp.GetRequiredService<ILogger<PlantDirectory>>(),
+            sp.GetService<SavedPlants>()));
+        if (accounts.Enabled)
+        {
+            services.AddSingleton<SavedPlants>();
+            services.AddHostedService(sp => sp.GetRequiredService<SavedPlants>());
+        }
+
+        return services;
+    }
 
     public static IServiceCollection AddSimulation(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {

@@ -182,14 +182,25 @@ internal static class AccountApi
     private static async Task<IResult> Unlink(string provider, HttpContext context, AccountService accounts) =>
         ToResult(await accounts.UnlinkAsync(Current(context), provider));
 
-    private static async Task<IResult> Export(HttpContext context, AccountService accounts, TimeProvider time)
+    private static async Task<IResult> Export(HttpContext context, AccountService accounts, SavedPlants plants, TimeProvider time)
     {
-        var export = new AccountExport(time.GetUtcNow(), await ToDetailsAsync(Current(context), accounts));
+        Account account = Current(context);
+        var export = new AccountExport(
+            time.GetUtcNow(), await ToDetailsAsync(account, accounts), await plants.ExportAsync(account.Id, context.RequestAborted));
         return Results.File(JsonSerializer.SerializeToUtf8Bytes(export, ExportJson), "application/json", "instrumenta-conta.json");
     }
 
-    private static async Task<IResult> Delete(DeleteAccountRequest request, HttpContext context, AccountService accounts) =>
-        ToResult(await accounts.DeleteAsync(Current(context), request.Confirmation));
+    private static async Task<IResult> Delete(DeleteAccountRequest request, HttpContext context, AccountService accounts, SavedPlants plants)
+    {
+        Account account = Current(context);
+        AccountResult result = await accounts.ConfirmDeletionAsync(account, request.Confirmation);
+        if (result == AccountResult.Ok)
+        {
+            await plants.DeleteAccountAsync(account.Id, () => accounts.DeleteAsync(account));
+        }
+
+        return ToResult(result);
+    }
 
     private static async Task<AccountDetails> ToDetailsAsync(Account account, AccountService accounts) => new(
         account.Id,

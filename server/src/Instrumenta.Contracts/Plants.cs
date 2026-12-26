@@ -40,23 +40,37 @@ public sealed record ScenarioIoSummary(
 /// (T04) deixa escolher a comunicação com o mestre já na criação.
 /// </param>
 /// <param name="UnitId">Unit ID inicial, de 1 a 255; nulo para o padrão (1).</param>
+/// <param name="Name">Nome da planta salva; sem conta, não é usado.</param>
 public sealed record PlantCreateRequest(
     string ScenarioId,
     ulong? NoiseSeed = null,
     bool Record = false,
     string? Format = null,
-    int? UnitId = null);
+    int? UnitId = null,
+    string? Name = null);
 
-/// <summary>Situação de uma planta: <c>running</c>, <c>paused</c>, <c>faulted</c> ou <c>ended</c>.</summary>
+/// <summary>Corpo de <c>PUT /api/plants/{id}</c> e <c>POST /api/plants/{id}/duplicate</c>.</summary>
+/// <param name="Name">Nome da planta.</param>
+public sealed record PlantNameRequest(string? Name);
+
+/// <summary>Corpo de <c>POST /api/plants/{id}/open</c>.</summary>
+/// <param name="FromStart">Recomeçar do estado inicial do cenário, deixando o estado salvo para trás.</param>
+public sealed record PlantOpenRequest(bool FromStart = false);
+
+/// <summary>
+/// Situação de uma planta: <c>running</c>, <c>paused</c>, <c>faulted</c>, <c>ended</c> ou, numa planta salva que não
+/// está em execução, <c>hibernated</c>.
+/// </summary>
 public static class PlantStatuses
 {
     public const string Running = "running";
     public const string Paused = "paused";
     public const string Faulted = "faulted";
     public const string Ended = "ended";
+    public const string Hibernated = "hibernated";
 }
 
-/// <summary>Uma planta em execução (<c>GET /api/plants</c>).</summary>
+/// <summary>Uma planta de quem pergunta, salva ou de visitante (<c>GET /api/plants</c>).</summary>
 /// <param name="Id">Identificador da planta.</param>
 /// <param name="ScenarioId">Cenário.</param>
 /// <param name="NoiseSeed">Semente do ruído.</param>
@@ -65,7 +79,11 @@ public static class PlantStatuses
 /// <param name="LastActivityUtc">Última atividade; sem clientes, a planta expira um tempo depois dela.</param>
 /// <param name="ClientCount">Clientes ligados à planta.</param>
 /// <param name="Recording">Se o ensaio está sendo gravado.</param>
-/// <param name="ModbusPort">Porta Modbus TCP da planta.</param>
+/// <param name="ModbusPort">Porta Modbus TCP da planta; hibernada, a última que teve (0 se nunca rodou).</param>
+/// <param name="Name">Nome dado pelo dono; nulo numa planta de visitante.</param>
+/// <param name="Saved">Se a planta é salva: hiberna e retoma, em vez de encerrar.</param>
+/// <param name="ExpiresUtc">Quando a planta de visitante encerra, mesmo em uso; nulo numa planta salva.</param>
+/// <param name="Masters">Mestres Modbus autorizados.</param>
 public sealed record PlantSummary(
     Guid Id,
     string ScenarioId,
@@ -75,7 +93,26 @@ public sealed record PlantSummary(
     DateTimeOffset LastActivityUtc,
     int ClientCount,
     bool Recording,
-    int ModbusPort);
+    int ModbusPort,
+    string? Name,
+    bool Saved,
+    DateTimeOffset? ExpiresUtc,
+    IReadOnlyList<string> Masters);
+
+/// <summary>Um ensaio gravado de uma planta salva (<c>GET /api/plants/{id}/trials</c>).</summary>
+/// <param name="Id">Identificador.</param>
+/// <param name="StartedUtc">Início.</param>
+/// <param name="EndedUtc">Fim; nulo se ainda está gravando.</param>
+/// <param name="StartSeconds">Tempo simulado em que a gravação começa; maior que 0 numa planta retomada.</param>
+/// <param name="DurationSeconds">Tempo simulado gravado.</param>
+/// <param name="SizeBytes">Tamanho do CSV.</param>
+public sealed record TrialSummary(
+    Guid Id,
+    DateTimeOffset StartedUtc,
+    DateTimeOffset? EndedUtc,
+    double StartSeconds,
+    double DurationSeconds,
+    long SizeBytes);
 
 /// <summary>Valor de um sinal externo da planta, em SI.</summary>
 public sealed record SignalReading(string Name, double Value);
@@ -174,6 +211,28 @@ public static class ApiErrorCodes
 
     /// <summary>Formato ou Unit ID inválido ao criar a planta.</summary>
     public const string InvalidSettings = "invalid-settings";
+
+    /// <summary>O visitante já tem uma planta em execução neste navegador.</summary>
+    public const string VisitorPlantLimit = "visitor-plant-limit";
+
+    /// <summary>Muitas plantas de visitante em execução a partir do mesmo IP.</summary>
+    public const string VisitorAddressLimit = "visitor-address-limit";
+
+    /// <summary>A conta já tem o máximo de plantas salvas.</summary>
+    public const string AccountPlantLimit = "account-plant-limit";
+
+    /// <summary>A conta já tem o máximo de plantas em execução; hiberne uma para abrir outra.</summary>
+    public const string AccountRunningLimit = "account-running-limit";
+
+    public const string InvalidPlantName = "invalid-plant-name";
+
+    /// <summary>A planta é de visitante: não pode ser salva, renomeada, duplicada nem ter histórico.</summary>
+    public const string PlantNotSaved = "plant-not-saved";
+
+    /// <summary>
+    /// O cenário mudou desde que o estado foi salvo, e a planta não pode continuar de onde parou; só recomeçar.
+    /// </summary>
+    public const string PlantStateMismatch = "plant-state-mismatch";
 
     // Contas (Etapa 10).
 

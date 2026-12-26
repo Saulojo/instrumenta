@@ -23,9 +23,9 @@ internal static class IoMapApi
         plants.MapGet("/{id:guid}/io-map.csv", GetCsv);
     }
 
-    private static IResult GetJson(Guid id, InstanceManager manager)
+    private static IResult GetJson(Guid id, HttpContext context, PlantDirectory directory)
     {
-        if (!manager.TryGet(id, out PlantInstance? plant))
+        if (directory.Find(Caller.Of(context), id) is not { } plant)
         {
             return SimulationApi.PlantNotFound();
         }
@@ -34,9 +34,9 @@ internal static class IoMapApi
         return Results.Ok(Describe(plant));
     }
 
-    private static IResult GetCsv(Guid id, InstanceManager manager)
+    private static IResult GetCsv(Guid id, HttpContext context, PlantDirectory directory)
     {
-        if (!manager.TryGet(id, out PlantInstance? plant))
+        if (directory.Find(Caller.Of(context), id) is not { } plant)
         {
             return SimulationApi.PlantNotFound();
         }

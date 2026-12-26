@@ -81,4 +81,22 @@ public sealed record DeleteAccountRequest(string? Confirmation);
 /// <summary>Tudo o que o servidor guarda sobre a conta (<c>GET /api/account/export</c>, RNF10).</summary>
 /// <param name="ExportedUtc">Quando foi exportado.</param>
 /// <param name="Account">Dados da conta.</param>
-public sealed record AccountExport(DateTimeOffset ExportedUtc, AccountDetails Account);
+/// <param name="Plants">Plantas salvas.</param>
+public sealed record AccountExport(DateTimeOffset ExportedUtc, AccountDetails Account, IReadOnlyList<ExportedPlant> Plants);
+
+/// <summary>Uma planta salva em <see cref="AccountExport"/>. Os CSV dos ensaios são baixados na página de cada planta.</summary>
+/// <param name="Id">Identificador.</param>
+/// <param name="Name">Nome.</param>
+/// <param name="ScenarioId">Cenário.</param>
+/// <param name="CreatedUtc">Criação.</param>
+/// <param name="LastActivityUtc">Última atividade.</param>
+/// <param name="State">Estado salvo, em JSON; nulo se a planta não tem.</param>
+/// <param name="Trials">Ensaios gravados.</param>
+public sealed record ExportedPlant(
+    Guid Id,
+    string Name,
+    string ScenarioId,
+    DateTimeOffset CreatedUtc,
+    DateTimeOffset LastActivityUtc,
+    string? State,
+    IReadOnlyList<TrialSummary> Trials);

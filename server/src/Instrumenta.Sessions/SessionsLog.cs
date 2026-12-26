@@ -65,6 +65,14 @@ internal static partial class SessionsLog
         Message = "Planta {InstanceId} parou por falha: {Message}")]
     public static partial void InstanceFaulted(ILogger logger, Guid instanceId, string message);
 
+    [LoggerMessage(EventId = 1205, Level = LogLevel.Warning,
+        Message = "Planta do cenário {ScenarioId} recusada: o endereço já tem {MaxPerAddress} plantas em execução.")]
+    public static partial void AddressLimitReached(ILogger logger, string scenarioId, int maxPerAddress);
+
+    [LoggerMessage(EventId = 1206, Level = LogLevel.Information,
+        Message = "Planta {InstanceId}: a porta Modbus {PreviousPort} não estava livre; retomada na {Port}.")]
+    public static partial void PortChanged(ILogger logger, Guid instanceId, int previousPort, int port);
+
     [LoggerMessage(EventId = 1300, Level = LogLevel.Error,
         Message = "Falha ao escrever a gravação {Path}.")]
     public static partial void RecordingFailed(ILogger logger, Exception exception, string path);

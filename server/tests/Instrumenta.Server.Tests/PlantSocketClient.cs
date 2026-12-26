@@ -3,6 +3,7 @@ using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 using Instrumenta.Contracts;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 
 namespace Instrumenta.Server.Tests;
@@ -10,6 +11,12 @@ namespace Instrumenta.Server.Tests;
 /// <summary>Cliente do WebSocket da planta sobre o servidor de teste.</summary>
 internal sealed class PlantSocketClient : IAsyncDisposable
 {
+    /// <summary>
+    /// Nos testes do servidor sem contas, todos os clientes HTTP e WebSocket são este visitante, dono das plantas; o
+    /// acesso por dono tem testes próprios (<c>VisitorTests</c> e <c>SavedPlantTests</c>).
+    /// </summary>
+    public static readonly string VisitorCookie = $"{Caller.VisitorCookie}={new string('a', 64)}";
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { AllowOutOfOrderMetadataProperties = true };
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
@@ -25,9 +32,10 @@ internal sealed class PlantSocketClient : IAsyncDisposable
 
     public WebSocketCloseStatus? CloseStatus => _socket.CloseStatus;
 
-    public static async Task<PlantSocketClient> ConnectAsync(SimulationFactory factory, Guid plantId)
+    public static async Task<PlantSocketClient> ConnectAsync(WebApplicationFactory<Program> factory, Guid plantId, string? cookie = null)
     {
         WebSocketClient client = factory.Server.CreateWebSocketClient();
+        client.ConfigureRequest = request => request.Headers.Cookie = cookie ?? VisitorCookie;
         WebSocket socket = await client.ConnectAsync(new Uri(factory.Server.BaseAddress, $"api/plants/{plantId}/ws"), Cancel);
         return new PlantSocketClient(socket);
     }

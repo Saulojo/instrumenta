@@ -17,11 +17,15 @@ namespace Instrumenta.Contracts;
 /// Versão 4 (Etapa D2): logo depois do <see cref="WelcomeMessage"/> vem o <see cref="HistoryMessage"/>, com o
 /// histórico da sessão (D47).
 /// </para>
+/// <para>
+/// Versão 5 (Etapa 10): uma planta salva que estava hibernada é retomada ao conectar; o <see cref="WelcomeMessage"/>
+/// leva o tempo que resta à planta de visitante e a porta anterior, se mudou.
+/// </para>
 /// </summary>
 public static class PlantSocketProtocol
 {
     /// <summary>Versão do protocolo; muda a cada alteração incompatível das mensagens.</summary>
-    public const int Version = 4;
+    public const int Version = 5;
 
     /// <summary>Caminho do WebSocket; <c>{id}</c> é o identificador da planta.</summary>
     public const string Path = "/api/plants/{id}/ws";
@@ -130,6 +134,10 @@ public abstract record ServerMessage;
 /// <param name="Outputs">Saídas externas, na ordem de <see cref="StateMessage.Outputs"/>.</param>
 /// <param name="Disturbances">Distúrbios que a IHM pode mudar.</param>
 /// <param name="Alarms">Sinais que viram alarme (inclui <see cref="AlarmSignals.Watchdog"/>).</param>
+/// <param name="RemainingSeconds">
+/// Tempo até a planta de visitante encerrar, contado pelo relógio do servidor; nulo numa planta sem prazo.
+/// </param>
+/// <param name="PreviousPort">Porta Modbus que a planta tinha antes de hibernar, se não estava mais livre; ou nulo.</param>
 public sealed record WelcomeMessage(
     int ProtocolVersion,
     string ServerVersion,
@@ -140,7 +148,9 @@ public sealed record WelcomeMessage(
     IReadOnlyList<SignalInfo> Inputs,
     IReadOnlyList<SignalInfo> Outputs,
     IReadOnlyList<DisturbanceInfo> Disturbances,
-    IReadOnlyList<string> Alarms) : ServerMessage;
+    IReadOnlyList<string> Alarms,
+    double? RemainingSeconds,
+    int? PreviousPort) : ServerMessage;
 
 /// <summary>A versão do cliente não é a do servidor; o servidor fecha a conexão em seguida.</summary>
 /// <param name="ServerProtocolVersion">Versão que o servidor fala.</param>
@@ -167,6 +177,16 @@ public static class SocketErrorCodes
     public const string SeveralMastersAuthorized = "several-masters-authorized";
     public const string InputNotFound = "input-not-found";
     public const string MasterNotFound = "master-not-found";
+
+    /// <summary>A planta de visitante chegou ao prazo.</summary>
+    public const string VisitorTimeOver = "visitor-time-over";
+
+    // Ao retomar uma planta salva; os mesmos códigos da API.
+    public const string PlantStateMismatch = ApiErrorCodes.PlantStateMismatch;
+    public const string AccountRunningLimit = ApiErrorCodes.AccountRunningLimit;
+    public const string InstanceLimitReached = ApiErrorCodes.InstanceLimitReached;
+    public const string ModbusPortsExhausted = ApiErrorCodes.ModbusPortsExhausted;
+    public const string AccountsUnavailable = ApiErrorCodes.AccountsUnavailable;
 }
 
 /// <summary>Estado da planta num passo; valores em SI (D06), na ordem do <see cref="WelcomeMessage"/>.</summary>

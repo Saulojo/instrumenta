@@ -7,9 +7,6 @@ var builder = WebApplication.CreateBuilder(args);
 // Relógio injetável, para os testes poderem fixar a hora.
 builder.Services.AddSingleton(TimeProvider.System);
 
-// Plantas em execução: cenários, laço de tempo real e gerenciador (Etapa 5).
-builder.Services.AddSimulation(builder.Configuration, builder.Environment);
-
 // Contas (Etapa 10): sem banco configurado, o servidor funciona só com visitantes.
 AccountsOptions accounts = builder.Configuration.GetSection(AccountsOptions.SectionName).Get<AccountsOptions>() ?? new AccountsOptions();
 builder.Services.AddSingleton(accounts);
@@ -18,6 +15,11 @@ if (accounts.Enabled)
 {
     builder.Services.AddAccounts(accounts);
 }
+
+// Plantas em execução: cenários, laço de tempo real e gerenciador (Etapa 5). Depois das contas: o host para os
+// serviços na ordem contrária, e o estado final das plantas ainda precisa ir ao banco.
+builder.Services.AddPlants(builder.Configuration, accounts);
+builder.Services.AddSimulation(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
 

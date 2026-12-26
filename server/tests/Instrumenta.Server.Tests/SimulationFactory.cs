@@ -17,6 +17,8 @@ internal sealed class SimulationFactory : WebApplicationFactory<Program>
         _settings = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["Simulation:Instances:RecordingDirectory"] = RecordingDirectory,
+            ["Plants:VisitorPlantsPerBrowser"] = "1000",
+            ["Plants:VisitorPlantsPerAddress"] = "1000",
         };
 
         foreach (var (key, value) in settings)
@@ -26,6 +28,12 @@ internal sealed class SimulationFactory : WebApplicationFactory<Program>
     }
 
     public string RecordingDirectory { get; }
+
+    protected override void ConfigureClient(HttpClient client)
+    {
+        base.ConfigureClient(client);
+        client.DefaultRequestHeaders.Add("Cookie", PlantSocketClient.VisitorCookie);
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

@@ -7,7 +7,8 @@ namespace Instrumenta.Server;
 /// <summary>
 /// API REST das plantas (Etapa 5): listar cenários, criar planta, listar, consultar estado, encerrar, baixar a
 /// gravação do ensaio e ver as métricas do laço e da máquina (Etapa 9A). O Modbus de cada planta fica em <see cref="ModbusApi"/>.
-/// Erros devolvem só um código (<see cref="ApiError"/>).
+/// Erros devolvem só um código (<see cref="ApiError"/>). Só o dono vê e usa uma planta (<see cref="PlantDirectory"/>);
+/// para os outros, ela não existe.
 /// </summary>
 internal static class SimulationApi
 {
@@ -15,21 +16,23 @@ internal static class SimulationApi
     {
         app.MapGet("/api/scenarios", (InstanceManager manager) => manager.Catalog.Scenarios.Select(ToSummary).ToArray());
 
-        RouteGroupBuilder plants = app.MapGroup("/api/plants");
-        plants.MapGet("/", (InstanceManager manager) => manager.List().Select(ToSummary).ToArray());
+        RouteGroupBuilder plants = app.MapGroup("/api/plants").AddEndpointFilter(DatabaseErrors);
+        plants.MapGet("/", async (HttpContext context, PlantDirectory directory) =>
+            await directory.ListAsync(Caller.Of(context), context.RequestAborted));
         plants.MapPost("/", Create);
         plants.MapGet("/{id:guid}", GetState);
         plants.MapDelete("/{id:guid}", End);
         plants.MapGet("/{id:guid}/recording", GetRecording);
         plants.MapModbusApi();
         plants.MapIoMapApi();
+        plants.MapSavedPlantsApi();
         plants.MapPlantSocket();
 
         app.MapGet("/api/simulation/metrics", (RealTimeLoop loop) => ToResponse(loop.GetMetrics()));
         app.MapGet("/api/simulation/host", HostMetrics.Read);
     }
 
-    private static IResult Create(PlantCreateRequest? request, InstanceManager manager)
+    private static async Task<IResult> Create(PlantCreateRequest? request, HttpContext context, PlantDirectory directory)
     {
         if (request is null || string.IsNullOrWhiteSpace(request.ScenarioId))
         {
@@ -47,27 +50,13 @@ internal static class SimulationApi
             }
         }
 
-        CreatePlantResult result = manager.Create(new CreatePlantRequest(request.ScenarioId, request.NoiseSeed, OwnerId: null, request.Record));
-        if (result.Status == CreatePlantStatus.Created && result.Instance is { } created && settings is not null)
-        {
-            // Vale antes de qualquer mestre conectar: a conexão só é atendida depois do pareamento (D38).
-            created.UpdateSettings(settings);
-        }
-
-        return result.Status switch
-        {
-            CreatePlantStatus.Created when result.Instance is { } instance =>
-                Results.Created($"/api/plants/{instance.Id}", ToSummary(instance)),
-            CreatePlantStatus.ScenarioNotFound => Results.BadRequest(new ApiError(ApiErrorCodes.ScenarioNotFound)),
-            CreatePlantStatus.ModbusPortsExhausted =>
-                Results.Json(new ApiError(ApiErrorCodes.ModbusPortsExhausted), statusCode: StatusCodes.Status503ServiceUnavailable),
-            _ => Results.Json(new ApiError(ApiErrorCodes.InstanceLimitReached), statusCode: StatusCodes.Status503ServiceUnavailable),
-        };
+        PlantResult result = await directory.CreateAsync(context, request, settings);
+        return result.Plant is { } plant ? Results.Created($"/api/plants/{plant.Id}", ToSummary(plant)) : ToError(result.Error!);
     }
 
-    private static IResult GetState(Guid id, InstanceManager manager)
+    private static IResult GetState(Guid id, HttpContext context, PlantDirectory directory)
     {
-        if (!manager.TryGet(id, out PlantInstance? instance))
+        if (directory.Find(Caller.Of(context), id) is not { } instance)
         {
             return PlantNotFound();
         }
@@ -86,26 +75,51 @@ internal static class SimulationApi
             new RealTimeStats(instance.LoopThreadIndex, tracking.WallSeconds, tracking.SimulatedSeconds, tracking.Drift)));
     }
 
-    private static IResult End(Guid id, InstanceManager manager) =>
-        manager.End(id) ? Results.NoContent() : PlantNotFound();
+    /// <summary>Encerra a planta de visitante, ou exclui a planta salva com o estado e os ensaios.</summary>
+    private static async Task<IResult> End(Guid id, HttpContext context, PlantDirectory directory) =>
+        await directory.DeleteAsync(Caller.Of(context), id, context.RequestAborted) ? Results.NoContent() : PlantNotFound();
 
-    private static IResult GetRecording(Guid id, InstanceManager manager)
+    private static IResult GetRecording(Guid id, HttpContext context, PlantDirectory directory)
     {
-        if (!manager.TryGet(id, out PlantInstance? instance))
+        if (directory.Find(Caller.Of(context), id) is not { } instance)
         {
             return PlantNotFound();
         }
 
         instance.Touch();
-        if (instance.RecordingPath is not string path)
-        {
-            return Results.NotFound(new ApiError(ApiErrorCodes.RecordingNotFound));
-        }
-
-        // A gravação continua sendo escrita: lê o que já foi descarregado no disco.
-        var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-        return Results.File(stream, "text/csv", $"{instance.ScenarioId}-{instance.Id:N}.csv");
+        return instance.RecordingPath is string path
+            ? RecordingFile(path, $"{instance.ScenarioId}-{instance.Id:N}.csv")
+            : Results.NotFound(new ApiError(ApiErrorCodes.RecordingNotFound));
     }
+
+    /// <summary>Um CSV de gravação; se ainda está sendo escrita, o que já foi descarregado no disco.</summary>
+    internal static IResult RecordingFile(string path, string downloadName) => Results.File(
+        new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete), "text/csv", downloadName);
+
+    /// <summary>Com o banco fora do ar, as rotas que precisam dele respondem que as contas estão indisponíveis.</summary>
+    private static async ValueTask<object?> DatabaseErrors(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    {
+        try
+        {
+            return await next(context);
+        }
+        catch (Exception ex) when (Instrumenta.Accounts.AccountsServices.IsDatabaseUnavailable(ex))
+        {
+            return ToError(ApiErrorCodes.AccountsUnavailable);
+        }
+    }
+
+    internal static IResult ToError(string code) => Results.Json(new ApiError(code), statusCode: code switch
+    {
+        ApiErrorCodes.PlantNotFound or ApiErrorCodes.RecordingNotFound => StatusCodes.Status404NotFound,
+        ApiErrorCodes.NotSignedIn => StatusCodes.Status401Unauthorized,
+        ApiErrorCodes.VisitorAddressLimit => StatusCodes.Status429TooManyRequests,
+        ApiErrorCodes.VisitorPlantLimit or ApiErrorCodes.AccountPlantLimit or ApiErrorCodes.AccountRunningLimit
+            or ApiErrorCodes.PlantStateMismatch or ApiErrorCodes.PlantNotSaved => StatusCodes.Status409Conflict,
+        ApiErrorCodes.InstanceLimitReached or ApiErrorCodes.ModbusPortsExhausted or ApiErrorCodes.AccountsUnavailable =>
+            StatusCodes.Status503ServiceUnavailable,
+        _ => StatusCodes.Status400BadRequest,
+    });
 
     internal static IResult PlantNotFound() => Results.NotFound(new ApiError(ApiErrorCodes.PlantNotFound));
 
@@ -141,7 +155,11 @@ internal static class SimulationApi
         instance.LastActivityUtc,
         instance.ClientCount,
         instance.RecordingPath is not null,
-        instance.Modbus.Port);
+        instance.Modbus.Port,
+        instance.Name,
+        Saved: Caller.AccountOf(instance) is not null,
+        instance.ExpiresUtc,
+        [.. instance.Modbus.Pairing.Authorized.Select(a => a.ToString())]);
 
     private static LoopMetricsResponse ToResponse(LoopMetrics metrics) => new(
         metrics.ThreadCount,
