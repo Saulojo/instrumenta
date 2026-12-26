@@ -20,3 +20,7 @@ dotnet_style_readonly_field = true:warning
 
 [*.md]
 trim_trailing_whitespace = false
+
+# Migrações: código gerado pelo dotnet ef
+[server/src/Instrumenta.Accounts/Data/Migrations/*.cs]
+generated_code = true

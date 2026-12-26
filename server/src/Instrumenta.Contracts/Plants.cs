@@ -174,6 +174,33 @@ public static class ApiErrorCodes
 
     /// <summary>Formato ou Unit ID inválido ao criar a planta.</summary>
     public const string InvalidSettings = "invalid-settings";
+
+    // Contas (Etapa 10).
+
+    /// <summary>O banco das contas está fora do ar; as plantas de visitante seguem funcionando.</summary>
+    public const string AccountsUnavailable = "accounts-unavailable";
+
+    /// <summary>O servidor não tem envio de e-mail configurado: não há cadastro nem recuperação de senha.</summary>
+    public const string EmailUnavailable = "email-unavailable";
+
+    public const string NotSignedIn = "not-signed-in";
+    public const string InvalidEmail = "invalid-email";
+    public const string InvalidDisplayName = "invalid-display-name";
+    public const string WeakPassword = "weak-password";
+
+    /// <summary>Código de e-mail errado, vencido ou já usado.</summary>
+    public const string InvalidCode = "invalid-code";
+
+    public const string InvalidCredentials = "invalid-credentials";
+    public const string EmailNotConfirmed = "email-not-confirmed";
+    public const string TooManyAttempts = "too-many-attempts";
+    public const string WrongPassword = "wrong-password";
+    public const string WrongConfirmation = "wrong-confirmation";
+    public const string ExternalLoginFailed = "external-login-failed";
+    public const string ExternalEmailMissing = "external-email-missing";
+    public const string ExternalEmailInUse = "external-email-in-use";
+    public const string ExternalLoginInUse = "external-login-in-use";
+    public const string LastLogin = "last-login";
 }
 
 /// <summary>Uma linha do mapa de I/O exportado (<c>GET /api/plants/{id}/io-map</c> e <c>io-map.csv</c>).</summary>
