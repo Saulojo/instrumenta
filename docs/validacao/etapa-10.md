@@ -44,7 +44,7 @@
 | `npm run e2e` | 17 de 17 |
 | Telas com o axe (`screens.spec.ts`) | 37 de 37; a comparação com as capturas de referência só roda no CI |
 
-CI: [rodada 52016061093](https://github.com/Saulojo/instrumenta/actions/runs/52016061093) (commit `948134a`), 13 de 13 verificações, em Windows, Linux x64 e Linux ARM. O job "Implantação" instala o PostgreSQL com os scripts da VM, faz o backup, envia a cópia a um armazenamento de teste, restaura e confere: a conta entra com a mesma senha, o estado da planta é igual e a porta Modbus também.
+CI: [rodada 52021518962](https://github.com/Saulojo/instrumenta/actions/runs/52021518962) (commit `bc4ca8f`), 13 de 13 verificações, em Windows, Linux x64 e Linux ARM. O job "Implantação" instala o PostgreSQL com os scripts da VM, faz o backup, envia a cópia a um armazenamento de teste, restaura e confere: o endereço antigo leva ao novo, a conta entra com a mesma senha, o estado da planta é igual e a porta Modbus também.
 
 ## Achados
 
