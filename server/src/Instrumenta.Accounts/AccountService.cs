@@ -55,7 +55,7 @@ public sealed class AccountService(
     /// <summary>Páginas do site abertas pelos e-mails. O código vai depois do #, que não chega aos logs de acesso.</summary>
     public const string ConfirmEmailPath = "/account/confirm-email";
     public const string ResetPasswordPath = "/account/reset-password";
-    public const string SignInPath = "/sign-in";
+    public const string SignInPath = "/login";
 
     private static readonly Account DummyAccount = new() { DisplayName = "" };
 

@@ -42,7 +42,14 @@ A barra de estado mostra **Mestre com exceções Modbus**, e o log (filtro **Exc
 
 ## A página diz que a planta não existe mais
 
-Sem ninguém com a página aberta e sem mestre conectado por 30 minutos, a planta é encerrada. Abra uma planta nova em **Cenários**; a porta pode mudar, então confira no mestre.
+- Se a planta é da sua conta, entre: sem isso, a página não a mostra. Ela também não abre para outra pessoa que receba o endereço.
+- A planta de visitante dura até 60 minutos, ou 30 minutos sem ninguém nem mestre conectado, e só abre no navegador em que foi criada. Abra outra em **Cenários**; a porta pode mudar, então confira no mestre.
+
+Para as plantas durarem mais, veja [Contas e plantas salvas](contas.md).
+
+## O mestre parou de conectar depois que a planta voltou
+
+A planta salva pode ter voltado em outra porta Modbus, e o mestre precisa ser aceito de novo. Confira a porta no menu da planta e aceite o pedido quando ele aparecer.
 
 ## A página pede para recarregar
 

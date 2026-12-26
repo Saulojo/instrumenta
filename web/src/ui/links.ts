@@ -9,5 +9,21 @@ export function docPath(slug: string, section?: string): string {
   return `${docsPath}/${slug}${section ? `#${section}` : ''}`;
 }
 
+/** Minhas plantas (T14). */
+export const plantsPath = '/plants';
+
+/** Página da conta. */
+export const accountPath = '/account';
+
+/** Links dos e-mails de confirmação e de recuperação; o servidor os monta (AccountService). */
+export const confirmEmailPath = '/account/confirm-email';
+export const resetPasswordPath = '/account/reset-password';
+
+/** Entrar e criar conta (T13); depois de entrar, volta para `returnTo`. */
+export const loginPath = '/login';
+export function loginLink(returnTo?: string): string {
+  return returnTo ? `${loginPath}?return=${encodeURIComponent(returnTo)}` : loginPath;
+}
+
 /** Caminho da seleção de cenários (T03). */
 export const scenariosPath = '/scenarios';

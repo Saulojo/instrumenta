@@ -158,7 +158,7 @@ public sealed class ExternalLoginTests(PostgresServer postgres)
         await using AccountsFactory factory = Factory(providers);
         HttpClient browser = await factory.BrowserAsync();
 
-        Assert.Equal("/sign-in?error=email-not-confirmed", await GoAsync(browser, "microsoft"));
+        Assert.Equal("/login?error=email-not-confirmed", await GoAsync(browser, "microsoft"));
         Assert.Null(await AccountsFactory.SessionAsync(browser));
         (Guid id, string code) = AccountsFactory.ReadLink(await factory.Mails.WaitAsync(AccountMailKind.ConfirmEmail, Email));
         await browser.PostAsJsonAsync("/api/account/confirm-email", new ConfirmEmailRequest(id, code), Cancel);
@@ -167,12 +167,12 @@ public sealed class ExternalLoginTests(PostgresServer postgres)
 
         providers.Id = "2002"; // outra pessoa, que diz ter o mesmo e-mail
         HttpClient stranger = await factory.BrowserAsync();
-        Assert.Equal("/sign-in?error=external-email-in-use", await GoAsync(stranger, "microsoft"));
+        Assert.Equal("/login?error=external-email-in-use", await GoAsync(stranger, "microsoft"));
         Assert.Null(await AccountsFactory.SessionAsync(stranger));
 
         providers.Verified = false;
-        Assert.Equal("/sign-in?error=external-email-missing", await GoAsync(stranger, "github"));
-        Assert.Equal("/sign-in?error=external-email-in-use", await GoAsync(stranger, "google"));
+        Assert.Equal("/login?error=external-email-missing", await GoAsync(stranger, "github"));
+        Assert.Equal("/login?error=external-email-in-use", await GoAsync(stranger, "google"));
         Assert.Null(await AccountsFactory.SessionAsync(stranger));
     }
 

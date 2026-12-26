@@ -1,8 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * Navegação mínima pelo caminho da URL (sem biblioteca de rotas): `/` escolhe o cenário,
- * `/plants/{id}` mostra a planta e `/plants/{id}/io-map` é o mapa de I/O para imprimir ou salvar em PDF.
+ * Navegação mínima pelo caminho da URL (sem biblioteca de rotas); as rotas estão em App.tsx. `/plants/{id}` mostra a planta e `/plants/{id}/io-map` é o mapa de I/O para imprimir ou salvar em PDF.
  * O servidor devolve a página para qualquer caminho fora de `/api`.
  */
 const navigationEvent = 'instrumenta:navigate';
@@ -20,8 +19,10 @@ export function usePath(): string {
   return useSyncExternalStore(subscribe, () => window.location.pathname);
 }
 
-export function navigate(path: string): void {
-  window.history.pushState(null, '', path);
+/** Troca a página; `replace` não deixa a atual no histórico (redirecionamentos). */
+export function navigate(path: string, options: { replace?: boolean } = {}): void {
+  if (options.replace) window.history.replaceState(null, '', path);
+  else window.history.pushState(null, '', path);
   window.dispatchEvent(new Event(navigationEvent));
 }
 

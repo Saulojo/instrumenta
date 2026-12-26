@@ -2,9 +2,11 @@
 import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
 import stylelint from 'stylelint';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 // Garante que as regras de i18n (RNF11) e de tokens de design (D19) continuam valendo.
+// O primeiro teste carrega o ESLint com todos os plugins: com a máquina ocupada, leva mais que os 5 s padrão.
+vi.setConfig({ testTimeout: 60_000 });
 const webRoot = fileURLToPath(new URL('..', import.meta.url));
 
 async function eslintRules(code: string): Promise<string[]> {

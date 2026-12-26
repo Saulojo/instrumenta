@@ -15,7 +15,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "contracts": "dotnet run --project ../server/src/Instrumenta.SimRun -- --contratos src/net/contracts.generated.ts",
-    "e2e": "playwright test",
+    "e2e": "node e2e/run.mjs",
     "ui": "playwright test -c playwright.ui.config.ts",
     "tokens": "node ../tools/design/tokens.mjs",
     "catalog": "vite --open /catalog.html",

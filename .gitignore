@@ -34,3 +34,6 @@ tools/openplc/**/build/
 
 # Pacotes de implantação gerados por deploy/empacotar.sh
 artifacts/
+
+# Capturas para olhar as telas (REVIEW_DIR dos ui-tests)
+web/test-review/
