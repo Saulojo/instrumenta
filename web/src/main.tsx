@@ -11,8 +11,10 @@ import './ui/plant/plant.css';
 import './ui/docs/docs.css';
 import { applyTheme } from './design/theme';
 import { initI18n } from './locales';
+import { migrateLegacyStorage } from './storageMigration';
 import { App } from './ui/App';
 
+migrateLegacyStorage();
 applyTheme();
 await initI18n();
 

@@ -25,7 +25,7 @@ Etapa D1, parte E. Este é o roteiro que o moderador (o autor) segue em cada ses
 
 - **Quantos:** 5 pessoas no teste e mais 1 no teste piloto (seção 8). O piloto não entra no resultado.
 - **Quem:** pelo menos 1 professor e alunos de cursos com automação ou controle (graduação ou técnico). Varie a experiência com CLP: pelo menos uma pessoa com pouca experiência e uma com bastante.
-- **O que não precisam:** conhecer o IndustrialSim ou ter visto os wireframes. Quem acompanhou o projeto de perto não participa.
+- **O que não precisam:** conhecer o Instrumenta ou ter visto os wireframes. Quem acompanhou o projeto de perto não participa.
 - **Todos fazem T1 a T5.** Na T5, quem não é professor faz o papel de professor; o enunciado já dá esse contexto.
 - **Identificação:** cada pessoa é um código (P1 a P5; o piloto é P0). Nome e contato ficam só no termo de papel, guardado à parte.
 

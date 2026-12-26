@@ -13,32 +13,6 @@
   flex: 1 0 auto;
 }
 
-/* Logotipo */
-.logo {
-  display: inline-flex;
-  gap: var(--space-3);
-  align-items: center;
-}
-
-.logo__ink {
-  stroke: var(--color-text);
-}
-
-.logo__accent {
-  stroke: var(--color-accent);
-}
-
-.logo__name {
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-bold);
-  white-space: nowrap;
-}
-
-.logo__suffix {
-  font-weight: var(--font-weight-regular);
-  color: var(--color-text-muted);
-}
-
 /* Barra global */
 .global-bar {
   display: flex;
@@ -148,11 +122,6 @@
   max-width: 48rem;
   margin: 0;
   font-size: var(--font-size-md);
-  color: var(--color-text-muted);
-}
-
-.page__note {
-  margin: 0;
   color: var(--color-text-muted);
 }
 

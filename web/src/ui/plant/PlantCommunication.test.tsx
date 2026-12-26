@@ -106,7 +106,7 @@ describe('PlantPage: configurações, monitor, log e pausa (Etapa 8)', () => {
     expect(within(command).getAllByRole('cell')[0]).toHaveTextContent('0');
     fireEvent.click(screen.getByTestId('notation-classic'));
     expect(within(command).getAllByRole('cell')[0]).toHaveTextContent('40001');
-    expect(window.localStorage.getItem('industrialsim.addressNotation')).toBe('classic');
+    expect(window.localStorage.getItem('instrumenta.addressNotation')).toBe('classic');
 
     const level = screen.getByTestId('monitor-input-register-LT-101-analog');
     expect(level).toHaveAttribute('data-forced', 'true');

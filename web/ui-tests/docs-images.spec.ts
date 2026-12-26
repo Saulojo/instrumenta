@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { fixedNow, mockServer, plantPath, settle, useTheme, type Messages } from './harness';
 
 /**
- * Imagens dos guias (documentação, T26): as telas do IndustrialSim que os guias citam, com os dados fixos,
+ * Imagens dos guias (documentação, T26): as telas do Instrumenta que os guias citam, com os dados fixos,
  * recortadas no trecho que interessa. Só roda com DOCS_IMAGES=1 (as imagens ficam em docs/guias/img e são
  * refeitas quando a tela muda):
  *

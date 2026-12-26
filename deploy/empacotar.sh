@@ -25,7 +25,7 @@ if ! git -C "$root" diff --quiet HEAD -- server web scenarios; then
   # Pacote feito com alterações não commitadas: o nome avisa, para não ir à VM por engano.
   commit="$commit-local"
 fi
-name="industrialsim-$version-$commit-$rid"
+name="instrumenta-$version-$commit-$rid"
 
 if [ "${PULAR_WEB:-0}" != "1" ]; then
   echo "Build do web ..."
@@ -36,7 +36,7 @@ stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 
 echo "Publicação do servidor para $rid ..."
-dotnet publish "$root/server/src/IndustrialSim.Server" \
+dotnet publish "$root/server/src/Instrumenta.Server" \
   --configuration Release \
   --runtime "$rid" \
   --self-contained \

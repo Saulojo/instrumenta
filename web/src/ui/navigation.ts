@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react';
  * `/plants/{id}` mostra a planta e `/plants/{id}/io-map` é o mapa de I/O para imprimir ou salvar em PDF.
  * O servidor devolve a página para qualquer caminho fora de `/api`.
  */
-const navigationEvent = 'industrialsim:navigate';
+const navigationEvent = 'instrumenta:navigate';
 
 function subscribe(listener: () => void): () => void {
   window.addEventListener('popstate', listener);

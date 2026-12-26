@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="..\Instrumenta.Core\Instrumenta.Core.csproj" />
+    <ProjectReference Include="..\Instrumenta.IO\Instrumenta.IO.csproj" />
+    <ProjectReference Include="..\Instrumenta.Modbus\Instrumenta.Modbus.csproj" />
+    <ProjectReference Include="..\Instrumenta.Sessions\Instrumenta.Sessions.csproj" />
+    <ProjectReference Include="..\Instrumenta.Contracts\Instrumenta.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Instrumenta.Server.Tests" />
+  </ItemGroup>
+
+  <!-- Pacotes de cenário (D04), copiados para a pasta do programa: o servidor os lê de scenarios/. -->
+  <ItemGroup>
+    <None Include="..\..\..\scenarios\**\scenario.json" Link="scenarios\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

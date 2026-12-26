@@ -8,8 +8,8 @@ import { useSyncExternalStore } from 'react';
 export type ThemePreference = 'system' | 'light' | 'dark';
 export type Theme = 'light' | 'dark';
 
-export const themeStorageKey = 'industrialsim:theme';
-const changeEvent = 'industrialsim:theme';
+export const themeStorageKey = 'instrumenta:theme';
+const changeEvent = 'instrumenta:theme';
 const darkQuery = '(prefers-color-scheme: dark)';
 
 function isPreference(value: unknown): value is ThemePreference {

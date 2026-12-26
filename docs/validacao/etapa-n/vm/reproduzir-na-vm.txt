@@ -1,0 +1,11 @@
+== gravação feita na VM, reproduzida na VM
+Reproduzidos 4730 passos (47.3 s); 801 linhas em copia-vm.csv.
+SHA-256 da gravação: 99BB548BFDC0AA229167A3D09E74FE3F795BE2F2F04C996C14A6FFD0BA1801B0
+SHA-256 da cópia:    99BB548BFDC0AA229167A3D09E74FE3F795BE2F2F04C996C14A6FFD0BA1801B0
+Os arquivos são idênticos.
+== gravação feita no Windows antes da troca, reproduzida na VM
+Reproduzidos 8200 passos (82 s); 1571 linhas em copia-antes.csv.
+SHA-256 da gravação: E78822056A4DA45D55F5B3BD845D18E8B5BA5F7CC2E6D7DD6534709E20178057
+SHA-256 da cópia:    E78822056A4DA45D55F5B3BD845D18E8B5BA5F7CC2E6D7DD6534709E20178057
+Os arquivos são idênticos.
+pasta removida

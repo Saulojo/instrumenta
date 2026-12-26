@@ -39,6 +39,7 @@ import {
   type StripTab,
 } from '../src/design/components';
 import { tokens, type ThemeName } from '../src/design/tokens';
+import { Logo } from '../src/ui/shell/Logo';
 import { processSections } from './processSections';
 import type { SectionSpec } from './types';
 
@@ -63,9 +64,8 @@ export function Catalog() {
         <header className="catalog__header">
           <h1 className="catalog__title">Catálogo do sistema de design</h1>
           <p className="catalog__intro">
-            IndustrialSim Web · Etapa D2. Tokens de <code>docs/design/tokens.json</code>;
-            componentes de <code>web/src/design/components</code>. Cada seção nos temas claro e
-            escuro.
+            Instrumenta · Etapa D2. Tokens de <code>docs/design/tokens.json</code>; componentes de{' '}
+            <code>web/src/design/components</code>. Cada seção nos temas claro e escuro.
           </p>
           <nav aria-label="Seções do catálogo">
             <ul className="catalog__toc">
@@ -124,6 +124,13 @@ function cssVar(name: string, value: string): CSSProperties {
 }
 
 const uiSections: SectionSpec[] = [
+  {
+    id: 'logo',
+    title: 'Logotipo',
+    description:
+      'D61: a malha de controle em volta do tubulão, com o nome. Traço em --color-text e nível em --color-accent; arquivos e favicon em docs/design/logo.',
+    render: () => <Logo />,
+  },
   {
     id: 'colors',
     title: 'Cores',

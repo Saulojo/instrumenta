@@ -1,5 +1,5 @@
 /** Repositório público do projeto (código, validações, arquivos citados nos guias). */
-export const repoUrl = 'https://github.com/Saulojo/industrialsim-web';
+export const repoUrl = 'https://github.com/Saulojo/instrumenta';
 
 /** Documentação no próprio site (T26): guias de conexão e referência, sem login. */
 export const docsPath = '/docs';

@@ -4,10 +4,10 @@ import { defineConfig } from 'vitest/config';
 
 // O build vai para o wwwroot do servidor ASP.NET Core, que serve o site (Etapa 0).
 const serverWwwroot = fileURLToPath(
-  new URL('../server/src/IndustrialSim.Server/wwwroot', import.meta.url),
+  new URL('../server/src/Instrumenta.Server/wwwroot', import.meta.url),
 );
 
-// Porta do servidor em desenvolvimento (server/src/IndustrialSim.Server/Properties/launchSettings.json).
+// Porta do servidor em desenvolvimento (server/src/Instrumenta.Server/Properties/launchSettings.json).
 const devServerUrl = 'http://localhost:5080';
 
 // Catálogo do sistema de design (Etapa D2): página própria (catalog.html), fora do site publicado. Em

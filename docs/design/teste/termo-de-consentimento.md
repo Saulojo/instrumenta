@@ -1,6 +1,6 @@
 # Termo de consentimento livre e esclarecido
 
-**Pesquisa:** Teste de usabilidade do protótipo do IndustrialSim Web, um simulador de plantas industriais para ensino e pesquisa.
+**Pesquisa:** Teste de usabilidade do protótipo do Instrumenta, um simulador de plantas industriais para ensino e pesquisa.
 
 **Pesquisador responsável:** [nome do autor], [curso e instituição]. Contato: [e-mail institucional].
 
@@ -14,7 +14,7 @@ Você está sendo convidado(a) a participar de um teste de usabilidade. Leia est
 
 ## Objetivo
 
-Descobrir quais partes do protótipo do IndustrialSim Web são fáceis ou difíceis de usar, para corrigi-las antes de construir o sistema. **Quem está sendo avaliado é o protótipo, não você.**
+Descobrir quais partes do protótipo do Instrumenta são fáceis ou difíceis de usar, para corrigi-las antes de construir o sistema. **Quem está sendo avaliado é o protótipo, não você.**
 
 ## O que você vai fazer
 

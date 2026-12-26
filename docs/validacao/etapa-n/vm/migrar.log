@@ -1,0 +1,72 @@
+== Antes
+active
+active
+instrumenta.chilecentral.cloudapp.azure.com
+== Parar o serviço antigo
+Removed "/etc/systemd/system/multi-user.target.wants/industrialsim.service".
+== Instalar com os nomes novos (roteiro, seção 2)
+== Memória de troca
+Não precisa (memória de 887 MiB ou troca já ativa).
+== Pacotes do sistema
+ca-certificates is already the newest version (20261130ubuntu0.24.04.1).
+curl is already the newest version (8.5.0-2ubuntu10.17).
+gnupg is already the newest version (2.4.4-2ubuntu17.7).
+libicu74 is already the newest version (74.2-1ubuntu3.3).
+libssl3t64 is already the newest version (3.0.13-0ubuntu3.18).
+zlib1g is already the newest version (1:1.3.dfsg-3.1ubuntu2.3).
+debian-keyring is already the newest version (2023.12.24).
+debian-archive-keyring is already the newest version (2023.4ubuntu1).
+apt-transport-https is already the newest version (2.8.4ubuntu0.1).
+0 upgraded, 0 newly installed, 0 to remove and 5 not upgraded.
+== Caddy (repositório oficial, https://caddyserver.com/docs/install)
+caddy is already the newest version (2.11.9).
+0 upgraded, 0 newly installed, 0 to remove and 5 not upgraded.
+== Usuário e pastas do serviço
+== Configuração do servidor
+== systemd e journald
+Created symlink /etc/systemd/system/multi-user.target.wants/instrumenta.service → /etc/systemd/system/instrumenta.service.
+== Caddy
+{"level":"info","ts":1797862429.680955,"msg":"using config from file","file":"/etc/caddy/Caddyfile"}
+{"level":"info","ts":1797862429.6816995,"msg":"adapted config to JSON","adapter":"caddyfile"}
+{"level":"info","ts":1797862429.6821175,"logger":"http.auto_https","msg":"server is listening only on the HTTPS port but has no TLS connection policies; adding one to enable TLS","server_name":"srv0","https_port":443}
+{"level":"info","ts":1797862429.6821404,"logger":"http.auto_https","msg":"enabling automatic HTTP->HTTPS redirects","server_name":"srv0"}
+{"level":"info","ts":1797862429.682224,"logger":"tls.cache.maintenance","msg":"started background certificate maintenance","cache":"0x1ae147339980"}
+{"level":"info","ts":1797862429.6824112,"logger":"tls.cache.maintenance","msg":"stopped background certificate maintenance","cache":"0x1ae147339980"}
+{"level":"info","ts":1797862429.6824336,"logger":"http","msg":"servers shutting down with eternal grace period"}
+Valid configuration
+== Firewall
+Modo ufw.
+Default incoming policy changed to 'deny'
+(be sure to update your rules accordingly)
+Default outgoing policy changed to 'allow'
+(be sure to update your rules accordingly)
+Skipping adding existing rule
+Skipping adding existing rule (v6)
+Skipping adding existing rule
+Skipping adding existing rule (v6)
+Skipping adding existing rule
+Skipping adding existing rule (v6)
+Firewall is active and enabled on system startup
+
+Regras de entrada:
+-P INPUT DROP
+-A INPUT -j ufw-before-logging-input
+-A INPUT -j ufw-before-input
+-A INPUT -j ufw-after-input
+-A INPUT -j ufw-after-logging-input
+-A INPUT -j ufw-reject-input
+-A INPUT -j ufw-track-input
+
+Pronto. Próximo passo: sudo /home/azureuser/deploy/atualizar.sh <pacote .tar.gz>
+== Configuração: diferenças entre a antiga e a nova (só caminhos devem mudar)
+iguais, fora os nomes
+== Gravações dos ensaios
+11
+== Servidor novo
+== SHA-256
+instrumenta-0.1.0-f3592b40-linux-x64.tar.gz: OK
+== Extraindo instrumenta-0.1.0-f3592b40-linux-x64
+== Reiniciando o serviço
+Servidor no ar: {"version":"0.1.0+f3592b40a2c9f5338dd4a3f1062c35bb468d3e17","serverTimeUtc":"2026-12-21T14:13:55.222639+00:00"}
+active
+active

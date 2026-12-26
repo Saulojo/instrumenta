@@ -11,7 +11,6 @@ export function ScenariosPage(props: Omit<ScenarioListProps, 'variant' | 'headin
         <p className="page__intro">{t('scenarios.intro')}</p>
       </header>
       <ScenarioList {...props} variant="full" headingLevel={2} />
-      <p className="page__note">{t('scenarios.packagesNote')}</p>
     </div>
   );
 }

@@ -1,8 +1,8 @@
-# IndustrialSim Web — Plano de Desenvolvimento
+# Instrumenta — Plano de Desenvolvimento
 
 Nov 9, 2026 · @Saulo
 
-O plano tem 24 etapas em 4 fases, mais uma trilha de design com 2 etapas (D1 e D2). Cada etapa cabe em um chat e só termina com todos os seus critérios de validação verificados. O contexto técnico está no documento “IndustrialSim Web — Descritivo do Projeto”.
+O plano tem 24 etapas em 4 fases, mais uma trilha de design com 2 etapas (D1 e D2). Cada etapa cabe em um chat e só termina com todos os seus critérios de validação verificados. O contexto técnico está no documento “Instrumenta — Descritivo do Projeto”.
 
 ## Como usar este plano
 
@@ -91,7 +91,7 @@ Evidências: `docs/validacao/etapa-00.md`.
 
 **Escopo**
 
-- Criar em `IndustrialSim.Core`, do zero: integrador RK4 (escalar e vetorial), atuador de 1ª ordem, modelo de tanque e conversão de função de transferência para espaço de estados.
+- Criar em `Instrumenta.Core`, do zero: integrador RK4 (escalar e vetorial), atuador de 1ª ordem, modelo de tanque e conversão de função de transferência para espaço de estados.
 - Bomba comandável desde o início (o protótipo forçava a bomba ligada a cada passo; não repetir). Nenhum controlador dentro da planta; um PID existe só nos testes, como referência.
 - Relógio de simulação de passo fixo e gerador pseudoaleatório com semente, para ruído.
 - Abstração de componente: estado, entradas, saídas e `Step(dt)`, com sinais nomeados.
@@ -265,7 +265,7 @@ Evidências: `docs/validacao/etapa-05.md`. O ensaio de carga foi medido no PC de
 
 **Escopo**
 
-- Criar o servidor Modbus, sobre uma biblioteca escolhida na etapa (NModbus ou FluentModbus), em `IndustrialSim.Modbus`, ligado à imagem de I/O da planta.
+- Criar o servidor Modbus, sobre uma biblioteca escolhida na etapa (NModbus ou FluentModbus), em `Instrumenta.Modbus`, ligado à imagem de I/O da planta.
 - Portas na faixa configurada (padrão 15000–15999), liberadas ao fim da planta; Unit ID configurável.
 - Pareamento por IP (por API nesta etapa; a tela vem na Etapa 7): conexão pendente, aceitar ou recusar, lista de IPs autorizados, recusa dos demais, retirada de autorização.
 - Registro de autor (IP) e horário da última escrita em cada registrador, para o monitor da Etapa 8.
@@ -291,7 +291,7 @@ Evidências: `docs/validacao/etapa-06.md`.
 
 **Escopo**
 
-- Contrato em `IndustrialSim.Contracts` e geração automática dos tipos TypeScript; mensagem inicial com a versão do protocolo.
+- Contrato em `Instrumenta.Contracts` e geração automática dos tipos TypeScript; mensagem inicial com a versão do protocolo.
 - WebSocket: estado da planta a 20–30 Hz; eventos (pedido de pareamento, alarmes, watchdog); comandos (distúrbio em FV-103, reset, aceitar ou recusar pareamento). *(19/11/2026: “reset” é reiniciar a planta no estado inicial do cenário, com a mesma semente; o reinício sai da Etapa 8, que fica com pausar e retomar.)*
 - IHM em React: escolha de cenário, dados de conexão (IP, porta, Unit ID), diálogo de pareamento, sinóptico 2D simples da caldeira com valores, tendências, alarmes, controle do distúrbio e exportação de CSV.
 - Todos os textos vindos dos arquivos de idioma.
@@ -482,11 +482,11 @@ A trilha de design define como o simulador se apresenta: menu, seleção de cen�
 
 Ao fim da Fase 2, qualquer pessoa, de qualquer lugar, cria conta (ou entra como visitante), salva e compartilha plantas, e professores acompanham suas turmas, em português, inglês ou espanhol. É o Marco 2.
 
-### Etapa N — Troca do nome para Instrumenta
+### Etapa N — Troca do nome para Instrumenta e do logotipo
 
-*(Criada em 16/12/2026, D60.)*
+*(Criada em 16/12/2026, D60. Logotipo incluído em 21/12/2026, D61.)*
 
-**Objetivo:** o nome Instrumenta em todo o projeto, do site ao código, antes de existirem banco, contas e cookies.
+**Objetivo:** o nome Instrumenta e o logotipo novo em todo o projeto, do site ao código, antes de existirem banco, contas e cookies.
 
 **Depende de:** Etapa 9A concluída e integrada à `main` (a troca mexe em quase todos os arquivos, inclusive em `deploy/`). Precisa estar concluída antes da Etapa 10.
 
@@ -496,17 +496,19 @@ Ao fim da Fase 2, qualquer pessoa, de qualquer lugar, cria conta (ou entra como 
 - Código: solução, projetos e namespaces .NET (`IndustrialSim.*` → `Instrumenta.*`), arquivos de lock do NuGet, contrato gerado para o web, pacote npm, nomes de threads e títulos de esquema JSON.
 - Chaves do navegador (`localStorage` e eventos com o prefixo `industrialsim`): novo prefixo, migrando as preferências gravadas com o antigo (tema, notação de endereço, abas).
 - Implantação: nome do pacote, serviço systemd, usuário, pastas e arquivos de configuração da VM, CI; a VM da 9A reinstalada pelo roteiro com os nomes novos.
+- Logotipo (D61): a partir de `docs/design/logo/propostas-nome/instrumenta-ciclo-simbolo.svg`, as versões clara, escura e monocromática do símbolo e do logo com o nome, e o favicon, em `docs/design/logo/` (no lugar do conceito B) e no web (componente do logo e ícones); cores pelos tokens `--color-text` e `--color-accent`, com o contraste conferido por `tools/design/contraste.mjs`; o catálogo da D2 e as capturas de referência atualizados.
 - Repositório do GitHub renomeado para `instrumenta` (o GitHub redireciona o endereço antigo) e links atualizados.
-- Exceções que ficam com o nome antigo: registros históricos (`docs/validacao/`, decisões antigas, datas de mudança), listados em `docs/validacao/etapa-N.md`.
+- Exceções que ficam com o nome antigo: registros históricos (`docs/validacao/`, decisões antigas, datas de mudança), listados em `docs/validacao/etapa-n.md`.
 
 **Validação**
 
-- [ ] `git grep -i industrialsim` só encontra as exceções listadas.
-- [ ] Build sem avisos, `dotnet test`, `npm test` e `npm run lint` passam; CI verde.
-- [ ] Uma gravação de ensaio feita antes da troca é reproduzida depois dela com o mesmo hash (`simrun reproduzir`).
-- [ ] Preferências gravadas no navegador com o prefixo antigo continuam valendo (teste automático).
-- [ ] O site mostra Instrumenta no título, no cabeçalho e na documentação, nos temas claro e escuro, e o endereço antigo do repositório redireciona para o novo.
-- [ ] A VM da 9A, reinstalada pelo roteiro, abre por HTTPS com os nomes novos.
+- [x] `git grep -i industrialsim` só encontra as exceções listadas. *(Registros históricos, fontes da D1 e a compatibilidade da D62, listados em `docs/validacao/etapa-n.md`.)*
+- [x] Build sem avisos, `dotnet test`, `npm test` e `npm run lint` passam; CI verde. *(509 testes .NET, 168 do web, 13 de ponta a ponta; CI 50820350644 com os 12 jobs verdes.)*
+- [x] Uma gravação de ensaio feita antes da troca é reproduzida depois dela com o mesmo hash (`simrun reproduzir`). *(Mesmo SHA-256 no Windows e na VM Linux; teste automático no CI.)*
+- [x] Preferências gravadas no navegador com o prefixo antigo continuam valendo (teste automático). *(`storageMigration.test.ts`: tema, notação e abas.)*
+- [x] O site mostra Instrumenta e o logotipo da D61 no título, no cabeçalho, no favicon e na documentação, nos temas claro e escuro, e o endereço antigo do repositório redireciona para o novo. *(Capturas do site local e da VM; `Saulojo/industrialsim-web` responde 301 para `Saulojo/instrumenta`.)*
+- [x] O símbolo continua legível como favicon em 16 px e no tema escuro (captura registrada na validação). *(`docs/validacao/etapa-n/favicon-16-32-px.png`, três fundos claros e três escuros.)*
+- [x] A VM da 9A, reinstalada pelo roteiro, abre por HTTPS com os nomes novos. *(21/12/2026, mesmo domínio e mesmo certificado; instalação antiga removida.)*
 
 ### Etapa 10 — Contas e plantas salvas
 

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="FluentModbus" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Instrumenta.Server\Instrumenta.Server.csproj" />
+    <!--
+      Ensaio de carga pela rede (simrun carga-rede, Etapa 9A) contra o servidor em memória. Com alias: o simrun também
+      tem uma classe Program, que colidiria com a do servidor.
+    -->
+    <ProjectReference Include="..\..\src\Instrumenta.SimRun\Instrumenta.SimRun.csproj" Aliases="simrun" />
+  </ItemGroup>
+
+  <!-- Mestre Modbus de socket dos testes do Modbus. -->
+  <ItemGroup>
+    <Compile Include="..\Instrumenta.Modbus.Tests\RawModbusClient.cs" Link="RawModbusClient.cs" />
+  </ItemGroup>
+</Project>
