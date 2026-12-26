@@ -23,9 +23,13 @@ import { readSignal } from './signals';
 const stageWidth = 780;
 const stageHeight = 400;
 
-/** Medições: onde fica a etiqueta (canto superior esquerdo) e se abre o detalhe do instrumento (T07). */
+/**
+ * Medições: onde fica a etiqueta (canto superior esquerdo) e se abre o detalhe do instrumento (T07).
+ * As etiquetas têm fundo opaco e crescem quando forçadas (marca FORÇADO): nenhuma pode cobrir um símbolo,
+ * um texto ou outra etiqueta (`ui-tests/synoptic.spec.ts`).
+ */
 const MEASUREMENTS: readonly { signal: string; x: number; y: number; bar?: boolean }[] = [
-  { signal: 'FT-102', x: 668, y: 8 },
+  { signal: 'FT-102', x: 668, y: 0 },
   { signal: 'PT-101', x: 384, y: 52, bar: true },
   { signal: 'LT-101', x: 640, y: 150, bar: true },
   { signal: 'FT-101', x: 40, y: 232 },
@@ -33,23 +37,24 @@ const MEASUREMENTS: readonly { signal: string; x: number; y: number; bar?: boole
 
 /** Posições das válvulas (o comando do mestre aparece no detalhe, no monitor e nos gráficos). */
 const POSITIONS: readonly { signal: string; x: number; y: number }[] = [
-  { signal: 'FV-103_position', x: 584, y: 80 },
-  { signal: 'FV-101_position', x: 300, y: 238 },
+  { signal: 'FV-103_position', x: 584, y: 88 },
+  { signal: 'FV-101_position', x: 300, y: 232 },
   { signal: 'FV-102_position', x: 272, y: 326 },
 ];
 
-/** Chaves e válvula de alívio: só a tag; ativa, com o alarme e a prioridade dele (D50). */
+/** Chaves e válvula de alívio: só a tag; ativa, com o alarme e a prioridade dele (D50). As de nível ficam à
+ * esquerda do tubulão, para o LT-101 forçado caber à direita. */
 const SWITCHES: readonly { signal: string; x: number; y: number }[] = [
   { signal: 'PSH-101', x: 300, y: 96 },
   { signal: 'PSV-101_open', x: 512, y: 96 },
-  { signal: 'LSHH-101', x: 640, y: 118 },
-  { signal: 'LSLL-101', x: 640, y: 222 },
+  { signal: 'LSHH-101', x: 304, y: 140 },
+  { signal: 'LSLL-101', x: 304, y: 200 },
 ];
 
 const LABELS: readonly { key: 'feedwater' | 'fuel' | 'steam'; x: number; y: number }[] = [
-  { key: 'feedwater', x: 40, y: 280 },
+  { key: 'feedwater', x: 40, y: 310 },
   { key: 'fuel', x: 40, y: 380 },
-  { key: 'steam', x: 730, y: 70 },
+  { key: 'steam', x: 730, y: 78 },
 ];
 
 /** Instrumentos com detalhe (T07): os transmissores do desenho. */
@@ -118,13 +123,13 @@ export function CaldeiraSynoptic({
           <path className="ui-sym__line" d="M40 374 H400" />
           <path className="ui-sym__line" d="M500 250 V348" />
           {/* Vapor: tubulão → FV-103 → consumo */}
-          <path className="ui-sym__line" d="M500 130 V62 H770" />
+          <path className="ui-sym__line" d="M500 130 V70 H770" />
 
           <DrumSymbol x={380} y={130} width={240} height={120} level={levelFraction} />
           <PumpSymbol x={166} y={272} running={pumpRunning} />
           <ControlValveSymbol x={240} y={248} />
           <ControlValveSymbol x={212} y={340} />
-          <ControlValveSymbol x={586} y={28} />
+          <ControlValveSymbol x={586} y={36} />
           <rect className="ui-sym__body" x={400} y={348} width={200} height={48} />
         </svg>
 
@@ -140,7 +145,7 @@ export function CaldeiraSynoptic({
           </span>
         ))}
 
-        <div className="synoptic__item" style={at(150, 232)}>
+        <div className="synoptic__item" style={at(150, 222)}>
           <TagValue
             tag="P-101"
             name={pumpRunning ? t('hmi.running') : t('hmi.stopped')}
