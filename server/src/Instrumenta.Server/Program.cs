@@ -1,3 +1,4 @@
+using Instrumenta.Accounts;
 using Instrumenta.Contracts;
 using Instrumenta.Server;
 
@@ -8,6 +9,15 @@ builder.Services.AddSingleton(TimeProvider.System);
 
 // Plantas em execução: cenários, laço de tempo real e gerenciador (Etapa 5).
 builder.Services.AddSimulation(builder.Configuration, builder.Environment);
+
+// Contas (Etapa 10): sem banco configurado, o servidor funciona só com visitantes.
+AccountsOptions accounts = builder.Configuration.GetSection(AccountsOptions.SectionName).Get<AccountsOptions>() ?? new AccountsOptions();
+builder.Services.AddSingleton(accounts);
+builder.Services.AddAccountLimits(accounts);
+if (accounts.Enabled)
+{
+    builder.Services.AddAccounts(accounts);
+}
 
 var app = builder.Build();
 
@@ -21,10 +31,20 @@ app.UseStaticFiles();
 // WebSocket da planta (Etapa 7), na mesma porta do site: /api/plants/{id}/ws.
 app.UseWebSockets();
 
+// Pedidos que mudam algo e WebSockets só da própria página: outro site não age com a sessão de quem o visita.
+app.UseSameOriginGuard();
+app.UseRateLimiter();
+if (accounts.Enabled)
+{
+    AccountsServices.WarnAboutMissingSettings(accounts, app.Logger);
+    app.UseAuthentication();
+}
+
 app.MapGet("/api/health", (TimeProvider time) =>
     new HealthResponse(ServerVersion.Current, time.GetUtcNow()));
 
 app.MapSimulationApi();
+app.MapAccountApi(accounts);
 
 // Rotas /api desconhecidas devolvem 404; o resto cai na página do web (SPA).
 app.MapFallback("/api/{**path}", () => Results.NotFound());

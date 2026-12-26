@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Contas (Etapa 10), pela API do servidor e contra um PostgreSQL de verdade (PostgresServer). -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Instrumenta.Server\Instrumenta.Server.csproj" />
+  </ItemGroup>
+</Project>
