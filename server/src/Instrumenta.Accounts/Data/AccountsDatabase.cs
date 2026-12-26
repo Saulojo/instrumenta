@@ -22,6 +22,13 @@ public sealed class AccountsDatabase(IServiceScopeFactory scopes, TimeProvider t
     /// <summary>Termina quando o esquema estiver em dia.</summary>
     public Task WaitUntilReadyAsync(CancellationToken cancellationToken) => _ready.Task.WaitAsync(cancellationToken);
 
+    /// <summary>Confere se o banco responde agora; se não, lança a exceção da conexão.</summary>
+    public async Task PingAsync(CancellationToken cancellationToken)
+    {
+        await using AsyncServiceScope scope = scopes.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<AccountsDbContext>().Database.ExecuteSqlRawAsync("SELECT 1", cancellationToken);
+    }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         while (!stoppingToken.IsCancellationRequested)

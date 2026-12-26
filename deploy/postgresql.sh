@@ -19,9 +19,14 @@ fi
 echo "== PostgreSQL $versao"
 export DEBIAN_FRONTEND=noninteractive
 apt-get install -y "postgresql-$versao" "postgresql-client-$versao"
-install -m 644 "$aqui/postgresql/instrumenta.conf" "/etc/postgresql/$versao/main/conf.d/instrumenta.conf"
 systemctl enable postgresql
-systemctl restart "postgresql@$versao-main"
+ajustes="/etc/postgresql/$versao/main/conf.d/instrumenta.conf"
+if cmp -s "$aqui/postgresql/instrumenta.conf" "$ajustes"; then
+  systemctl start "postgresql@$versao-main"
+else
+  install -m 644 "$aqui/postgresql/instrumenta.conf" "$ajustes"
+  systemctl restart "postgresql@$versao-main"
+fi
 
 como_postgres() { (cd / && runuser -u postgres -- "$@"); }
 if [ "$(como_postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname = 'instrumenta'")" != "1" ]; then

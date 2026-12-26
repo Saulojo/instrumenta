@@ -25,7 +25,10 @@ public static class AccountsServices
     public static IServiceCollection AddAccounts(this IServiceCollection services, AccountsOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        services.AddDbContext<AccountsDbContext>(o => o.UseNpgsql(options.ConnectionString));
+        // Repete o que falhou por conexão: quando o PostgreSQL reinicia, as conexões guardadas morrem, e sem isto o
+        // próximo pedido de cada uma falharia. Poucas vezes e com espera curta, para não prender o pedido se ele parou.
+        services.AddDbContext<AccountsDbContext>(o => o.UseNpgsql(
+            options.ConnectionString, npgsql => npgsql.EnableRetryOnFailure(2, TimeSpan.FromMilliseconds(200), errorCodesToAdd: null)));
         services.AddSingleton<AccountsDatabase>();
         services.AddHostedService(sp => sp.GetRequiredService<AccountsDatabase>());
 

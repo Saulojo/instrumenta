@@ -64,6 +64,12 @@ internal static class AccountApi
             if (database.IsReady)
             {
                 Account? account = await accounts.GetAsync(context.User);
+                if (account is null)
+                {
+                    // Sem conta, nada consultou o banco ainda.
+                    await database.PingAsync(context.RequestAborted);
+                }
+
                 return new SessionResponse(
                     AccountsStatuses.Enabled,
                     options.Mail.Enabled,

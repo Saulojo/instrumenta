@@ -20,7 +20,7 @@
 | B | `c242921` | Contas com Identity e PostgreSQL, e-mail, login social, exportação e exclusão |
 | C | `1acce18` | Plantas salvas que hibernam e retomam, visitante com prazo e limite, acesso só do dono |
 | D | `da8947d` | Telas T13, T14, E08 e conta; guia de contas; testes de ponta a ponta |
-| E | este commit | PostgreSQL na VM, backup diário, restauração, ensaio da implantação no CI, roteiro |
+| E | `b90eb3c` e seguintes | PostgreSQL na VM, backup diário, restauração, ensaio da implantação no CI, roteiro |
 
 ## Critérios
 
@@ -38,7 +38,7 @@
 
 | Suíte (PC, 26/12/2026) | Resultado |
 | --- | --- |
-| `dotnet test` | 596 de 596 |
+| `dotnet test` | 598 de 598 |
 | `npx vitest run` | 199 de 199 |
 | `npm run lint` | sem erros |
 | `npm run e2e` | 17 de 17 |
@@ -50,6 +50,7 @@
 - **Menu cortado em Minhas plantas.** A caixa de rolagem da tabela escondia Hibernar e Excluir. Visto na captura; o teste da tela agora exige o menu inteiro à vista.
 - **Teste web intermitente.** Era o primeiro teste das regras do ESLint: carregar os plugins passa dos 5 s de prazo com a máquina ocupada (12 falhas em 12 com quatro suítes ao mesmo tempo). Prazo de 60 s; depois, 3 de 3 sob carga.
 - **Portas disputadas entre testes.** No CI do Windows, um teste de contas pegava a porta que outro acabara de liberar; cada servidor de teste tem agora a sua faixa.
+- **Erro depois de reiniciar o banco.** Quando o PostgreSQL reiniciava, as conexões guardadas morriam e o próximo pedido respondia "contas fora do ar", enquanto a sessão de quem não entrou ainda dizia que estava tudo bem. Visto no ensaio da implantação no CI. O servidor agora repete o que falhou por conexão, a sessão confere o banco de verdade, e o `postgresql.sh` só reinicia o banco se os ajustes mudaram. Dois testes novos, que falhavam antes da correção.
 - **Ponta a ponta em paralelo.** `npm run e2e` roda cada arquivo com o seu servidor e o seu banco: 1 min 8 s para os 17 testes.
 
 ## Limites conhecidos

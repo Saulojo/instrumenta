@@ -318,6 +318,41 @@ public sealed class AccountApiTests(PostgresServer postgres)
         Assert.Equal(Email, (await AccountsFactory.SessionAsync(browser))!.Email);
     }
 
+    /// <summary>
+    /// O PostgreSQL reiniciou (atualização da VM): as conexões guardadas morreram, e nem o primeiro pedido pode falhar.
+    /// </summary>
+    [Fact]
+    public async Task AfterTheDatabaseRestarts_TheFirstRequestAlreadyWorks()
+    {
+        await using var factory = new AccountsFactory(postgres.NewDatabase());
+        await factory.SignedInAsync(Email);
+        HttpClient other = await factory.BrowserAsync();
+        string database = new NpgsqlConnectionStringBuilder(factory.ConnectionString).Database!;
+
+        await postgres.ExecuteAsync($"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '{database}'");
+
+        HttpResponseMessage login = await other.PostAsJsonAsync("/api/account/login", new LoginRequest(Email, Password), Cancel);
+        Assert.Equal(HttpStatusCode.NoContent, login.StatusCode);
+    }
+
+    /// <summary>Quem não entrou também precisa saber que as contas estão fora do ar, antes de preencher o formulário.</summary>
+    [Fact]
+    public async Task WithTheDatabaseDown_AVisitorsSessionSaysSo()
+    {
+        await using var factory = new AccountsFactory(postgres.NewDatabase());
+        HttpClient visitor = await factory.BrowserAsync();
+        string database = new NpgsqlConnectionStringBuilder(factory.ConnectionString).Database!;
+
+        await postgres.ExecuteAsync($"ALTER DATABASE {database} ALLOW_CONNECTIONS false");
+        await postgres.ExecuteAsync($"SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '{database}'");
+        SessionResponse down = (await visitor.GetFromJsonAsync<SessionResponse>("/api/account/session", Cancel))!;
+        Assert.Equal(AccountsStatuses.Unavailable, down.Accounts);
+
+        await postgres.ExecuteAsync($"ALTER DATABASE {database} ALLOW_CONNECTIONS true");
+        SessionResponse up = (await visitor.GetFromJsonAsync<SessionResponse>("/api/account/session", Cancel))!;
+        Assert.Equal(AccountsStatuses.Enabled, up.Accounts);
+    }
+
     /// <summary>As migrações versionadas (RNF09) acompanham o modelo.</summary>
     [Fact]
     public async Task TheMigrations_MatchTheModel()

@@ -126,6 +126,7 @@ def main():
     run("deploy/instalar.sh", "localhost", "127.0.0.1", REDE_SSH="any")  # pode ser repetido
     wait_for_accounts()
 
+    run("systemctl", "restart", "postgresql@16-main")  # as conexões do servidor morrem; o próximo pedido tem de funcionar
     listening = output("ss", "-ltnH")
     assert ":5432 " not in listening, listening
 
