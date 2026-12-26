@@ -14,20 +14,25 @@ namespace Instrumenta.Sessions.Recording;
 /// Nome do formato no cabeçalho: <see cref="PlantRecorder.FormatName"/> (a reprodução repete o da gravação, para a
 /// cópia sair idêntica).
 /// </param>
+/// <param name="InitialState">
+/// De onde a gravação parte, numa planta retomada da hibernação (D14); nulo se ela começa no passo 0 do cenário.
+/// </param>
 public sealed record RecordingHeader(
     string ScenarioId,
     ulong NoiseSeed,
     double StepSeconds,
     int SampleEverySteps,
-    string Format = PlantRecorder.FormatName);
+    string Format = PlantRecorder.FormatName,
+    PlantIoCheckpoint? InitialState = null);
 
 /// <summary>
 /// Grava um ensaio em CSV (RF07): os comandos que a planta recebeu, com o tempo simulado, e as medições.
 /// </summary>
 /// <remarks>
-/// Formato (versão 2; o conteúdo é o mesmo da versão 1, que era de antes da D63):
+/// Formato (versão 3; a versão 2 é igual, sem o estado inicial, e a 1 era de antes da D63):
 /// <list type="bullet">
-/// <item>Cabeçalho: linhas <c>#chave=valor</c> com formato, cenário, semente, passo e amostragem.</item>
+/// <item>Cabeçalho: linhas <c>#chave=valor</c> com formato, cenário, semente, passo e amostragem e, numa planta
+/// retomada da hibernação, <c>#initial_state</c> com o ponto de retomada em JSON (Etapa 10).</item>
 /// <item>Linha de colunas: <c>step</c>, <c>time_s</c>, coils (<c>coil_0</c>…) e holding registers (<c>hr_0</c>…)
 /// brutos, como foram copiados da imagem no início do passo; configurações de I/O (<c>format</c>,
 /// <c>word_order</c>, <c>watchdog</c>, <c>watchdog_timeout_s</c>, <c>diagnostics</c>); entradas externas da planta
@@ -46,11 +51,14 @@ public sealed record RecordingHeader(
 /// </remarks>
 public sealed class PlantRecorder : ICommandLatchObserver
 {
+    /// <summary>Formato das gravações (versão 3 desde a Etapa 10: pode levar o estado inicial).</summary>
+    public const string FormatName = "instrumenta-recording/3";
+
     /// <summary>
-    /// Formato das gravações (versão 2 desde a D63: o modelo numérico passou a usar log e exponencial próprios, e
-    /// o ruído, o método polar; o arquivo em si não mudou).
+    /// Formato da D63 à Etapa 10 (o modelo numérico passou a usar log e exponencial próprios, e o ruído, o método
+    /// polar): igual ao atual, sempre a partir do passo 0. A reprodução o aceita.
     /// </summary>
-    public const string FormatName = "instrumenta-recording/2";
+    public const string FormatWithoutInitialState = "instrumenta-recording/2";
 
     /// <summary>
     /// Formatos feitos com o modelo numérico anterior à D63 (o segundo é o nome de antes da troca, D60 e D62). A
@@ -62,11 +70,13 @@ public sealed class PlantRecorder : ICommandLatchObserver
     /// <summary>Nome do formato 1 nas gravações feitas antes da troca do nome do projeto (D60, Etapa N).</summary>
     public const string LegacyFormatName = "industrialsim-recording/1";
 
-    /// <summary>Se <paramref name="format"/> é o formato que esta versão grava e reproduz.</summary>
-    public static bool IsKnownFormat(string? format) => format is FormatName;
+    /// <summary>Se <paramref name="format"/> é um formato que esta versão reproduz.</summary>
+    public static bool IsKnownFormat(string? format) => format is FormatName or FormatWithoutInitialState;
 
     /// <summary>Se <paramref name="format"/> é de uma gravação feita com o modelo numérico anterior à D63.</summary>
     public static bool IsPreviousModelFormat(string? format) => format is not null && PreviousModelFormats.Contains(format);
+
+    internal const string InitialStateKey = "initial_state";
 
     private readonly PlantIo _io;
     private readonly Action<string> _writeLine;
@@ -83,7 +93,7 @@ public sealed class PlantRecorder : ICommandLatchObserver
     private bool _latched;
 
     /// <summary>Liga o gravador a <paramref name="io"/> e escreve o cabeçalho e a linha de colunas.</summary>
-    /// <param name="io">Planta e imagem de I/O gravadas; ainda sem nenhum passo.</param>
+    /// <param name="io">Planta e imagem de I/O gravadas, sem nenhum passo desde o início ou a retomada.</param>
     /// <param name="header">Dados do cabeçalho; o cenário e o passo devem ser os da planta.</param>
     /// <param name="writeLine">Recebe cada linha, sem o fim de linha.</param>
     public PlantRecorder(PlantIo io, RecordingHeader header, Action<string> writeLine)
@@ -102,9 +112,14 @@ public sealed class PlantRecorder : ICommandLatchObserver
             throw new ArgumentException($"Formato de gravação desconhecido: '{header.Format}'.", nameof(header));
         }
 
-        if (io.Plant.Clock.StepCount != 0)
+        if (io.Plant.Clock.StepCount != (header.InitialState?.Plant.StepCount ?? 0))
         {
-            throw new ArgumentException("A gravação começa antes do primeiro passo da planta.", nameof(io));
+            throw new ArgumentException("A gravação começa antes do primeiro passo da planta ou no ponto em que ela foi retomada.", nameof(io));
+        }
+
+        if (header.InitialState is not null && header.Format != FormatName)
+        {
+            throw new ArgumentException($"O formato '{header.Format}' não leva o estado inicial.", nameof(header));
         }
 
         _io = io;
@@ -124,6 +139,11 @@ public sealed class PlantRecorder : ICommandLatchObserver
         writeLine(string.Create(CultureInfo.InvariantCulture, $"#noise_seed={header.NoiseSeed}"));
         writeLine($"#step_s={Format(header.StepSeconds)}");
         writeLine(string.Create(CultureInfo.InvariantCulture, $"#sample_every_steps={header.SampleEverySteps}"));
+        if (header.InitialState is { } initialState)
+        {
+            writeLine($"#{InitialStateKey}={CheckpointJson.Serialize(initialState)}");
+        }
+
         writeLine(string.Join(',', Columns));
 
         io.LatchObserver = this;

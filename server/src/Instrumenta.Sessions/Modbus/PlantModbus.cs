@@ -91,7 +91,8 @@ public sealed class PlantModbus : IDisposable
         ModbusEndpointOptions options,
         PortAllocator ports,
         TimeProvider time,
-        ILogger logger)
+        ILogger logger,
+        int? preferredPort = null)
     {
         var pairing = new MasterPairing(plantId, options, attachClient, events, time, logger);
         var observer = new ModbusEventObserver(events);
@@ -114,7 +115,7 @@ public sealed class PlantModbus : IDisposable
                 attempt.Dispose();
                 return false;
             }
-        });
+        }, preferredPort);
 
         if (port is not int allocated || server is null)
         {

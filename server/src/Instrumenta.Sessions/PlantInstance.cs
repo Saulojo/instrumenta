@@ -91,12 +91,18 @@ public sealed class PlantInstance : IRealTimeStepper
     private int _run;
     private long _pausedTicks;
     private readonly Lock _settingsGate = new();
+    private PlantSavedState? _finalState;
+    private int _nextRecording;
 
     /// <param name="recording">Onde gravar o ensaio e de quanto em quanto amostrar; nulo para não gravar.</param>
     /// <param name="publishEverySteps">Um <see cref="PlantSnapshot"/> para os assinantes a cada tantos passos.</param>
     /// <param name="startModbus">
     /// Cria o Modbus da planta, já escutando numa porta; nulo se não houver porta livre, e então a planta não é
     /// criada (<see cref="ModbusPortsExhaustedException"/>). Roda antes de a gravação abrir o arquivo.
+    /// </param>
+    /// <param name="resume">
+    /// Estado de onde continuar (D14); nulo para começar do estado inicial do cenário. Se não servir para o cenário,
+    /// a planta não é criada (<see cref="CheckpointMismatchException"/>).
     /// </param>
     internal PlantInstance(
         Guid id,
@@ -107,7 +113,8 @@ public sealed class PlantInstance : IRealTimeStepper
         int publishEverySteps,
         Func<PlantInstance, PlantModbus?> startModbus,
         TimeProvider time,
-        ILogger logger)
+        ILogger logger,
+        PlantSavedState? resume = null)
     {
         Id = id;
         Scenario = scenario;
@@ -120,12 +127,49 @@ public sealed class PlantInstance : IRealTimeStepper
         Events = new PlantEventLog(time);
         Io = new PlantIo(ScenarioPlant.Create(scenario.Definition, noiseSeed: noiseSeed));
         _alarms = new PlantAlarms(Io.Plant);
+        if (resume is not null)
+        {
+            RestoreState(resume);
+        }
+
         CreatedUtc = time.GetUtcNow();
         _lastActivityUtc = CreatedUtc;
         Modbus = startModbus(this) ?? throw new ModbusPortsExhaustedException();
 
+        if (resume is not null)
+        {
+            // Nenhum mestre foi atendido ainda: a conexão só é respondida depois do pareamento (D38).
+            Modbus.UnitId = resume.UnitId;
+            Modbus.Pairing.TrySetPolicy(resume.MasterPolicy);
+        }
+
         _recording = recording;
-        StartRecording();
+        StartRecording(resume?.Io);
+    }
+
+    /// <summary>
+    /// Estado da planta no momento em que ela foi encerrada, para retomá-la depois (D14); nulo enquanto ela roda e
+    /// se ela parou por falha (o passo que falhou ficou pela metade).
+    /// </summary>
+    public PlantSavedState? FinalState
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _finalState;
+            }
+        }
+    }
+
+    /// <summary>Estado atual, entre dois passos; nulo se a planta não estiver rodando nem pausada.</summary>
+    public PlantSavedState? CaptureState()
+    {
+        MasterPolicy policy = Modbus.Pairing.Policy;
+        lock (_sync)
+        {
+            return CaptureStateLocked(policy);
+        }
     }
 
     /// <summary>
@@ -687,17 +731,72 @@ public sealed class PlantInstance : IRealTimeStepper
     private static PlantEventArgument[] WithAuthor(string? author, params PlantEventArgument[] arguments) =>
         string.IsNullOrEmpty(author) ? arguments : [.. arguments, new PlantEventArgument("author", author)];
 
-    /// <summary>Abre o arquivo de gravação do reinício atual. Chamado no construtor ou sob a trava.</summary>
-    private void StartRecording()
+    /// <param name="policy">
+    /// Mestres permitidos, lidos antes de fechar a trava da planta: o pareamento chama a planta
+    /// (<see cref="AttachClient"/>) com a trava dele fechada, e a ordem contrária travaria os dois.
+    /// </param>
+    private PlantSavedState? CaptureStateLocked(MasterPolicy policy)
+    {
+        if (_status is not (InstanceStatus.Running or InstanceStatus.Paused))
+        {
+            return null;
+        }
+
+        return new PlantSavedState(
+            PlantSavedState.CurrentVersion,
+            Scenario.Id,
+            NoiseSeed,
+            _run,
+            _status == InstanceStatus.Paused,
+            Modbus.UnitId,
+            policy,
+            Io.Plant.StateHash().ToString("x16", System.Globalization.CultureInfo.InvariantCulture),
+            Io.Capture());
+    }
+
+    private void RestoreState(PlantSavedState state)
+    {
+        if (state.ScenarioId != Scenario.Id)
+        {
+            throw new CheckpointMismatchException($"o estado salvo é do cenário '{state.ScenarioId}', não de '{Scenario.Id}'.");
+        }
+
+        Io.Restore(state.Io);
+        string hash = Io.Plant.StateHash().ToString("x16", System.Globalization.CultureInfo.InvariantCulture);
+        if (hash != state.StateHash)
+        {
+            throw new CheckpointMismatchException($"o hash do estado restaurado ({hash}) difere do gravado ({state.StateHash}).");
+        }
+
+        _run = state.Run;
+        _status = state.Paused ? InstanceStatus.Paused : InstanceStatus.Running;
+
+        // Pausada, a planta não dá passo: os alarmes que estavam ativos aparecem já.
+        _alarms.Evaluate(Io.Plant, Io.WatchdogTripped, _time);
+    }
+
+    /// <summary>
+    /// Abre o próximo arquivo de gravação da planta: <c>{id}.csv</c>, <c>{id}-1.csv</c>… Uma planta retomada pula os
+    /// que já existem, dos ensaios de antes de hibernar. Chamado no construtor ou sob a trava.
+    /// </summary>
+    /// <param name="initialState">De onde a gravação parte; nulo se for do passo 0.</param>
+    private void StartRecording(PlantIoCheckpoint? initialState = null)
     {
         if (_recording is not var (path, sampleEverySteps))
         {
             return;
         }
 
-        string runPath = _run == 0 ? path : System.IO.Path.ChangeExtension(path, null) + $"-{_run}.csv";
+        string runPath;
+        do
+        {
+            runPath = _nextRecording == 0 ? path : System.IO.Path.ChangeExtension(path, null) + $"-{_nextRecording}.csv";
+            _nextRecording++;
+        }
+        while (File.Exists(runPath));
+
         _recordingFile = new RecordingFile(runPath, _logger);
-        var header = new RecordingHeader(Scenario.Id, NoiseSeed, Scenario.Definition.StepSeconds, sampleEverySteps);
+        var header = new RecordingHeader(Scenario.Id, NoiseSeed, Scenario.Definition.StepSeconds, sampleEverySteps, InitialState: initialState);
         _recorder = new PlantRecorder(Io, header, _recordingFile.WriteLine);
     }
 
@@ -784,6 +883,7 @@ public sealed class PlantInstance : IRealTimeStepper
         LoopRegistration? registration;
         RecordingFile? recordingFile;
         PlantSubscription[] subscribers;
+        MasterPolicy policy = Modbus.Pairing.Policy;
         lock (_sync)
         {
             if (_status == InstanceStatus.Ended)
@@ -791,6 +891,7 @@ public sealed class PlantInstance : IRealTimeStepper
                 return false;
             }
 
+            _finalState = CaptureStateLocked(policy);
             _status = InstanceStatus.Ended;
             _endReason = reason;
             registration = _registration;
