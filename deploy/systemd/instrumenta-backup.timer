@@ -1,0 +1,11 @@
+# Todo dia às 7h UTC (4h em Brasília); se a VM estava desligada, roda ao ligar.
+[Unit]
+Description=Backup diário do banco do Instrumenta
+
+[Timer]
+OnCalendar=*-*-* 07:00:00 UTC
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

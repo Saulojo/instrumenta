@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Instalação inicial da VM (D10, Etapa 9A), uma vez, como root, numa VM Ubuntu Server 24.04 LTS:
-# dependências do .NET, Caddy (repositório oficial), usuário e pastas do serviço, configuração, systemd, journald e
+# dependências do .NET, Caddy (repositório oficial), PostgreSQL, usuário e pastas do serviço, configuração, systemd, journald e
 # firewall. O servidor em si chega depois, com deploy/atualizar.sh e um pacote de deploy/empacotar.sh.
 #
 # Uso: sudo deploy/instalar.sh <domínio> <IP público da VM>
@@ -76,12 +76,14 @@ install -d -m 755 /etc/instrumenta
 
 echo "== Configuração do servidor"
 if [ ! -f /etc/instrumenta/instrumenta.env ]; then
-  sed "s/IP_PUBLICO/$ip_publico/" "$aqui/instrumenta.env.exemplo" > /etc/instrumenta/instrumenta.env
+  sed "s/IP_PUBLICO/$ip_publico/; s/DOMINIO/$dominio/" "$aqui/instrumenta.env.exemplo" > /etc/instrumenta/instrumenta.env
   chmod 640 /etc/instrumenta/instrumenta.env
   chgrp instrumenta /etc/instrumenta/instrumenta.env
 else
   echo "/etc/instrumenta/instrumenta.env já existe; mantido."
 fi
+
+"$aqui/postgresql.sh"
 
 echo "== systemd e journald"
 install -m 644 "$aqui/systemd/instrumenta.service" /etc/systemd/system/instrumenta.service
