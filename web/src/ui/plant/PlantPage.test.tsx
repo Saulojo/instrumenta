@@ -259,6 +259,8 @@ describe('planta: Processo (T06) e detalhe do instrumento (T07)', () => {
     expect(faceplate).toHaveTextContent('Transmissor de nível · HART');
     expect(faceplate).toHaveTextContent('50,0 %');
     expect(faceplate).toHaveTextContent('Input register 0 (30001)');
+    // Revisão de 21/12/2026: forçar muda só a leitura do mestre, não o processo (D30).
+    expect(faceplate).toHaveTextContent('Só a leitura muda: o processo continua igual.');
 
     fireEvent.change(within(faceplate).getByTestId('faceplate-force-value'), {
       target: { value: '0,3' },
@@ -277,6 +279,9 @@ describe('planta: Processo (T06) e detalhe do instrumento (T07)', () => {
         type: 'forced',
         inputs: [{ area: 'input-register', signal: 'LT-101', value: 0.3 }],
       }),
+    );
+    expect(screen.getByTestId('forced-panel')).toHaveTextContent(
+      'Só a leitura muda: o processo continua igual.',
     );
     fireEvent.click(within(faceplate).getByTestId('faceplate-release'));
     expect(socket.sent.at(-1)).toEqual({
