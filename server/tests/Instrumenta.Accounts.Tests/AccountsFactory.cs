@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using Instrumenta.Accounts.Data;
@@ -59,6 +60,12 @@ internal sealed partial class AccountsFactory : WebApplicationFactory<Program>
 {
     public const string PublicUrl = "https://instrumenta.test";
 
+    /// <summary>Portas Modbus por servidor de teste: mais que as plantas que um teste abre ao mesmo tempo.</summary>
+    private const int PortsPerFactory = 20;
+
+    /// <summary>Primeira porta do próximo servidor. Fora das faixas dos outros projetos de teste.</summary>
+    private static int s_nextPort = 17000 - PortsPerFactory;
+
     private readonly Dictionary<string, string> _settings;
     private readonly HttpMessageHandler? _providers;
     private readonly ConcurrentDictionary<HttpClient, string> _cookies = new();
@@ -68,13 +75,16 @@ internal sealed partial class AccountsFactory : WebApplicationFactory<Program>
     {
         ConnectionString = connectionString;
         _providers = providers;
+
+        // Uma faixa por servidor: os testes rodam ao mesmo tempo, e um não pode tomar a porta que o outro acabou de liberar.
+        int firstPort = Interlocked.Add(ref s_nextPort, PortsPerFactory);
         _settings = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["Accounts:ConnectionString"] = connectionString,
             ["Accounts:PublicUrl"] = PublicUrl,
             ["Simulation:Modbus:BindAddress"] = "127.0.0.1",
-            ["Simulation:Modbus:PortRangeStart"] = "15600",
-            ["Simulation:Modbus:PortRangeEnd"] = "15699",
+            ["Simulation:Modbus:PortRangeStart"] = firstPort.ToString(CultureInfo.InvariantCulture),
+            ["Simulation:Modbus:PortRangeEnd"] = (firstPort + PortsPerFactory - 1).ToString(CultureInfo.InvariantCulture),
         };
         foreach ((string key, string value) in settings)
         {
