@@ -9,7 +9,7 @@
 
 | Item | Versão |
 | --- | --- |
-| Local | Windows 11 Pro 10.0.26300, .NET SDK 10.0.404, PostgreSQL 16.16 (só os programas: cada rodada de testes cria o seu servidor numa pasta temporária) |
+| Local | Windows 11 Pro 10.0.26300, .NET SDK 10.0.405 (runtime 10.0.16), PostgreSQL 16.16 (só os programas: cada rodada de testes cria o seu servidor numa pasta temporária) |
 | Dependências novas | `Microsoft.AspNetCore.Identity.EntityFrameworkCore` 10.0.16 (MIT), `Npgsql.EntityFrameworkCore.PostgreSQL` (PostgreSQL License), MailKit 5.2.0 (MIT) |
 
 ## Partes e commits
@@ -49,12 +49,13 @@
 - **Página presa em "contas fora do ar".** Se o banco ainda não respondia quando a página abria, ela só se recuperava ao ser recarregada. Agora consulta de novo a cada 10 s. Visto no teste de ponta a ponta.
 - **Menu cortado em Minhas plantas.** A caixa de rolagem da tabela escondia Hibernar e Excluir. Visto na captura; o teste da tela agora exige o menu inteiro à vista.
 - **Teste web intermitente.** Era o primeiro teste das regras do ESLint: carregar os plugins passa dos 5 s de prazo com a máquina ocupada (12 falhas em 12 com quatro suítes ao mesmo tempo). Prazo de 60 s; depois, 3 de 3 sob carga.
+- **Portas disputadas entre testes.** No CI do Windows, um teste de contas pegava a porta que outro acabara de liberar; cada servidor de teste tem agora a sua faixa.
 - **Ponta a ponta em paralelo.** `npm run e2e` roda cada arquivo com o seu servidor e o seu banco: 1 min 8 s para os 17 testes.
 
 ## Limites conhecidos
 
 - Os CSV dos ensaios não entram no backup: se a VM for perdida, eles se perdem.
-- `Microsoft.AspNetCore.App` 10.0.15, o runtime do SDK 10.0.404, tem a CVE-2026-136581 (passkeys, que o projeto não usa). O pacote para a VM deve sair com o runtime 10.0.16 (SDK 10.0.405) ou vir do CI, depois de conferida a versão.
+- O pacote para a VM precisa sair com o runtime 10.0.16 ou mais novo: o 10.0.15 (SDK 10.0.404) tem a CVE-2026-136581 (passkeys, que o projeto não usa).
 
 ## Decisões a registrar no descritivo (com a confirmação do autor)
 
