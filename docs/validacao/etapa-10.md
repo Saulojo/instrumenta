@@ -38,7 +38,7 @@
 
 | Suíte (PC, 26/12/2026) | Resultado |
 | --- | --- |
-| `dotnet test` | 599 de 599 |
+| `dotnet test` | 600 de 600 |
 | `npx vitest run` | 199 de 199 |
 | `npm run lint` | sem erros |
 | `npm run e2e` | 17 de 17 |
@@ -67,9 +67,10 @@ CI: [rodada 52016061093](https://github.com/Saulojo/instrumenta/actions/runs/520
 2. Visitante: 1 planta por navegador e 30 por IP, por até 60 minutos; ela não vira planta salva ao criar a conta.
 3. Os IPs dos mestres autorizados não são salvos; ao reabrir, o pareamento é pedido de novo.
 4. Sem banco configurado, o servidor funciona só com visitantes.
-5. E-mail por SMTP com MailKit, por uma conta Gmail só do projeto.
+5. E-mail por SMTP com MailKit, pelo plano gratuito do Brevo, com o remetente `nao-responda@instrumentalab.com`.
 6. Backup diário na VM e no Azure Blob Storage, por até 7 dias, com uma chave que só cria arquivos; ensaios e chaves de sessão ficam de fora.
 7. Licença do Npgsql (PostgreSQL License, permissiva) aceita.
 8. Limites por conta: 20 plantas salvas, 3 em execução e 20 ensaios por planta; cópia do estado a cada 1 minuto.
 9. Protocolo do WebSocket versão 5.
 10. PostgreSQL na própria VM, só pelo socket local e sem senha (autenticação *peer*).
+11. Domínio próprio `instrumentalab.com`, escolhido pelo autor em 26/12/2026; `www` e o nome do Azure levam a ele.

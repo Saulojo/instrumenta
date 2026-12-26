@@ -20,7 +20,7 @@ Você (administração) ── SSH 22, aceito só do seu IP ──► VM
 | VM | `Standard_B2ats_v2` (x64, 2 vCPU com 20% de base, 1 GiB), gratuita por 12 meses (750 h por mês); disco do sistema SSD Premium de 64 GiB (P6) |
 | Sistema | Ubuntu Server 24.04 LTS, o mesmo do CI (`ubuntu-24.04`) |
 | Servidor | Pacote self-contained `linux-x64` (`deploy/empacotar.sh`), serviço systemd `instrumenta` |
-| Domínio | Nome de DNS gratuito do Azure, `<nome>.chilecentral.cloudapp.azure.com` (ou DuckDNS) |
+| Domínio | `instrumentalab.com`, do autor, na Porkbun (seção 1.4). O nome gratuito do Azure, `instrumenta.chilecentral.cloudapp.azure.com`, leva a ele |
 | HTTPS | Caddy (repositório oficial), certificado do Let's Encrypt pelo desafio TLS-ALPN na 443 |
 | Banco | PostgreSQL 16 do Ubuntu na mesma VM (contas e plantas salvas, Etapa 10): só pelo socket local, sem porta de rede e sem senha (autenticação *peer*), ajustado para 1 GiB (`deploy/postgresql/`) |
 | Backup | Todo dia às 4h de Brasília, na VM e no Azure Blob Storage, por até 7 dias (seção 9.3) |
@@ -121,16 +121,34 @@ Não crie regra de SSH com origem *Qualquer*. Se o IP da sua internet mudar (aco
 
 ### 1.4 Domínio
 
-O certificado HTTPS precisa de um nome. O Azure dá um de graça:
+O certificado HTTPS precisa de um nome. O site usa o domínio próprio `instrumentalab.com`; o nome gratuito do Azure continua valendo e leva a ele.
 
-1. Na VM, clique no **Endereço IP público** → **Configuração** → **Rótulo do nome DNS**: `instrumenta` (nome do projeto, D60; se estiver ocupado, outro nome) → **Salvar**.
-2. O domínio fica `instrumenta.chilecentral.cloudapp.azure.com`. Confira no PowerShell (deve responder o IP da VM):
+**Nome do Azure.** Na VM, clique no **Endereço IP público** → **Configuração** → **Rótulo do nome DNS**: `instrumenta` (nome do projeto, D60; se estiver ocupado, outro nome) → **Salvar**. Ele fica `instrumenta.chilecentral.cloudapp.azure.com`.
+
+**Domínio próprio.** No Azure não muda nada: o domínio é que aponta para o IP da VM, que é fixo (IP público *Standard*).
+
+1. Compre `instrumentalab.com` na [Porkbun](https://porkbun.com). Deixe ligadas a privacidade (WHOIS) e a renovação automática e ative a verificação em duas etapas na conta.
+2. Em **Domain Management** → **DNS** do domínio, apague os registros de estacionamento que vierem prontos (ALIAS ou CNAME para um endereço da própria Porkbun, no domínio e em `*`). Não mexa nos registros NS.
+3. Acrescente dois registros:
+
+   | Type | Host | Answer |
+   | --- | --- | --- |
+   | A | (vazio) | `<IP público da VM>` |
+   | A | `www` | `<IP público da VM>` |
+
+4. Espere os dois nomes responderem o IP da VM, e só ele (minutos, às vezes algumas horas), antes de rodar qualquer script na VM. Sem isso, o certificado não sai:
 
    ```powershell
-   Resolve-DnsName instrumenta.chilecentral.cloudapp.azure.com
+   Resolve-DnsName instrumentalab.com -Type A -Server 1.1.1.1
    ```
 
-Alternativas: [DuckDNS](https://www.duckdns.org) (gratuito; crie um subdomínio e coloque nele o IP da VM) ou um `.com.br` no [registro.br](https://registro.br) (pago), com um registro A para o IP. Se o Let's Encrypt recusar o nome do Azure (por exemplo, por limite de certificados do domínio `cloudapp.azure.com`), use o DuckDNS.
+   ```powershell
+   Resolve-DnsName www.instrumentalab.com -Type A -Server 1.1.1.1
+   ```
+
+Na VM, quem usa o domínio é o `instalar.sh` (seções 2 e 9.1). Para trocar só o domínio depois, rode `sudo deploy/dominio.sh <domínio> [nomes que levam a ele]`: ele muda o certificado e os links dos e-mails. O login social (9.2) e o remetente dos e-mails (`Accounts__Mail__From`) são trocados à parte.
+
+Se um dia o IP da VM mudar, troque os dois registros A e o `Simulation__Socket__PublicAddress` no `instrumenta.env`.
 
 ### 1.5 Custos
 
@@ -178,9 +196,11 @@ scp -i "$HOME\.ssh\instrumenta" artifacts\instrumenta-<versão>-<commit>-linux-x
 ```bash
 sudo NEEDRESTART_MODE=a DEBIAN_FRONTEND=noninteractive apt-get update && sudo NEEDRESTART_MODE=a DEBIAN_FRONTEND=noninteractive apt-get -y upgrade
 chmod +x deploy/*.sh
-sudo REDE_SSH=any deploy/instalar.sh <domínio> <IP público>
+sudo REDE_SSH=any deploy/instalar.sh instrumentalab.com <IP público> www.instrumentalab.com instrumenta.chilecentral.cloudapp.azure.com
 sudo deploy/atualizar.sh ~/instrumenta-<versão>-<commit>-linux-x64.tar.gz
 ```
+
+Os nomes depois do IP levam ao domínio principal; cada um precisa apontar para a VM (1.4).
 
 `REDE_SSH=any` deixa o firewall da VM aceitar o SSH de qualquer origem, porque quem limita o SSH ao seu IP é o NSG (1.3); uma regra fixa na VM trancaria você para fora quando o seu IP mudasse.
 
@@ -273,7 +293,7 @@ A arquitetura é a mesma em qualquer VM Ubuntu Server 24.04; mudam a máquina, a
 - Pacote do sistema da VM: `linux-x64` ou `linux-arm64` (o `atualizar.sh` recusa pacote de outro sistema).
 - `instalar.sh` igual. O `firewall.sh` escolhe sozinho: nas imagens Ubuntu da Oracle, regras antes do `REJECT` da imagem; nas outras, `ufw`, com SSH só da rede `REDE_SSH` (padrão `10.0.0.0/8`, para quem administra pela rede interna ou por VPN).
 - A partir da Etapa 10: backup do banco na VM do Azure, restauração na nova, conferência por contagem e por uma planta salva reaberta.
-- Troque o domínio para o novo IP (o nome `cloudapp.azure.com` não serve fora do Azure: use DuckDNS, um domínio próprio ou um subdomínio da universidade).
+- Aponte os registros A de `instrumentalab.com` para o novo IP (1.4). O nome `cloudapp.azure.com` não serve fora do Azure: tire-o da lista do `instalar.sh`.
 
 ### 7.1 PC do laboratório (Etapa 9B)
 
@@ -289,37 +309,57 @@ Com o servidor na nuvem, nada precisa ser instalado na universidade. Só uma per
 
 ### 9.1 Numa VM instalada antes da Etapa 10
 
-O `instalar.sh` de uma VM nova já faz esta parte. Na VM que existe, copie a pasta `deploy` e o pacote novo (seção 2) e rode:
+Faça antes o domínio (1.4). Copie a pasta `deploy` e o pacote novo para a VM (seção 2) e rode de novo a instalação, um comando de cada vez. Ela acrescenta o PostgreSQL, o backup, o domínio e o bloco das contas no `/etc/instrumenta/instrumenta.env`, sem mexer no resto dele:
 
 ```bash
 chmod +x deploy/*.sh
-sudo deploy/postgresql.sh
-sudo install -m 644 deploy/systemd/instrumenta.service /etc/systemd/system/instrumenta.service
-sudo systemctl daemon-reload
+sudo REDE_SSH=any deploy/instalar.sh instrumentalab.com <IP público> www.instrumentalab.com instrumenta.chilecentral.cloudapp.azure.com
+sudo deploy/atualizar.sh ~/instrumenta-<versão>-<commit>-linux-x64.tar.gz
 ```
 
-O `/etc/instrumenta/instrumenta.env` que já existe não é trocado. Abra-o com `sudo nano /etc/instrumenta/instrumenta.env` e acrescente no fim o bloco "Contas e plantas salvas" do `deploy/instrumenta.env.exemplo`, com o seu domínio no lugar de `DOMINIO`. Depois, rode o `atualizar.sh` com o pacote. Confira:
+Confira:
 
 ```bash
-curl -s http://127.0.0.1:5080/api/account/session     # "accounts":"enabled"
-sudo ss -ltnp | grep 5432                              # nada: o banco não tem porta de rede
+curl -s https://instrumentalab.com/api/account/session                    # "accounts":"enabled"
+curl -sI https://www.instrumentalab.com | grep -i location                 # https://instrumentalab.com/
+sudo ss -ltnp | grep 5432                                                  # nada: o banco não tem porta de rede
 free -m
 ```
 
+Se o certificado não sair, veja o motivo com `journalctl -u caddy -n 50`; quase sempre é o DNS (1.4). O Caddy tenta de novo sozinho.
+
 ### 9.2 E-mail e login social (o autor)
 
-As senhas e os segredos vão só no `/etc/instrumenta/instrumenta.env`, digitados por você na VM. Depois de mudar o arquivo, reinicie: `sudo systemctl restart instrumenta`.
+As senhas e os segredos vão só no `/etc/instrumenta/instrumenta.env`, digitados por você na VM (`sudo nano /etc/instrumenta/instrumenta.env`; Ctrl+O e Enter gravam, Ctrl+X sai). Depois de mudar o arquivo, reinicie: `sudo systemctl restart instrumenta`.
 
-**E-mail** (confirmar a conta e trocar a senha). Crie uma conta Gmail só para o projeto, ligue nela a verificação em duas etapas e gere uma **senha de app** em [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords). Preencha:
+**E-mail** (confirmar a conta e trocar a senha), pelo plano gratuito do [Brevo](https://www.brevo.com), de 300 e-mails por dia. Nomes do painel, que podem variar:
 
-```bash
-Accounts__Mail__Host=smtp.gmail.com
-Accounts__Mail__UserName=<conta do projeto>
-Accounts__Mail__Password=<senha de app, sem espaços>
-Accounts__Mail__From=<conta do projeto>
-```
+1. Crie a conta com o seu e-mail. Se ele pedir, conte que são e-mails transacionais (confirmação de conta e senha nova) de um projeto de ensino. Não cadastre cartão.
+2. Em **Settings** → **Senders, domains, IPs** → **Domains**, acrescente `instrumentalab.com` e escolha a configuração manual. O Brevo mostra os registros a criar: um código (TXT no domínio), a assinatura DKIM (dois CNAME, `brevo1._domainkey` e `brevo2._domainkey`, ou um TXT) e o DMARC (TXT em `_dmarc`).
+3. Crie cada um na Porkbun (1.4), copiando o tipo e o valor. Em *Host* vai só o começo do nome (`brevo1._domainkey`), sem `.instrumentalab.com`; para o código, *Host* fica vazio. Volte ao Brevo e peça a verificação.
+4. Em **Senders**, acrescente o remetente `Instrumenta`, `nao-responda@instrumentalab.com`. Com o domínio verificado, essa caixa postal não precisa existir.
+5. Em **Settings** → **SMTP & API** → **SMTP**, copie o *login* (termina em `smtp-brevo.com`; não é o seu e-mail) e gere uma **SMTP key**, que não é a *API key*. Se a chave tiver restrição de IP, autorize o IP da VM.
+6. Na VM, preencha as três primeiras linhas; a do remetente já vem pronta:
 
-**GitHub.** Em **Settings** → **Developer settings** → **OAuth Apps** → **New OAuth App**: nome `Instrumenta`; *Homepage URL* `https://<domínio>`; *Authorization callback URL* `https://<domínio>/api/account/external/github/callback`. Gere um *client secret* e preencha `Accounts__GitHub__ClientId` e `Accounts__GitHub__ClientSecret`.
+   ```bash
+   Accounts__Mail__Host=smtp-relay.brevo.com
+   Accounts__Mail__UserName=<login do Brevo>
+   Accounts__Mail__Password=<SMTP key>
+   Accounts__Mail__From="Instrumenta <nao-responda@instrumentalab.com>"
+   ```
+
+7. Reinicie, crie uma conta no site e confira três coisas: o e-mail chegou, não caiu no spam e o link dele começa com `https://instrumentalab.com/`. Se o link for de outro endereço, o rastreamento de cliques do Brevo está ligado: desligue-o, porque o link leva o código da conta. Se nada chegar, `journalctl -u instrumenta -n 50` mostra a recusa do Brevo.
+
+**GitHub.** Em **Settings** → **Developer settings** → **OAuth apps** → **New OAuth App**:
+
+| Campo | Valor |
+| --- | --- |
+| Application name | `Instrumenta` |
+| Homepage URL | `https://instrumentalab.com` |
+| Authorization callback URL | `https://instrumentalab.com/api/account/external/github/callback` |
+| Enable Device Flow | desmarcado |
+
+Registre, gere um *client secret* e preencha `Accounts__GitHub__ClientId` e `Accounts__GitHub__ClientSecret` na VM.
 
 Google e Microsoft funcionam do mesmo jeito (`Accounts__Google__…`, `Accounts__Microsoft__…`, retorno em `/api/account/external/google/callback` e `/api/account/external/microsoft/callback`). O botão de cada serviço só aparece no site quando os dois campos estão preenchidos.
 
@@ -363,5 +403,8 @@ Quem excluiu a conta depois da cópia volta a existir no banco: numa restauraç�
 - Microsoft, [Free services](https://azure.microsoft.com/en-us/pricing/free-services) (lista dos serviços gratuitos).
 - Caddy, [Install](https://caddyserver.com/docs/install) e [Automatic HTTPS](https://caddyserver.com/docs/automatic-https).
 - Oracle Developers, [Enabling network traffic to Ubuntu images in OCI](https://blogs.oracle.com/developers/post/enabling-network-traffic-to-ubuntu-images-in-oracle-cloud-infrastructure) (regras de iptables da imagem, para o modo `oracle` do `firewall.sh`).
+- Porkbun, [How to add DNS records](https://kb.porkbun.com/article/231-how-to-add-dns-records-on-porkbun).
+- Brevo, [SMTP relay](https://www.brevo.com/ai/smtp-relay/), [plano gratuito](https://www.brevo.com/free-smtp-server/) e [Authenticate your domain](https://help.brevo.com/hc/en-us/articles/12163873383186-Authenticate-your-domain-with-Brevo-Brevo-code-DKIM-DMARC).
+- GitHub, [Creating an OAuth app](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app).
 - PostgreSQL, [pg_dump](https://www.postgresql.org/docs/16/app-pgdump.html), [pg_restore](https://www.postgresql.org/docs/16/app-pgrestore.html) e [Peer Authentication](https://www.postgresql.org/docs/16/auth-peer.html).
 - Microsoft, [Put Blob](https://learn.microsoft.com/en-us/rest/api/storageservices/put-blob) e [Create a service SAS](https://learn.microsoft.com/en-us/rest/api/storageservices/create-service-sas) (criar um blob novo pede só a permissão *Create*), e [Estimate the cost of using Azure Blob Storage](https://learn.microsoft.com/en-us/azure/storage/blobs/blob-storage-estimate-costs).

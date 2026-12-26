@@ -27,6 +27,7 @@ import urllib.request
 SITE = "https://localhost"
 PASSWORD = "uma frase de teste"  # valor de teste, num servidor que some com o CI
 MAILS = "/var/lib/instrumenta/emails"
+SETTINGS = "/etc/instrumenta/instrumenta.env"
 uploads: dict[str, bytes] = {}
 
 
@@ -112,10 +113,31 @@ def wait_for_accounts():
     raise AssertionError("as contas não ficaram prontas")
 
 
+def install_again():
+    run("deploy/instalar.sh", "localhost", "127.0.0.1", "velho.localhost", REDE_SSH="any")
+
+
+def redirect(host, path):
+    """Para onde o Caddy manda quem chega por um nome antigo."""
+    return output(
+        "curl", "-sk", "--retry", "10", "--retry-all-errors", "--retry-delay", "1", "--resolve", f"{host}:443:127.0.0.1",
+        "-o", "/dev/null", "-w", "%{redirect_url}", f"https://{host}{path}")
+
+
 def main():
     package = os.path.abspath(sys.argv[1])
-    run("deploy/instalar.sh", "localhost", "127.0.0.1", REDE_SSH="any")
-    with open("/etc/instrumenta/instrumenta.env", "a", encoding="utf-8") as file:
+    run("deploy/instalar.sh", "velho.localhost", "127.0.0.1", REDE_SSH="any")
+    # A configuração fica como a de uma VM instalada antes das contas; a segunda instalação completa e troca o domínio.
+    with open(SETTINGS, encoding="utf-8") as file:
+        settings = file.read()
+    with open(SETTINGS, "w", encoding="utf-8") as file:
+        file.write(settings.partition("# Contas e plantas salvas")[0])
+    install_again()
+    with open(SETTINGS, encoding="utf-8") as file:
+        settings = file.read()
+    assert settings.count("Accounts__ConnectionString=Host=") == 1 and "DOMINIO" not in settings, settings
+    assert "\nAccounts__PublicUrl=https://localhost\n" in settings, settings
+    with open(SETTINGS, "a", encoding="utf-8") as file:
         file.write(f"\nAccounts__Mail__PickupDirectory={MAILS}\n")
     azure = http.server.ThreadingHTTPServer(("127.0.0.1", 9000), FakeAzure)
     threading.Thread(target=azure.serve_forever, daemon=True).start()
@@ -123,8 +145,9 @@ def main():
         file.write("\nBACKUP_AZURE_URL=http://127.0.0.1:9000/copias?sv=teste&sig=a%2Fb%3D\n")
     run("deploy/atualizar.sh", package)
     wait_for_accounts()
-    run("deploy/instalar.sh", "localhost", "127.0.0.1", REDE_SSH="any")  # pode ser repetido
+    install_again()  # pode ser repetido
     wait_for_accounts()
+    assert redirect("velho.localhost", "/plantas?a=1") == "https://localhost/plantas?a=1"
 
     run("systemctl", "restart", "postgresql@16-main")  # as conexões do servidor morrem; o próximo pedido tem de funcionar
     listening = output("ss", "-ltnH")

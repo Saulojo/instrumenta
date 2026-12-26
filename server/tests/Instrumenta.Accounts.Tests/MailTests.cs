@@ -8,6 +8,19 @@ public sealed class MailTests
 {
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
+    /// <summary>O remetente da VM tem nome e endereço (deploy/instrumenta.env.exemplo).</summary>
+    [Fact]
+    public void TheSender_CanHaveAName()
+    {
+        AccountMail mail = MailTexts.Create(
+            AccountMailKind.ConfirmEmail, "ana@exemplo.org", "https://site/x#code=1", TimeSpan.FromHours(6), CultureInfo.GetCultureInfo("pt-BR"));
+
+        using MimeKit.MimeMessage message = MailMessages.Create(mail, "Instrumenta <nao-responda@exemplo.org>");
+
+        MimeKit.MailboxAddress sender = Assert.Single(message.From.Mailboxes);
+        Assert.Equal(("Instrumenta", "nao-responda@exemplo.org"), (sender.Name, sender.Address));
+    }
+
     [Fact]
     public void EveryMail_HasItsTexts_WithTheLinkAndNoLeftovers()
     {
