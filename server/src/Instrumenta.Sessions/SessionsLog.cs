@@ -113,6 +113,10 @@ internal static partial class SessionsLog
         Message = "Planta {InstanceId}: reiniciada no estado inicial do cenário (reinício {Run}), depois de {StepCount} passos.")]
     public static partial void InstanceRestarted(ILogger logger, Guid instanceId, int run, long stepCount);
 
+    [LoggerMessage(EventId = 1504, Level = LogLevel.Warning,
+        Message = "Planta {InstanceId}: o estado salvo não serve para o cenário {ScenarioId}: {Reason}")]
+    public static partial void StateMismatch(ILogger logger, Guid instanceId, string scenarioId, string reason);
+
     [LoggerMessage(EventId = 1501, Level = LogLevel.Information,
         Message = "Planta {InstanceId}: distúrbio {Input} = {Value}.")]
     public static partial void DisturbanceChanged(ILogger logger, Guid instanceId, string input, double value);

@@ -110,6 +110,19 @@ public sealed class PlantModbusTests : IDisposable
         Assert.Equal(4, ports.InUseCount);
     }
 
+    /// <summary>Etapa 10: a porta pedida vem primeiro; ocupada ou fora da faixa, vale o rodízio.</summary>
+    [Fact]
+    public void PortAllocator_GivesThePreferredPort_WhenItIsFree()
+    {
+        var ports = new PortAllocator(100, 103);
+
+        Assert.Equal(102, ports.Allocate(_ => true, preferred: 102));
+        Assert.Equal(100, ports.Allocate(_ => true, preferred: 102)); // em uso por outra planta
+        Assert.Equal(101, ports.Allocate(p => p != 103, preferred: 103)); // ocupada por outro programa
+        Assert.Equal(103, ports.Allocate(_ => true, preferred: 999)); // fora da faixa
+        Assert.Null(ports.Allocate(_ => true, preferred: 102));
+    }
+
     /// <summary>Cada planta escuta numa porta própria da faixa.</summary>
     [Fact]
     public void EachPlantListensOnItsOwnPortInTheRange()

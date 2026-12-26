@@ -39,11 +39,22 @@ internal sealed class PortAllocator
     /// Entrega a primeira porta livre em que <paramref name="tryBind"/> conseguir escutar; nula se nenhuma da
     /// faixa servir.
     /// </summary>
-    public int? Allocate(Func<int, bool> tryBind)
+    /// <param name="tryBind">Tenta escutar na porta.</param>
+    /// <param name="preferred">
+    /// Porta que a planta tinha antes de hibernar (D14): é a primeira a ser tentada, para o mestre não precisar ser
+    /// reconfigurado. Nula, ocupada ou fora da faixa, vale o rodízio.
+    /// </param>
+    public int? Allocate(Func<int, bool> tryBind, int? preferred = null)
     {
         ArgumentNullException.ThrowIfNull(tryBind);
         lock (_gate)
         {
+            if (preferred is int wanted && wanted >= _start && wanted <= _end && !_inUse.Contains(wanted) && tryBind(wanted))
+            {
+                _inUse.Add(wanted);
+                return wanted;
+            }
+
             int size = _end - _start + 1;
             for (int i = 0; i < size; i++)
             {

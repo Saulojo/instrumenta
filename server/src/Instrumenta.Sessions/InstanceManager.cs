@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Instrumenta.Core.Scenarios;
 using Instrumenta.Sessions.Modbus;
 using Instrumenta.Sessions.RealTime;
 using Microsoft.Extensions.Logging;
@@ -55,6 +56,12 @@ public enum CreatePlantStatus
 
     /// <summary>Nenhuma porta Modbus livre na faixa configurada.</summary>
     ModbusPortsExhausted,
+
+    /// <summary>Já há uma planta em execução com o identificador pedido; é a devolvida.</summary>
+    AlreadyRunning,
+
+    /// <summary>O estado salvo não serve para a versão atual do cenário; nada foi criado.</summary>
+    StateMismatch,
 }
 
 /// <summary>Pedido de criação de uma planta.</summary>
@@ -62,9 +69,19 @@ public enum CreatePlantStatus
 /// <param name="NoiseSeed">Semente do ruído; nula para usar a do cenário.</param>
 /// <param name="OwnerId">Dono; nulo para visitante (contas chegam na Etapa 10).</param>
 /// <param name="Record">Gravar o ensaio em CSV desde o primeiro passo (RF07).</param>
-public sealed record CreatePlantRequest(string ScenarioId, ulong? NoiseSeed = null, string? OwnerId = null, bool Record = false);
+/// <param name="Id">Identificador de uma planta salva; nulo para sortear um.</param>
+/// <param name="PreferredPort">Porta Modbus que a planta tinha; devolvida se estiver livre (D14).</param>
+/// <param name="Resume">Estado de onde continuar; nulo para começar do estado inicial do cenário.</param>
+public sealed record CreatePlantRequest(
+    string ScenarioId,
+    ulong? NoiseSeed = null,
+    string? OwnerId = null,
+    bool Record = false,
+    Guid? Id = null,
+    int? PreferredPort = null,
+    PlantSavedState? Resume = null);
 
-/// <summary>Resultado de <see cref="InstanceManager.Create"/>: a planta, se criada.</summary>
+/// <summary>Resultado de <see cref="InstanceManager.Create"/>: a planta, se criada ou se já estava rodando.</summary>
 public sealed record CreatePlantResult(CreatePlantStatus Status, PlantInstance? Instance);
 
 /// <summary>
@@ -153,25 +170,36 @@ public sealed class InstanceManager : IDisposable
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
+            if (request.Id is Guid existingId && _instances.TryGetValue(existingId, out PlantInstance? running))
+            {
+                return new CreatePlantResult(CreatePlantStatus.AlreadyRunning, running);
+            }
+
             if (_instances.Count >= Options.MaxInstances)
             {
                 SessionsLog.InstanceLimitReached(_logger, scenario.Id, Options.MaxInstances);
                 return new CreatePlantResult(CreatePlantStatus.LimitReached, null);
             }
 
-            ulong seed = request.NoiseSeed ?? scenario.Definition.NoiseSeed;
-            var id = Guid.NewGuid();
+            ulong seed = request.Resume?.NoiseSeed ?? request.NoiseSeed ?? scenario.Definition.NoiseSeed;
+            Guid id = request.Id ?? Guid.NewGuid();
             (string, int)? recording = request.Record
                 ? (Path.Combine(Options.RecordingDirectory, $"{id:N}.csv"), Options.RecordingSampleEverySteps)
                 : null;
             try
             {
-                instance = new PlantInstance(id, scenario, seed, request.OwnerId, recording, Options.StatePublishEverySteps, StartModbus, _time, _logger);
+                instance = new PlantInstance(id, scenario, seed, request.OwnerId, recording, Options.StatePublishEverySteps, plant => StartModbus(plant, request.PreferredPort), _time, _logger, request.Resume);
             }
             catch (ModbusPortsExhaustedException)
             {
                 SessionsLog.ModbusPortsExhausted(_logger, scenario.Id, Options.Modbus.PortRangeStart, Options.Modbus.PortRangeEnd);
                 return new CreatePlantResult(CreatePlantStatus.ModbusPortsExhausted, null);
+            }
+
+            catch (CheckpointMismatchException ex)
+            {
+                SessionsLog.StateMismatch(_logger, id, scenario.Id, ex.Message);
+                return new CreatePlantResult(CreatePlantStatus.StateMismatch, null);
             }
 
             instance.AttachToLoop(_loop.Add(instance));
@@ -300,6 +328,6 @@ public sealed class InstanceManager : IDisposable
         _allEnded.Set();
     }
 
-    private PlantModbus? StartModbus(PlantInstance instance) =>
-        PlantModbus.Start(instance.Id, instance.Io.Image, instance.AttachClient, instance.Events, Options.Modbus, _ports, _time, _logger);
+    private PlantModbus? StartModbus(PlantInstance instance, int? preferredPort) =>
+        PlantModbus.Start(instance.Id, instance.Io.Image, instance.AttachClient, instance.Events, Options.Modbus, _ports, _time, _logger, preferredPort);
 }
