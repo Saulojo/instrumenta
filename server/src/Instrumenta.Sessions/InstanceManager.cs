@@ -143,7 +143,7 @@ public sealed class InstanceManager : IDisposable
         Options.Validate();
         _time = time ?? TimeProvider.System;
         _logger = logger ?? NullLogger<InstanceManager>.Instance;
-        _ports = new PortAllocator(Options.Modbus.PortRangeStart, Options.Modbus.PortRangeEnd);
+        _ports = new PortAllocator(Options.Modbus.PortRangeStart, Options.Modbus.PortRangeEnd, Options.Modbus.PreferredPortWait);
     }
 
     /// <summary>

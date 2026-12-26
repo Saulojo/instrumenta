@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace Instrumenta.Sessions.Modbus;
 
 /// <summary>
@@ -10,18 +12,25 @@ namespace Instrumenta.Sessions.Modbus;
 /// </remarks>
 internal sealed class PortAllocator
 {
+    private static readonly TimeSpan RetryInterval = TimeSpan.FromMilliseconds(25);
+
     private readonly Lock _gate = new();
     private readonly HashSet<int> _inUse = [];
     private readonly int _start;
     private readonly int _end;
+    private readonly TimeSpan _preferredWait;
     private int _next;
 
-    public PortAllocator(int start, int end)
+    /// <param name="start">Primeira porta da faixa.</param>
+    /// <param name="end">Última porta da faixa.</param>
+    /// <param name="preferredWait">Quanto insistir na porta preferida (<see cref="ModbusEndpointOptions.PreferredPortWait"/>).</param>
+    public PortAllocator(int start, int end, TimeSpan preferredWait = default)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(end, start);
         _start = start;
         _end = end;
         _next = start;
+        _preferredWait = preferredWait;
     }
 
     public int InUseCount
@@ -49,7 +58,7 @@ internal sealed class PortAllocator
         ArgumentNullException.ThrowIfNull(tryBind);
         lock (_gate)
         {
-            if (preferred is int wanted && wanted >= _start && wanted <= _end && !_inUse.Contains(wanted) && tryBind(wanted))
+            if (preferred is int wanted && wanted >= _start && wanted <= _end && !_inUse.Contains(wanted) && TryBindPreferred(wanted, tryBind))
             {
                 _inUse.Add(wanted);
                 return wanted;
@@ -71,6 +80,24 @@ internal sealed class PortAllocator
 
             return null;
         }
+    }
+
+    // Quem chama segura as travas da criação de plantas; por isso a espera é curta. Só acontece se outro programa, e
+    // não outra planta, estiver com a porta. Conta o tempo real: é o sistema que está sendo esperado.
+    private bool TryBindPreferred(int port, Func<int, bool> tryBind)
+    {
+        long start = Stopwatch.GetTimestamp();
+        while (!tryBind(port))
+        {
+            if (Stopwatch.GetElapsedTime(start) >= _preferredWait)
+            {
+                return false;
+            }
+
+            Thread.Sleep(RetryInterval);
+        }
+
+        return true;
     }
 
     public void Release(int port)

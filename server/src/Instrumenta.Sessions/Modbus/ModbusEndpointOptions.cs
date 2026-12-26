@@ -41,6 +41,12 @@ public sealed record ModbusEndpointOptions
     /// <summary>Intervalo entre verificações dos pedidos de pareamento vencidos.</summary>
     public TimeSpan PairingCheckInterval { get; init; } = TimeSpan.FromSeconds(1);
 
+    /// <summary>
+    /// Quanto insistir na porta que a planta tinha antes de hibernar, se o sistema disser que ela está ocupada: uma
+    /// porta recém-fechada pode levar um instante para ficar livre. Zero para não insistir.
+    /// </summary>
+    public TimeSpan PreferredPortWait { get; init; } = TimeSpan.FromSeconds(1);
+
     internal IPAddress ParsedBindAddress => IPAddress.Parse(BindAddress);
 
     internal void Validate()
@@ -59,5 +65,7 @@ public sealed record ModbusEndpointOptions
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxPendingRequests, 1, nameof(MaxPendingRequests));
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxConnections, 1, nameof(MaxConnections));
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(PairingCheckInterval, TimeSpan.Zero, nameof(PairingCheckInterval));
+        ArgumentOutOfRangeException.ThrowIfLessThan(PreferredPortWait, TimeSpan.Zero, nameof(PreferredPortWait));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(PreferredPortWait, TimeSpan.FromSeconds(5), nameof(PreferredPortWait));
     }
 }
