@@ -30,4 +30,11 @@ public sealed class SimulationClock
     public void Advance() => StepCount++;
 
     public void Reset() => StepCount = 0;
+
+    /// <summary>Continua a contagem de uma planta retomada (D14).</summary>
+    internal void Restore(long stepCount)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(stepCount);
+        StepCount = stepCount;
+    }
 }

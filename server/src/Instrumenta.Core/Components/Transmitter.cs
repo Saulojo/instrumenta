@@ -1,4 +1,5 @@
 using Instrumenta.Core.Numerics;
+using Instrumenta.Core.Scenarios;
 
 namespace Instrumenta.Core.Components;
 
@@ -23,7 +24,7 @@ public sealed class Transmitter : Component
     public const string FilteredState = "filtered";
 
     private readonly Func<double, double, double> _derivative;
-    private readonly SeededRandom _random;
+    private SeededRandom _random;
     private readonly int _valueIndex;
     private readonly int _measurementIndex;
     private readonly int _filteredIndex = -1;
@@ -132,6 +133,25 @@ public sealed class Transmitter : Component
         OutputSignals[_measurementIndex] = _stepped
             ? _measurement
             : Quantize(_filteredIndex >= 0 ? StateSignals[_filteredIndex] : Inputs[_valueIndex]);
+    }
+
+    /// <summary>O gerador de ruído e se já houve algum passo; a última medição é a própria saída.</summary>
+    protected override IReadOnlyList<ulong> CaptureMemory()
+    {
+        (ulong s0, ulong s1, ulong s2, ulong s3) = _random.GetState();
+        return [s0, s1, s2, s3, _stepped ? 1UL : 0UL];
+    }
+
+    protected override void RestoreMemory(IReadOnlyList<ulong>? memory)
+    {
+        if (memory is not { Count: 5 } || (memory[0] | memory[1] | memory[2] | memory[3]) == 0)
+        {
+            throw new CheckpointMismatchException($"o estado salvo do transmissor '{Name}' não tem o gerador de ruído.");
+        }
+
+        _random = SeededRandom.FromState(memory[0], memory[1], memory[2], memory[3]);
+        _stepped = memory[4] != 0;
+        _measurement = OutputSignals[_measurementIndex];
     }
 
     private double Quantize(double value) =>
