@@ -19,16 +19,19 @@ internal sealed class PlantSharing : IDisposable
 {
     private readonly SavedPlants _plants;
     private readonly InstanceManager _manager;
+    private readonly ClassDirectory _classes;
     private readonly PlantOptions _options;
     private readonly IServiceScopeFactory _scopes;
     private readonly TimeProvider _time;
     private readonly PartitionedRateLimiter<Guid> _codeAttempts;
     private readonly PartitionedRateLimiter<Guid> _emailInvites;
 
-    public PlantSharing(SavedPlants plants, InstanceManager manager, PlantOptions options, IServiceScopeFactory scopes, TimeProvider time)
+    public PlantSharing(
+        SavedPlants plants, InstanceManager manager, ClassDirectory classes, PlantOptions options, IServiceScopeFactory scopes, TimeProvider time)
     {
         _plants = plants;
         _manager = manager;
+        _classes = classes;
         _options = options;
         _scopes = scopes;
         _time = time;
@@ -49,7 +52,7 @@ internal sealed class PlantSharing : IDisposable
         AccountsDbContext database = Database(scope);
         var plant = await SavedPlants.Accessible(database, accountId)
             .Where(p => p.Id == plantId)
-            .Join(database.Users, p => p.OwnerId, a => a.Id, (p, owner) => new { p.OwnerId, OwnerName = owner.DisplayName })
+            .Join(database.Users, p => p.OwnerId, a => a.Id, (p, owner) => new { OwnerId = owner.Id, OwnerName = owner.DisplayName })
             .SingleOrDefaultAsync(cancellationToken);
         if (plant is null)
         {
@@ -88,13 +91,7 @@ internal sealed class PlantSharing : IDisposable
             return (null, error);
         }
 
-        // Um código igual a outro ativo é improvável (1 em 2^40 por código), mas daria um erro no banco.
-        string code;
-        do
-        {
-            code = InviteCodes.Create();
-        }
-        while (await database.PlantInvites.AnyAsync(i => i.Code == code, cancellationToken));
+        string code = await ClassDirectory.NewCodeAsync(database, cancellationToken);
 
         DateTimeOffset now = _time.GetUtcNow();
         var invite = new PlantInvite
@@ -283,8 +280,8 @@ internal sealed class PlantSharing : IDisposable
         return null;
     }
 
-    /// <summary>Entra numa planta com um código. O convite não diz por que não vale: vencido, revogado e usado dão no mesmo.</summary>
-    public async Task<(JoinedPlant? Plant, string? Error)> RedeemAsync(Caller caller, string? text, CancellationToken cancellationToken)
+    /// <summary>Entra numa planta ou numa turma com um código (D94). O convite não diz por que não vale: vencido, revogado e usado dão no mesmo.</summary>
+    public async Task<(RedeemedCode? Opened, string? Error)> RedeemAsync(Caller caller, string? text, CancellationToken cancellationToken)
     {
         using (RateLimitLease lease = _codeAttempts.AttemptAcquire(caller.AccountId!.Value))
         {
@@ -294,9 +291,18 @@ internal sealed class PlantSharing : IDisposable
             }
         }
 
-        return InviteCodes.Normalize(text) is string code
-            ? await JoinAsync(caller, invites => invites.Where(i => i.Code == code), cancellationToken)
-            : (null, ApiErrorCodes.InviteNotFound);
+        if (InviteCodes.Normalize(text) is not string code)
+        {
+            return (null, ApiErrorCodes.InviteNotFound);
+        }
+
+        if (await _classes.JoinAsync(caller.AccountId!.Value, code, cancellationToken) is { } joined)
+        {
+            return joined;
+        }
+
+        (JoinedPlant? plant, string? error) = await JoinAsync(caller, invites => invites.Where(i => i.Code == code), cancellationToken);
+        return (plant is null ? null : new RedeemedCode(RedeemedKinds.Plant, plant.PlantId, plant.Name), error);
     }
 
     /// <summary>Aceita um convite feito para o e-mail da conta.</summary>
@@ -423,7 +429,7 @@ internal sealed class PlantSharing : IDisposable
     {
         if (!await SavedPlants.Accessible(database, accountId).AnyAsync(p => p.Id == plantId, cancellationToken))
         {
-            return ApiErrorCodes.PlantNotFound;
+            return await _plants.NotFoundAsync(plantId, accountId, cancellationToken);
         }
 
         DateTimeOffset now = _time.GetUtcNow();

@@ -85,13 +85,17 @@ public sealed record DeleteAccountRequest(string? Confirmation);
 /// <param name="SharedPlants">Plantas de outras pessoas a que a conta tem acesso.</param>
 /// <param name="SentInvites">Convites ativos feitos pela conta.</param>
 /// <param name="ReceivedInvites">Convites por e-mail que a conta ainda não respondeu.</param>
+/// <param name="Classes">Turmas que a conta criou ou em que é aluna.</param>
+/// <param name="ActivityPlants">Plantas de atividades abertas por ela ou pela equipe dela.</param>
 public sealed record AccountExport(
     DateTimeOffset ExportedUtc,
     AccountDetails Account,
     IReadOnlyList<ExportedPlant> Plants,
     IReadOnlyList<ExportedSharedPlant> SharedPlants,
     IReadOnlyList<PlantInviteInfo> SentInvites,
-    IReadOnlyList<ReceivedInvite> ReceivedInvites);
+    IReadOnlyList<ReceivedInvite> ReceivedInvites,
+    IReadOnlyList<ExportedClass> Classes,
+    IReadOnlyList<ExportedSharedPlant> ActivityPlants);
 
 /// <summary>Uma planta de outra pessoa em <see cref="AccountExport"/>.</summary>
 /// <param name="Id">Identificador.</param>

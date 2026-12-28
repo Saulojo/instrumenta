@@ -87,7 +87,23 @@
       "plant-full": "Esta planta já tem o máximo de pessoas.",
       "invite-limit": "Esta planta já tem o máximo de convites ativos. Revogue um para criar outro.",
       "invite-own-email": "Este é o seu próprio e-mail.",
-      "person-not-found": "Esta pessoa não tem mais acesso à planta."
+      "person-not-found": "Esta pessoa não tem mais acesso.",
+      "class-not-found": "Turma não encontrada. Ela pode ter sido excluída, ou você saiu dela.",
+      "activity-not-found": "Atividade não encontrada. Ela pode ter sido excluída.",
+      "not-teacher": "Só o professor da turma pode fazer isso.",
+      "activity-plant": "Esta planta é de uma atividade da turma: ela não pode ser excluída, renomeada, duplicada nem compartilhada.",
+      "invalid-class": "Dê à turma um nome de até 80 caracteres e um período de até 20.",
+      "invalid-activity": "Confira a atividade: ela precisa de um nome, e o fim deve vir depois do começo.",
+      "invalid-teams": "Confira as equipes: cada uma precisa de um nome diferente, e cada aluno fica em uma só.",
+      "class-limit": "Você chegou ao máximo de turmas. Exclua uma para criar outra.",
+      "class-full": "Esta turma já tem o máximo de alunos.",
+      "activity-limit": "Esta turma já tem o máximo de atividades. Exclua uma para criar outra.",
+      "team-has-plants": "Uma equipe que já abriu uma planta não pode ser desfeita. Você pode trocar os alunos dela.",
+      "activity-started": "Já há plantas abertas nesta atividade: só o nome e as datas podem mudar.",
+      "activity-scheduled": "Esta atividade ainda não começou.",
+      "activity-closed": "Esta atividade já encerrou.",
+      "no-team": "Esta atividade é por equipe, e você ainda não está em nenhuma. Peça ao professor.",
+      "trials-locked": "Os ensaios desta atividade ficam disponíveis quando ela encerrar."
     },
     "socket": {
       "plant-not-found": "Planta não encontrada. Ela pode ter expirado ou sido encerrada.",
@@ -109,7 +125,10 @@
       "modbus-ports-exhausted": "Não há porta Modbus livre no servidor. Tente de novo em alguns minutos.",
       "accounts-unavailable": "As contas estão fora do ar no momento. Tente de novo em alguns minutos.",
       "owner-running-limit": "Quem criou esta planta já tem o máximo de plantas em uso ao mesmo tempo. Peça a essa pessoa para fechar uma das outras.",
-      "access-removed": "Você não tem mais acesso a esta planta."
+      "access-removed": "Você não tem mais acesso a esta planta.",
+      "activity-scheduled": "Esta atividade ainda não começou.",
+      "activity-closed": "Esta atividade já encerrou.",
+      "diagnostics-locked": "O professor desligou o bloco de diagnóstico nesta atividade."
     }
   },
   "connection": {

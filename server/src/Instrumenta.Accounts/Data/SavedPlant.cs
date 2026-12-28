@@ -8,7 +8,17 @@ public sealed class SavedPlant
 
     public Guid Id { get; init; }
 
-    public Guid OwnerId { get; init; }
+    /// <summary>Quem criou; nulo numa planta de atividade, que é da atividade (D87).</summary>
+    public Guid? OwnerId { get; init; }
+
+    /// <summary>Atividade dona da planta; nula numa planta de uma conta.</summary>
+    public Guid? ActivityId { get; init; }
+
+    /// <summary>Aluno que recebeu a planta, numa atividade com uma planta por aluno.</summary>
+    public Guid? StudentId { get; init; }
+
+    /// <summary>Equipe que recebeu a planta, numa atividade com uma planta por equipe.</summary>
+    public Guid? TeamId { get; init; }
 
     public required string Name { get; set; }
 

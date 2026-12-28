@@ -88,6 +88,11 @@ internal static class SimulationApi
             return PlantNotFound();
         }
 
+        if (instance.Activity?.DiagnosticsLocked == true)
+        {
+            return ToError(ApiErrorCodes.TrialsLocked);
+        }
+
         instance.Touch();
         return instance.RecordingPath is string path
             ? RecordingFile(path, $"{instance.ScenarioId}-{instance.Id:N}.csv")
@@ -113,14 +118,17 @@ internal static class SimulationApi
 
     internal static IResult ToError(string code) => Results.Json(new ApiError(code), statusCode: code switch
     {
-        ApiErrorCodes.PlantNotFound or ApiErrorCodes.RecordingNotFound or ApiErrorCodes.InviteNotFound or ApiErrorCodes.PersonNotFound =>
+        ApiErrorCodes.PlantNotFound or ApiErrorCodes.RecordingNotFound or ApiErrorCodes.InviteNotFound or ApiErrorCodes.PersonNotFound
+            or ApiErrorCodes.ClassNotFound or ApiErrorCodes.ActivityNotFound =>
             StatusCodes.Status404NotFound,
         ApiErrorCodes.NotSignedIn => StatusCodes.Status401Unauthorized,
-        ApiErrorCodes.NotPlantOwner => StatusCodes.Status403Forbidden,
+        ApiErrorCodes.NotPlantOwner or ApiErrorCodes.NotTeacher or ApiErrorCodes.ActivityPlant or ApiErrorCodes.TrialsLocked => StatusCodes.Status403Forbidden,
         ApiErrorCodes.VisitorAddressLimit or ApiErrorCodes.TooManyAttempts => StatusCodes.Status429TooManyRequests,
         ApiErrorCodes.VisitorPlantLimit or ApiErrorCodes.AccountPlantLimit or ApiErrorCodes.AccountRunningLimit
             or ApiErrorCodes.OwnerRunningLimit or ApiErrorCodes.PlantFull or ApiErrorCodes.InviteLimit
-            or ApiErrorCodes.PlantStateMismatch or ApiErrorCodes.PlantNotSaved => StatusCodes.Status409Conflict,
+            or ApiErrorCodes.PlantStateMismatch or ApiErrorCodes.PlantNotSaved or ApiErrorCodes.ClassLimit or ApiErrorCodes.ClassFull
+            or ApiErrorCodes.ActivityLimit or ApiErrorCodes.TeamHasPlants or ApiErrorCodes.ActivityStarted or ApiErrorCodes.ActivityScheduled
+            or ApiErrorCodes.ActivityClosed or ApiErrorCodes.NoTeam => StatusCodes.Status409Conflict,
         ApiErrorCodes.InstanceLimitReached or ApiErrorCodes.ModbusPortsExhausted or ApiErrorCodes.AccountsUnavailable =>
             StatusCodes.Status503ServiceUnavailable,
         _ => StatusCodes.Status400BadRequest,
@@ -134,7 +142,9 @@ internal static class SimulationApi
         entry.Definition.NoiseSeed,
         [.. entry.Definition.Inputs.Select(i => i.Name)],
         [.. entry.Definition.Outputs.Select(o => o.Name)],
-        entry.Definition.Io is { } io ? ToSummary(io) : null);
+        entry.Definition.Io is { } io ? ToSummary(io) : null,
+        Instrumenta.IO.IoMap.Transmitters(entry.Definition),
+        [.. (entry.Definition.Hmi?.Disturbances ?? []).Select(d => new DisturbanceInfo(d.Input, d.Min, d.Max, d.Unit, d.UnitFactor))]);
 
     private static ScenarioIoSummary ToSummary(Instrumenta.Core.Scenarios.IoDefinition io) => new(
         io.Coils.Count,
@@ -162,11 +172,12 @@ internal static class SimulationApi
         instance.RecordingPath is not null,
         instance.Modbus.Port,
         instance.Name,
-        Saved: Caller.AccountOf(instance) is not null,
-        instance.ExpiresUtc,
+        instance.Saved,
+        instance.Saved ? null : instance.ExpiresUtc,
         [.. instance.Modbus.Pairing.Authorized.Select(a => a.ToString())],
         Mine: caller.Owns(instance),
-        People: 1 + instance.Participants.Count);
+        People: (instance.Activity is null ? 1 : 0) + instance.Participants.Count,
+        Activity: instance.Activity is { } a ? new PlantActivityInfo(a.ClassId, a.ClassName, a.ActivityId, a.Group) : null);
 
     private static LoopMetricsResponse ToResponse(LoopMetrics metrics) => new(
         metrics.ThreadCount,

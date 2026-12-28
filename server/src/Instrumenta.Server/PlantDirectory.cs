@@ -35,7 +35,7 @@ internal sealed class PlantDirectory
     public async Task<IReadOnlyList<PlantSummary>> ListAsync(Caller caller, CancellationToken cancellationToken)
     {
         IEnumerable<PlantSummary> visitor = _manager.List()
-            .Where(p => Caller.AccountOf(p) is null && caller.Owns(p))
+            .Where(p => !p.Saved && caller.Owns(p))
             .Select(p => SimulationApi.ToSummary(p, caller));
         return caller.AccountId is Guid account && _saved is not null
             ? [.. visitor, .. await Ready(_saved).ListAsync(account, cancellationToken)]
@@ -101,7 +101,7 @@ internal sealed class PlantDirectory
     /// <summary>Encerra a planta de visitante ou exclui a planta salva. Devolve o código do erro ou nulo.</summary>
     public async Task<string?> DeleteAsync(Caller caller, Guid id, CancellationToken cancellationToken)
     {
-        if (Find(caller, id) is { } plant && Caller.AccountOf(plant) is null)
+        if (Find(caller, id) is { Saved: false })
         {
             return _manager.End(id) ? null : ApiErrorCodes.PlantNotFound;
         }
@@ -114,7 +114,7 @@ internal sealed class PlantDirectory
     /// <summary>As plantas salvas da conta de quem pede, ou o código do erro se ele não tem conta ou a planta é de visitante.</summary>
     public (SavedPlants Saved, Guid Account)? Saved(Caller caller, Guid id, out string error)
     {
-        error = Find(caller, id) is { } plant && Caller.AccountOf(plant) is null ? ApiErrorCodes.PlantNotSaved : ApiErrorCodes.NotSignedIn;
+        error = Find(caller, id) is { Saved: false } ? ApiErrorCodes.PlantNotSaved : ApiErrorCodes.NotSignedIn;
         return error == ApiErrorCodes.NotSignedIn && caller.AccountId is Guid account && _saved is not null ? (Ready(_saved), account) : null;
     }
 
@@ -140,7 +140,7 @@ internal sealed class PlantDirectory
     /// <summary>A gravação de um visitante não fica: ele a baixa enquanto a planta existe.</summary>
     private void OnEnded(PlantInstance plant)
     {
-        if (plant.OwnerId is not null && Caller.AccountOf(plant) is null)
+        if (plant.OwnerId is not null && !plant.Saved)
         {
             SavedPlants.DeleteRecordings(_manager.Options.RecordingDirectory, plant.Id, _logger);
         }

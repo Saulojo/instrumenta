@@ -7,13 +7,17 @@ namespace Instrumenta.Contracts;
 /// <param name="Inputs">Entradas externas da planta.</param>
 /// <param name="Outputs">Saídas externas da planta.</param>
 /// <param name="Io">Resumo do mapa Modbus (Etapa D2, cartão do cenário em T03); nulo se o cenário não tem mapa.</param>
+/// <param name="Transmitters">Transmissores em que se pode injetar uma falha (D89).</param>
+/// <param name="Disturbances">Distúrbios que a IHM pode mudar.</param>
 public sealed record ScenarioSummary(
     string Id,
     double StepSeconds,
     ulong NoiseSeed,
     IReadOnlyList<string> Inputs,
     IReadOnlyList<string> Outputs,
-    ScenarioIoSummary? Io);
+    ScenarioIoSummary? Io,
+    IReadOnlyList<string> Transmitters,
+    IReadOnlyList<DisturbanceInfo> Disturbances);
 
 /// <summary>
 /// Quantos pontos o mapa Modbus de um cenário tem em cada área, contando os do watchdog (estado na entrada
@@ -87,6 +91,7 @@ public static class PlantStatuses
 /// <param name="Mine">Se quem pergunta criou a planta; falso se ela foi compartilhada com ele (D46).</param>
 /// <param name="People">Pessoas com acesso, contando quem criou.</param>
 /// <param name="OwnerName">Na lista de plantas, quem criou uma planta compartilhada; nulo nas outras respostas.</param>
+/// <param name="Activity">A atividade, se a planta é de uma turma (D87); nula numa planta de conta ou de visitante.</param>
 public sealed record PlantSummary(
     Guid Id,
     string ScenarioId,
@@ -103,7 +108,8 @@ public sealed record PlantSummary(
     IReadOnlyList<string> Masters,
     bool Mine,
     int People,
-    string? OwnerName = null);
+    string? OwnerName = null,
+    PlantActivityInfo? Activity = null);
 
 /// <summary>Um ensaio gravado de uma planta salva (<c>GET /api/plants/{id}/trials</c>).</summary>
 /// <param name="Id">Identificador.</param>
@@ -261,6 +267,42 @@ public static class ApiErrorCodes
     public const string InviteOwnEmail = "invite-own-email";
 
     public const string PersonNotFound = "person-not-found";
+
+    // Turmas (Etapa 12).
+
+    public const string ClassNotFound = "class-not-found";
+    public const string ActivityNotFound = "activity-not-found";
+
+    /// <summary>Só o professor da turma pode.</summary>
+    public const string NotTeacher = "not-teacher";
+
+    /// <summary>A planta é de uma atividade: não se exclui, renomeia, duplica nem compartilha (D87).</summary>
+    public const string ActivityPlant = "activity-plant";
+
+    public const string InvalidClass = "invalid-class";
+    public const string InvalidActivity = "invalid-activity";
+    public const string InvalidTeams = "invalid-teams";
+    public const string ClassLimit = "class-limit";
+    public const string ClassFull = "class-full";
+    public const string ActivityLimit = "activity-limit";
+
+    /// <summary>Uma equipe que já tem planta não pode ser desfeita.</summary>
+    public const string TeamHasPlants = "team-has-plants";
+
+    /// <summary>Alguma planta já foi aberta: a configuração da atividade não muda mais.</summary>
+    public const string ActivityStarted = "activity-started";
+
+    /// <summary>A atividade ainda não começou.</summary>
+    public const string ActivityScheduled = "activity-scheduled";
+
+    /// <summary>A atividade já encerrou.</summary>
+    public const string ActivityClosed = "activity-closed";
+
+    /// <summary>A atividade é por equipe, e o professor ainda não pôs o aluno em nenhuma.</summary>
+    public const string NoTeam = "no-team";
+
+    /// <summary>O ensaio só pode ser baixado depois que a atividade encerrar (D90).</summary>
+    public const string TrialsLocked = "trials-locked";
 
     // Contas (Etapa 10).
 

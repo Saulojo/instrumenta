@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, Field, Input } from '../../design/components';
+import { RedeemedKinds } from '../../net/contracts.generated';
 import { redeemCode } from '../../net/sharing';
 import { useAction } from '../account/useAction';
 import { apiErrorText } from '../format';
+import { classPath } from '../links';
 import { navigate, plantPath } from '../navigation';
 
-/** Entrar numa planta com um código de convite (D81); dá certo e leva à planta. */
+/** Entrar numa planta ou numa turma com um código (D81, D94); dá certo e leva a ela. */
 export function CodeForm({
   initialCode = '',
   wide = false,
@@ -23,8 +25,10 @@ export function CodeForm({
       onSubmit={(event) => {
         event.preventDefault();
         void action.run(async () => {
-          const joined = await redeemCode(code);
-          navigate(plantPath(joined.plantId));
+          const opened = await redeemCode(code);
+          navigate(
+            opened.kind === RedeemedKinds.class ? classPath(opened.id) : plantPath(opened.id),
+          );
         });
       }}
     >

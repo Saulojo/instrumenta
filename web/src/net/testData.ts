@@ -33,6 +33,7 @@ export const welcome: WelcomeMessage = {
     mine: true,
     people: 1,
     ownerName: null,
+    activity: null,
   },
   remainingSeconds: null,
   previousPort: null,

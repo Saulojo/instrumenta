@@ -29,9 +29,10 @@ internal static class SavedPlantsApi
                 await saved.ListTrialsAsync(id, account, context.RequestAborted) is { } trials ? Results.Ok(trials) : SimulationApi.PlantNotFound()));
         plants.MapGet("/{id:guid}/trials/{trialId:guid}", (Guid id, Guid trialId, HttpContext context, PlantDirectory directory) =>
             WithSaved(id, context, directory, async (saved, account) =>
-                await saved.FindTrialAsync(id, trialId, account, context.RequestAborted) is var (path, name)
-                    ? SimulationApi.RecordingFile(path, name)
-                    : SimulationApi.ToError(ApiErrorCodes.RecordingNotFound)));
+            {
+                (string path, string name, string? error) = await saved.FindTrialAsync(id, trialId, account, context.RequestAborted);
+                return error is null ? SimulationApi.RecordingFile(path, name) : SimulationApi.ToError(error);
+            }));
     }
 
     private static async Task<IResult> Open(Guid id, PlantOpenRequest? request, HttpContext context, PlantDirectory directory)

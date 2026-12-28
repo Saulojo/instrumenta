@@ -109,6 +109,8 @@ public sealed class PlantInstance : IRealTimeStepper
     private readonly List<RecordingInfo> _recordings = [];
     private readonly List<PlantFault> _faults = [];
     private long _faultVersion;
+    private long _injectionCursor;
+    private DateTimeOffset? _expiresUtc;
 
     /// <param name="recording">Onde gravar o ensaio e de quanto em quanto amostrar; nulo para não gravar.</param>
     /// <param name="publishEverySteps">Um <see cref="PlantSnapshot"/> para os assinantes a cada tantos passos.</param>
@@ -241,16 +243,65 @@ public sealed class PlantInstance : IRealTimeStepper
     /// <summary>Se a planta é salva: ao encerrar, hiberna.</summary>
     public bool Saved { get; init; }
 
-    /// <summary>
-    /// Se quem opera a planta não pode mudar o bloco de diagnóstico, desligado pelo professor na atividade (D90).
-    /// </summary>
-    public bool DiagnosticsLocked { get; init; }
+    /// <summary>Atividade de turma a que a planta pertence; nula numa planta de conta ou de visitante (D87).</summary>
+    public PlantActivity? Activity { get; init; }
+
+    /// <summary>Última ação do professor que a planta já recebeu (D92).</summary>
+    public long InjectionCursor
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _injectionCursor;
+            }
+        }
+
+        set
+        {
+            lock (_sync)
+            {
+                _injectionCursor = value;
+            }
+        }
+    }
+
+    /// <summary>Alarmes ativos agora.</summary>
+    public AlarmSet Alarms
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _alarms.Current;
+            }
+        }
+    }
 
     /// <summary>Endereço de onde a planta foi criada, se há limite por endereço.</summary>
     public string? CreatorAddress { get; init; }
 
-    /// <summary>Quando a planta encerra, mesmo em uso (visitantes); nulo se não tem prazo.</summary>
-    public DateTimeOffset? ExpiresUtc { get; init; }
+    /// <summary>
+    /// Quando a planta encerra, mesmo em uso: o prazo do visitante ou o fim da atividade; nulo se não tem prazo.
+    /// </summary>
+    public DateTimeOffset? ExpiresUtc
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _expiresUtc;
+            }
+        }
+
+        set
+        {
+            lock (_sync)
+            {
+                _expiresUtc = value;
+            }
+        }
+    }
 
     /// <summary>Porta que a planta tinha antes, se não estava livre ao retomar (D14).</summary>
     public int? PreviousPort { get; internal set; }
@@ -770,7 +821,8 @@ public sealed class PlantInstance : IRealTimeStepper
     /// </summary>
     /// <param name="update">Campos a mudar.</param>
     /// <param name="author">Quem mudou (até as contas, o IP do navegador).</param>
-    public SettingsUpdateResult UpdateSettings(PlantSettingsUpdate update, string? author = null)
+    /// <param name="byActivity">Se quem muda é a atividade, que não está sujeita à trava do bloco de diagnóstico (D90).</param>
+    public SettingsUpdateResult UpdateSettings(PlantSettingsUpdate update, string? author = null, bool byActivity = false)
     {
         ArgumentNullException.ThrowIfNull(update);
         if ((update.Format is { } format && !Enum.IsDefined(format))
@@ -792,6 +844,12 @@ public sealed class PlantInstance : IRealTimeStepper
             }
 
             PlantSettings before = Settings;
+            if (!byActivity && Activity?.DiagnosticsLocked == true
+                && update.DiagnosticsEnabled is bool diagnostics && diagnostics != before.Io.DiagnosticsEnabled)
+            {
+                return SettingsUpdateResult.DiagnosticsLocked;
+            }
+
             if (update.MasterPolicy is { } newPolicy && newPolicy != before.MasterPolicy)
             {
                 if (!Modbus.Pairing.TrySetPolicy(newPolicy))
@@ -1013,7 +1071,8 @@ public sealed class PlantInstance : IRealTimeStepper
             policy,
             Io.Plant.StateHash().ToString("x16", System.Globalization.CultureInfo.InvariantCulture),
             Io.Capture(),
-            _faults.Count > 0 ? [.. _faults] : null);
+            _faults.Count > 0 ? [.. _faults] : null,
+            _injectionCursor);
     }
 
     private void RestoreState(PlantSavedState state)
@@ -1033,6 +1092,7 @@ public sealed class PlantInstance : IRealTimeStepper
         _run = state.Run;
         _status = state.Paused ? InstanceStatus.Paused : InstanceStatus.Running;
 
+        _injectionCursor = state.InjectionCursor;
         _faults.AddRange(state.Faults ?? []);
         _faultVersion = Io.FaultVersion;
         _alarms.SetAnnouncedFaults(_faults.Where(f => f.Announced).Select(f => f.Signal));

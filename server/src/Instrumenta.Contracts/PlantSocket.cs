@@ -197,6 +197,13 @@ public static class SocketErrorCodes
     public const string InstanceLimitReached = ApiErrorCodes.InstanceLimitReached;
     public const string ModbusPortsExhausted = ApiErrorCodes.ModbusPortsExhausted;
     public const string AccountsUnavailable = ApiErrorCodes.AccountsUnavailable;
+
+    // Numa planta de atividade (D87); os mesmos códigos da API. Encerrada também chega com a página aberta.
+    public const string ActivityScheduled = ApiErrorCodes.ActivityScheduled;
+    public const string ActivityClosed = ApiErrorCodes.ActivityClosed;
+
+    /// <summary>O professor desligou o bloco de diagnóstico nesta atividade (D90).</summary>
+    public const string DiagnosticsLocked = "diagnostics-locked";
 }
 
 /// <summary>Estado da planta num passo; valores em SI (D06), na ordem do <see cref="WelcomeMessage"/>.</summary>

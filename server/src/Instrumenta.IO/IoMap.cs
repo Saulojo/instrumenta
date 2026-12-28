@@ -224,6 +224,13 @@ public sealed class IoMap
             new(area, address, ModbusAddress.Classic(area, address), length, signal, unit, kind, index);
     }
 
+    /// <summary>Sinais do mapa que são medições de transmissores, os que podem falhar (D89).</summary>
+    public static IReadOnlyList<string> Transmitters(ScenarioDefinition scenario)
+    {
+        ArgumentNullException.ThrowIfNull(scenario);
+        return [.. (scenario.Io?.InputRegisters ?? []).Select(p => p.Signal).Where(s => IsTransmitter(scenario, s))];
+    }
+
     private static bool IsTransmitter(ScenarioDefinition scenario, string output)
     {
         string from = scenario.Outputs.First(o => o.Name == output).From;

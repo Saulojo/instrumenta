@@ -21,6 +21,16 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
 
     public DbSet<PlantInvite> PlantInvites => Set<PlantInvite>();
 
+    public DbSet<SchoolClass> Classes => Set<SchoolClass>();
+
+    public DbSet<ClassStudent> ClassStudents => Set<ClassStudent>();
+
+    public DbSet<ClassTeam> ClassTeams => Set<ClassTeam>();
+
+    public DbSet<ClassActivity> Activities => Set<ClassActivity>();
+
+    public DbSet<ActivityInjection> ActivityInjections => Set<ActivityInjection>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -51,12 +61,20 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
         // Excluir a conta leva as plantas, e excluir a planta leva os ensaios (os arquivos saem pelo servidor).
         builder.Entity<SavedPlant>(plant =>
         {
-            plant.ToTable("plants");
+            // Uma planta é de uma conta ou de uma atividade, e a de atividade é de um aluno ou de uma equipe (D87).
+            plant.ToTable("plants", table => table.HasCheckConstraint(
+                "CK_plants_owner",
+                """num_nonnulls("OwnerId", "ActivityId") = 1 AND num_nonnulls("StudentId", "TeamId") = num_nonnulls("ActivityId")"""));
             plant.Property(p => p.Name).HasMaxLength(SavedPlant.MaxNameLength);
             plant.Property(p => p.ScenarioId).HasMaxLength(64);
             plant.Property(p => p.StateHash).HasMaxLength(16);
             plant.HasIndex(p => p.OwnerId);
             plant.HasOne<Account>().WithMany().HasForeignKey(p => p.OwnerId).OnDelete(DeleteBehavior.Cascade);
+            plant.HasIndex(p => new { p.ActivityId, p.StudentId }).IsUnique();
+            plant.HasIndex(p => new { p.ActivityId, p.TeamId }).IsUnique();
+            plant.HasOne<ClassActivity>().WithMany().HasForeignKey(p => p.ActivityId).OnDelete(DeleteBehavior.Cascade);
+            plant.HasOne<Account>().WithMany().HasForeignKey(p => p.StudentId).OnDelete(DeleteBehavior.Cascade);
+            plant.HasOne<ClassTeam>().WithMany().HasForeignKey(p => p.TeamId).OnDelete(DeleteBehavior.Cascade);
             plant.HasMany(p => p.Trials).WithOne().HasForeignKey(t => t.PlantId).OnDelete(DeleteBehavior.Cascade);
         });
         builder.Entity<SavedTrial>(trial =>
@@ -88,6 +106,57 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
             invite.HasIndex(i => i.NormalizedEmail);
             invite.HasOne<SavedPlant>().WithMany().HasForeignKey(i => i.PlantId).OnDelete(DeleteBehavior.Cascade);
             invite.HasOne<Account>().WithMany().HasForeignKey(i => i.CreatedById).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Turmas (Etapa 12): excluir a conta do professor leva a turma, e a turma leva tudo o que é dela.
+        builder.Entity<SchoolClass>(school =>
+        {
+            school.ToTable("classes");
+            school.Property(c => c.Id).ValueGeneratedNever();
+            school.Property(c => c.Name).HasMaxLength(SchoolClass.MaxNameLength);
+            school.Property(c => c.Term).HasMaxLength(SchoolClass.MaxTermLength);
+            school.Property(c => c.Code).HasMaxLength(InviteCodes.Length);
+            school.HasIndex(c => c.Code).IsUnique();
+            school.HasIndex(c => c.TeacherId);
+            school.HasOne<Account>().WithMany().HasForeignKey(c => c.TeacherId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<ClassTeam>(team =>
+        {
+            team.ToTable("class_teams");
+            team.Property(t => t.Id).ValueGeneratedNever();
+            team.Property(t => t.Name).HasMaxLength(ClassTeam.MaxNameLength);
+            team.HasOne<SchoolClass>().WithMany().HasForeignKey(t => t.ClassId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<ClassStudent>(student =>
+        {
+            student.ToTable("class_students");
+            student.HasKey(s => new { s.ClassId, s.AccountId });
+            student.HasIndex(s => s.AccountId);
+            student.HasOne<SchoolClass>().WithMany().HasForeignKey(s => s.ClassId).OnDelete(DeleteBehavior.Cascade);
+            student.HasOne<Account>().WithMany().HasForeignKey(s => s.AccountId).OnDelete(DeleteBehavior.Cascade);
+            student.HasOne<ClassTeam>().WithMany().HasForeignKey(s => s.TeamId).OnDelete(DeleteBehavior.SetNull);
+        });
+        builder.Entity<ClassActivity>(activity =>
+        {
+            activity.ToTable("activities");
+            activity.Property(a => a.Id).ValueGeneratedNever();
+            activity.Property(a => a.Name).HasMaxLength(ClassActivity.MaxNameLength);
+            activity.Property(a => a.ScenarioId).HasMaxLength(64);
+            activity.Property(a => a.Format).HasMaxLength(16);
+            activity.Property(a => a.FaultSignal).HasMaxLength(64);
+            activity.Property(a => a.Fault).HasMaxLength(16);
+            activity.HasOne<SchoolClass>().WithMany().HasForeignKey(a => a.ClassId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<ActivityInjection>(injection =>
+        {
+            injection.ToTable("activity_injections");
+            injection.HasKey(i => i.Sequence);
+            injection.Property(i => i.Signal).HasMaxLength(64);
+            injection.Property(i => i.Fault).HasMaxLength(16);
+            injection.Property(i => i.Input).HasMaxLength(64);
+            injection.HasIndex(i => i.ActivityId);
+            injection.HasOne<ClassActivity>().WithMany().HasForeignKey(i => i.ActivityId).OnDelete(DeleteBehavior.Cascade);
+            injection.HasOne<SavedPlant>().WithMany().HasForeignKey(i => i.PlantId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

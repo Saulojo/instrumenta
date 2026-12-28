@@ -5,6 +5,7 @@ import type {
   PlantInviteInfo,
   ReceivedInvite,
   RedeemCodeRequest,
+  RedeemedCode,
   SharingResponse,
 } from './contracts.generated';
 import { request, requestJson } from './request';
@@ -41,8 +42,8 @@ export async function removePerson(plantId: string, accountId: string): Promise<
   });
 }
 
-/** Entra numa planta com um código. */
-export function redeemCode(code: string): Promise<JoinedPlant> {
+/** Entra numa planta ou numa turma com um código (D94). */
+export function redeemCode(code: string): Promise<RedeemedCode> {
   const body: RedeemCodeRequest = { code };
   return requestJson('/api/invites/redeem', { method: 'POST', body });
 }

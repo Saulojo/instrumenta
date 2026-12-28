@@ -188,17 +188,20 @@ internal static class AccountApi
     private static async Task<IResult> Unlink(string provider, HttpContext context, AccountService accounts) =>
         ToResult(await accounts.UnlinkAsync(Current(context), provider));
 
-    private static async Task<IResult> Export(HttpContext context, AccountService accounts, SavedPlants plants, PlantSharing sharing, TimeProvider time)
+    private static async Task<IResult> Export(HttpContext context, AccountService accounts, SavedPlants plants, PlantSharing sharing, ClassDirectory classes, TimeProvider time)
     {
         Account account = Current(context);
         var (shared, sent, received) = await sharing.ExportAsync(account.Id, context.RequestAborted);
+        var (joined, activityPlants) = await classes.ExportAsync(account.Id, context.RequestAborted);
         var export = new AccountExport(
             time.GetUtcNow(),
             await ToDetailsAsync(account, accounts),
             await plants.ExportAsync(account.Id, context.RequestAborted),
             shared,
             sent,
-            received);
+            received,
+            joined,
+            activityPlants);
         return Results.File(JsonSerializer.SerializeToUtf8Bytes(export, ExportJson), "application/json", "instrumenta-conta.json");
     }
 

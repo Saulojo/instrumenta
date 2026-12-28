@@ -155,7 +155,7 @@ internal sealed partial class PlantSocketSession(
             if (!stop.IsCancellationRequested && socket.State == WebSocketState.Open)
             {
                 // A assinatura terminou: a planta foi encerrada.
-                if (plant.EndReason == EndReason.Shutdown && Caller.AccountOf(plant) is not null)
+                if (plant.EndReason == EndReason.Shutdown && plant.Saved)
                 {
                     // O servidor vai reiniciar: a página tenta reconectar, e a planta salva volta de onde parou.
                     await CloseAsync(WebSocketCloseStatus.EndpointUnavailable, "restarting", stop.Token);
@@ -163,7 +163,10 @@ internal sealed partial class PlantSocketSession(
                 else
                 {
                     await SendFatalAsync(
-                        plant.EndReason == EndReason.TimeLimit ? SocketErrorCodes.VisitorTimeOver : SocketErrorCodes.PlantEnded, stop.Token);
+                        plant.EndReason != EndReason.TimeLimit ? SocketErrorCodes.PlantEnded
+                            : plant.Activity is null ? SocketErrorCodes.VisitorTimeOver
+                            : SocketErrorCodes.ActivityClosed,
+                        stop.Token);
                 }
             }
         }
@@ -393,6 +396,7 @@ internal sealed partial class PlantSocketSession(
             SettingsUpdateResult.Applied => null,
             SettingsUpdateResult.SeveralMastersAuthorized => SocketErrorCodes.SeveralMastersAuthorized,
             SettingsUpdateResult.PlantNotRunning => SocketErrorCodes.PlantNotRunning,
+            SettingsUpdateResult.DiagnosticsLocked => SocketErrorCodes.DiagnosticsLocked,
             _ => SocketErrorCodes.InvalidSettings,
         };
     }
@@ -540,7 +544,7 @@ internal sealed partial class PlantSocketSession(
             [.. definition.Outputs.Select(o => OutputInfo(o.Name, plant.Io))],
             [.. disturbances.Select(d => new DisturbanceInfo(d.Input, d.Min, d.Max, d.Unit, d.UnitFactor))],
             plant.AlarmSignals,
-            plant.ExpiresUtc is DateTimeOffset expires ? Math.Max(0, (expires - time.GetUtcNow()).TotalSeconds) : null,
+            plant.Activity is null && plant.ExpiresUtc is DateTimeOffset expires ? Math.Max(0, (expires - time.GetUtcNow()).TotalSeconds) : null,
             plant.PreviousPort);
     }
 

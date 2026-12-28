@@ -15,7 +15,16 @@ export const aboutPath = '/about';
 /** Minhas plantas (T14). */
 export const plantsPath = '/plants';
 
-/** Entrar numa planta com um código de convite. */
+/** Turmas (T16), a turma (T17) e o painel de uma atividade (T18). */
+export const classesPath = '/classes';
+export function classPath(classId: string): string {
+  return `${classesPath}/${encodeURIComponent(classId)}`;
+}
+export function activityLivePath(classId: string, activityId: string): string {
+  return `${classPath(classId)}/activities/${encodeURIComponent(activityId)}/live`;
+}
+
+/** Entrar numa planta ou numa turma com um código. */
 export const joinPath = '/join';
 
 /** Link de convite, para mandar a alguém. O código vai no fragmento, que não chega ao servidor (D81). */
