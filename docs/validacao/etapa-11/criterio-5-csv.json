@@ -1,0 +1,11 @@
+{
+  "lines": [
+    "timeUtc,firstUtc,count,event,author,details",
+    "2026-12-28T16:05:24.715Z,2026-12-28T16:05:24.715Z,1,invite-created,Ana Souza,by=code",
+    "2026-12-28T16:05:24.798Z,2026-12-28T16:05:24.798Z,1,person-joined,Bia Lima,",
+    "2026-12-28T16:05:24.924Z,2026-12-28T16:05:24.874Z,1,disturbance-changed,Bia Lima,signal=FV-103_command; value=65; unit=%",
+    "2026-12-28T16:05:24.960Z,2026-12-28T16:05:24.960Z,1,paused,Ana Souza,step=63",
+    "2026-12-28T16:05:24.996Z,2026-12-28T16:05:24.996Z,1,resumed,Bia Lima,step=63",
+    "2026-12-28T16:05:25.329Z,2026-12-28T16:05:25.329Z,1,setting-changed,Ana Souza,setting=unitId; old=1; new=7"
+  ]
+}
