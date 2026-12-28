@@ -3,7 +3,7 @@
 # Azure Blob Storage. Roda todo dia pelo instrumenta-backup.timer, como o usuário instrumenta; instalado em
 # /usr/local/bin/instrumenta-backup por deploy/postgresql.sh. À mão: sudo systemctl start instrumenta-backup
 #
-# Fora do backup: os CSV dos ensaios (ficam só na VM) e as chaves de sessão (sem elas, as pessoas entram de novo).
+# Fora do backup: os ensaios gravados (ficam só na VM) e as chaves de sessão (sem elas, as pessoas entram de novo).
 # As cópias da VM vencem aqui; as do Azure, pela regra de ciclo de vida da conta de armazenamento, porque a chave que
 # a VM tem só cria arquivos: quem invadir a VM não lê nem apaga as cópias de lá.
 set -euo pipefail

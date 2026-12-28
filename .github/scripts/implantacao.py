@@ -4,6 +4,8 @@
 Instala com deploy/instalar.sh e o pacote com deploy/atualizar.sh, cria uma conta e uma planta salva pelo site
 (HTTPS do Caddy), faz o backup com o envio a um "Azure" de mentira, muda o banco e restaura. Confere que a conta e a
 planta voltam iguais, que o banco não escuta na rede e que a restauração não troca um banco com contas sem pedir.
+Grava também um ensaio e confere que ele é compactado, baixado igual, descompactado para voltar de versão e excluído
+(Etapa 12B).
 
 Uso: sudo python3 .github/scripts/implantacao.py <pacote .tar.gz>
 """
@@ -28,6 +30,7 @@ SITE = "https://localhost"
 PASSWORD = "uma frase de teste"  # valor de teste, num servidor que some com o CI
 MAILS = "/var/lib/instrumenta/emails"
 SETTINGS = "/etc/instrumenta/instrumenta.env"
+RECORDINGS = "/var/lib/instrumenta/recordings"
 uploads: dict[str, bytes] = {}
 
 
@@ -75,6 +78,12 @@ class Browser:
         except urllib.error.HTTPError as error:
             return error.code, None
 
+    def download(self, path):
+        with self._open(SITE + path, timeout=20) as response:
+            content = response.read()
+            assert int(response.headers["Content-Length"]) == len(content), response.headers
+            return content
+
     def ok(self, method, path, body=None):
         status, content = self.call(method, path, body)
         assert status < 300, f"{method} {path}: {status}"
@@ -113,6 +122,44 @@ def wait_for_accounts():
     raise AssertionError("as contas não ficaram prontas")
 
 
+def wait_for_file(path):
+    for _ in range(100):
+        if os.path.exists(path):
+            return
+        time.sleep(0.2)
+    raise AssertionError(f"{path} não apareceu; há {os.listdir(RECORDINGS)}")
+
+
+def check_compaction(ana):
+    """Um ensaio terminado é compactado; o roteiro de volta o devolve em CSV; excluir a planta não deixa nada."""
+    plant = ana.ok("POST", "/api/plants", {"scenarioId": "caldeira", "name": "Com ensaio", "record": True})
+    url = f"/api/plants/{plant['id']}"
+    csv = f"{RECORDINGS}/{plant['id'].replace('-', '')}.csv"
+    time.sleep(2)
+    ana.ok("POST", url + "/hibernate")
+    wait_for_file(csv + ".gz")
+    (trial,) = ana.ok("GET", url + "/trials")
+    content = ana.download(f"{url}/trials/{trial['id']}")
+    assert content.startswith(b"#format=") and len(content) == trial["sizeBytes"], trial
+    assert not os.path.exists(csv) and os.path.getsize(csv + ".gz") < len(content)
+    owner = os.stat(csv + ".gz").st_uid
+
+    # Antes de voltar à versão anterior, que só vê CSV. Aqui a mesma versão sobe de novo, e volta a compactar.
+    run("deploy/descompactar-ensaios.sh")
+    assert run("systemctl", "is-active", "--quiet", "instrumenta", check=False).returncode != 0, "o serviço devia estar parado"
+    assert os.listdir(RECORDINGS) == [os.path.basename(csv)], os.listdir(RECORDINGS)
+    assert os.stat(csv).st_uid == owner
+    with open(csv, "rb") as file:
+        assert file.read() == content
+    run("systemctl", "start", "instrumenta")
+    wait_for_accounts()
+    wait_for_file(csv + ".gz")
+    assert ana.download(f"{url}/trials/{trial['id']}") == content
+
+    ana.ok("DELETE", url)
+    assert os.listdir(RECORDINGS) == [], os.listdir(RECORDINGS)
+
+
 def install_again():
     run("deploy/instalar.sh", "localhost", "127.0.0.1", "velho.localhost", REDE_SSH="any")
 
@@ -139,6 +186,7 @@ def main():
     assert "\nAccounts__PublicUrl=https://localhost\n" in settings, settings
     with open(SETTINGS, "a", encoding="utf-8") as file:
         file.write(f"\nAccounts__Mail__PickupDirectory={MAILS}\n")
+        file.write("Simulation__Instances__RecordingCompaction__StartDelay=00:00:01\n")
     azure = http.server.ThreadingHTTPServer(("127.0.0.1", 9000), FakeAzure)
     threading.Thread(target=azure.serve_forever, daemon=True).start()
     with open("/etc/instrumenta/backup.env", "a", encoding="utf-8") as file:
@@ -155,6 +203,7 @@ def main():
 
     ana = Browser()
     ana.sign_up("ana@exemplo.org")
+    check_compaction(ana)
     plant = ana.ok("POST", "/api/plants", {"scenarioId": "caldeira", "name": "Bancada 3"})
     time.sleep(2)
     ana.ok("POST", f"/api/plants/{plant['id']}/hibernate")

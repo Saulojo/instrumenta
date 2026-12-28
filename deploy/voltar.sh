@@ -3,7 +3,8 @@
 # /opt/instrumenta/anterior, reinicia o serviço e espera o /api/health. Rodar de novo desfaz a volta.
 #
 # Atenção: reiniciar o serviço encerra as plantas de visitantes; as salvas hibernam e voltam de onde pararam. O banco
-# não volta: se a versão nova mudou as tabelas, veja "Atualizar e voltar" em docs/implantacao.md.
+# não volta: se a versão nova mudou as tabelas, veja "Atualizar e voltar" em docs/implantacao.md. Uma versão anterior à
+# Etapa 12B não abre os ensaios compactados: rode antes deploy/descompactar-ensaios.sh.
 #
 # Uso: sudo deploy/voltar.sh
 set -euo pipefail
