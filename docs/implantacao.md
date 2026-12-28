@@ -338,11 +338,13 @@ As senhas e os segredos vão só no `/etc/instrumenta/instrumenta.env`, digitado
 2. Em **Domains** → **Add Domain**, digite `instrumentalab.com` e escolha a região São Paulo (`sa-east-1`). Não ligue o rastreamento de cliques nem o de aberturas: ele troca o endereço do botão, que leva o código da conta, e parece golpe para o Outlook.
 3. Crie na Porkbun (1.4) os registros que ele mostra, copiando os valores. Os do domínio já existentes ficam como estão:
 
-   | Type | Host | Answer | Priority |
-   | --- | --- | --- | --- |
-   | TXT | `resend._domainkey` | o valor que começa com `p=` | |
-   | MX | `send` | o valor que começa com `feedback-smtp` | 10 |
-   | TXT | `send` | o valor que começa com `v=spf1` | |
+   | Type | Host | Answer |
+   | --- | --- | --- |
+   | TXT | `resend._domainkey` | o valor que começa com `p=` |
+   | CNAME | `rsend` | o valor que começa com `rsend-` |
+   | CNAME | `send` | o valor que começa com `send.` |
+
+   Os nomes são os de 28/12/2026; se a página mostrar outros, siga a página. Deixe **Enable receiving** desligado: ele pede um MX no domínio.
 
 4. Crie o DMARC, se ainda não houver: TXT, *Host* `_dmarc`, valor `v=DMARC1; p=none;`.
 5. No Resend, peça a verificação do domínio. Costuma levar até 15 minutos.
