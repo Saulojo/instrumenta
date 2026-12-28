@@ -338,7 +338,7 @@ As senhas e os segredos vão só no `/etc/instrumenta/instrumenta.env`, digitado
 2. Em **Settings** → **Senders, domains, IPs** → **Domains**, acrescente `instrumentalab.com` e escolha a configuração manual. O Brevo mostra os registros a criar: um código (TXT no domínio), a assinatura DKIM (dois CNAME, `brevo1._domainkey` e `brevo2._domainkey`, ou um TXT) e o DMARC (TXT em `_dmarc`).
 3. Crie cada um na Porkbun (1.4), copiando o tipo e o valor. Em *Host* vai só o começo do nome (`brevo1._domainkey`), sem `.instrumentalab.com`; para o código, *Host* fica vazio. Volte ao Brevo e peça a verificação.
 4. Em **Senders**, acrescente o remetente `Instrumenta`, `nao-responda@instrumentalab.com`. Com o domínio verificado, essa caixa postal não precisa existir.
-5. Em **Settings** → **SMTP & API** → **SMTP**, copie o *login* (termina em `smtp-brevo.com`; não é o seu e-mail) e gere uma **SMTP key**, que não é a *API key*. Se a chave tiver restrição de IP, autorize o IP da VM.
+5. Em **Settings** → **SMTP & API** → **SMTP**, copie o *login* (termina em `smtp-brevo.com`; não é o seu e-mail) e gere uma **SMTP key**, que não é a *API key*. Se a chave tiver restrição de IP, autorize o IP da VM. Variante *Standard*, validade de 1 ano. A chave também vence depois de 90 dias sem nenhum envio (férias longas): se os e-mails pararem, gere outra e troque a senha na VM.
 6. Na VM, preencha as três primeiras linhas; a do remetente já vem pronta:
 
    ```bash
