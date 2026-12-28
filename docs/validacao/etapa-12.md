@@ -1,6 +1,6 @@
 # Validação — Etapa 12: Turmas e painel do professor
 
-> **Concluída em 28/12/2026**, com a confirmação do autor. Os cinco critérios foram verificados, o de desempenho também na VM; as decisões são a D87 a D97. Falta publicar na VM.
+> **Concluída em 28/12/2026**, com a confirmação do autor. Os cinco critérios foram verificados, o de desempenho também na VM; as decisões são a D87 a D97. Publicada em <https://instrumentalab.com> no mesmo dia.
 
 - Branch: `etapa-12-turmas`
 - Evidências: `docs/validacao/etapa-12/` e `docs/validacao/img/etapa-12-*.png`
@@ -97,11 +97,24 @@ dotnet run -c Release --project server/src/Instrumenta.SimRun -- carga-turma --s
 - Não há a aba "Ensaios" da turma: a exportação fica no painel e no menu de cada atividade.
 - A tendência de cada cartão começa quando o professor abre o painel.
 
+## Publicação na VM
+
+Em 28/12/2026, com o pacote `instrumenta-0.1.0-eef246c7-linux-x64` (commit do merge do pull request), por `deploy/atualizar.sh`, sem nenhuma planta aberta:
+
+| O quê | Resultado |
+| --- | --- |
+| Backup antes | `instrumenta-20261228T185440Z.dump`, na VM e no Azure |
+| Migração `Classes` | Aplicada; 2 contas, 2 plantas e 5 ensaios antes e depois |
+| Limite de plantas (D95) | De 40 para 100 em `/etc/instrumenta/instrumenta.env` |
+| Pela internet | Planta de visitante com um mestre Modbus por 30 s: 564 requisições, 0 erros, atraso do passo p99 de 1,06 ms. O guia "Turmas" está na Documentação, e Turmas sem conta leva a Entrar |
+| Registro do servidor | Nenhum aviso nem erro; nenhum reinício |
+
+Turmas com contas reais não foram usadas na produção: o fluxo inteiro foi verificado no Playwright e no ensaio com o servidor temporário.
+
 ## Limites conhecidos
 
 - O professor vê o nome de exibição que o aluno escolheu, e não o e-mail (D94).
 - Com a deriva, a medição passa da faixa depois de muito tempo; o mestre a lê saturada em 20,5 mA, como num transmissor real.
-- Na VM em produção, o limite continua 40 até a publicação desta etapa; o novo valor, 100, já está em `deploy/instrumenta.env.exemplo`.
 
 ## Decisões
 
