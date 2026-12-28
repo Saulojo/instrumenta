@@ -1,0 +1,27 @@
+Criando 31 contas...
+30 plantas abertas em 971 ms. Ligando páginas, mestres e painel...
+Medindo o atraso do painel...
+Injetando em todas...
+Abrindo outras 30 plantas...
+Encerrando a atividade e esperando a compactação...
+
+Servidor: http://127.0.0.1:5300/ (Ubuntu 24.04.5 LTS, X64, 2 processadores)
+30 alunos, cada um com planta, página e mestre; 1200.1 s medidos; 722514 varreduras, 0 erros
+Todos abriram a planta ao mesmo tempo em 971 ms
+Painel: 1200 mensagens, intervalo máx. 1010 ms, 9.3 kB cada
+Laço: atraso p99 1.10 ms, máx. 36.94 ms; 0 ciclos descartados; memória do processo 215 MB
+ZIP: 30 arquivos, 69.9 MB em 2042 ms; gravação de 17.6 MB por hora por planta
+Retirar de todas: p50 41 ms, máx. 76 ms
+
+[OK] mudança numa planta até o painel: p50 714 ms, máx. 998 ms em 60 medidas (meta <= 2000 ms)
+[OK] CPU do servidor: 37.2 % de um núcleo (meta < 50 %)
+[OK] injeção em todas até o último mestre ler a falha: p50 45 ms, máx. 169 ms em 5 rodadas de 30 plantas (meta <= 1000 ms)
+[OK] um arquivo por planta, com o nome do aluno
+[OK] nenhum mestre caiu
+Compactação (Etapa 12B): 30 ensaios da atividade em 18.3 s, com outras 30 plantas em uso; 0 ensaios antigos no mesmo período
+CPU do servidor: 62.0 % de um núcleo antes, 55.6 % durante; memória do processo 234 MB
+[OK] disco: de 177.8 para 44.2 MB, 24.9 % (meta <= 40 %)
+[OK] atraso do passo p99: 3.76 ms antes, 1.85 ms durante (máx. 68.3 ms, 56386 passos; meta < 5 ms); 0 ciclos descartados
+[OK] nenhum mestre das outras plantas caiu
+Compactados: 30; avisos de compactação: 0
+terminou

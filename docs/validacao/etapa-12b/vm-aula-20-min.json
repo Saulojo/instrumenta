@@ -1,0 +1,81 @@
+{
+  "StartedAt": "2026-12-28T19:46:24.7424461+00:00",
+  "Server": "http://127.0.0.1:5300/",
+  "Os": "Ubuntu 24.04.5 LTS",
+  "Architecture": "X64",
+  "ProcessorCount": 2,
+  "Students": 30,
+  "WallSeconds": 1200.1037215,
+  "OpenAllMs": 970.9056,
+  "PanelDelay": {
+    "Count": 60,
+    "P50Ms": 714.3,
+    "P95Ms": 939.9,
+    "MaxMs": 997.8
+  },
+  "PanelMessages": 1200,
+  "PanelMaxIntervalMs": 1009.8359,
+  "PanelMeanBytes": 9513.390833333333,
+  "Injection": {
+    "Count": 150,
+    "P50Ms": 45.1,
+    "P95Ms": 158.8,
+    "MaxMs": 168.5
+  },
+  "Removal": {
+    "Count": 150,
+    "P50Ms": 41.2,
+    "P95Ms": 65,
+    "MaxMs": 75.8
+  },
+  "InjectionRounds": 5,
+  "CpuOfOneCore": 0.3722878466824657,
+  "ProcessWorkingSetMb": 215.1015625,
+  "Lateness": {
+    "Count": 3602500,
+    "MeanMs": 0.6218281179608524,
+    "P50Ms": 0.64,
+    "P99Ms": 1.1,
+    "MaxMs": 36.935818
+  },
+  "DroppedCycles": 0,
+  "MasterScans": 722514,
+  "MasterErrors": 0,
+  "ExportFiles": 30,
+  "ExportFilesMatch": true,
+  "ExportMb": 69.90223026275635,
+  "ExportMs": 2041.9881,
+  "RecordingMbPerHour": 17.62825119492752,
+  "Compaction": {
+    "Trials": 30,
+    "OtherPlants": 30,
+    "Backlog": 0,
+    "Seconds": 18.2680773,
+    "CsvMb": 177.84073066711426,
+    "DiskMb": 44.21372032165527,
+    "LatenessBefore": {
+      "Count": 60660,
+      "P99Ms": 3.76,
+      "MaxMs": 61.19
+    },
+    "LatenessDuring": {
+      "Count": 56386,
+      "P99Ms": 1.85,
+      "MaxMs": 68.34
+    },
+    "CpuBefore": 0.6200170758962646,
+    "CpuDuring": 0.556044186772968,
+    "ProcessWorkingSetMb": 233.58203125,
+    "DroppedCycles": 0,
+    "MasterErrors": 0,
+    "DiskFraction": 0.2486141400555499,
+    "DiskMet": true,
+    "LatenessMet": true,
+    "AllMet": true
+  },
+  "PanelMet": true,
+  "CpuMet": true,
+  "InjectionMet": true,
+  "ExportMet": true,
+  "AllMet": true
+}

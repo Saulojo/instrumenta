@@ -27,29 +27,31 @@
 | # | Critério | Como foi verificado | Resultado |
 | --- | --- | --- | --- |
 | 1 | O CSV baixado é idêntico ao original, e a reprodução gera a mesma cópia; o mesmo para cada arquivo do ZIP | `AfterTheUpdate_EveryDownloadIsTheSame_AndDeletingLeavesNothing`: baixa tudo de um servidor que ainda não compacta, sobe outro com o mesmo banco e as mesmas pastas, espera a compactação e baixa de novo: CSV do professor, CSV do aluno com a atividade aberta e ZIP. Compara byte a byte, com nome, tipo e tamanho, e reproduz cada CSV | Passa |
-| 2 | Os ensaios de uma turma ocupam no máximo 40% | `simrun carga-turma`, com 30 alunos; o tamanho original vem do CSV descompactado no ZIP | Passa: 25,2% no PC e na VM (de 4,7 para 1,2 MB) |
-| 3 | Encerrar uma atividade com 30 plantas não atrasa as outras: p99 abaixo de 5 ms, na VM | Mesmo ensaio: encerra a atividade com outras 30 plantas em uso, com página e mestre. Na mesma fila, 85 ensaios antigos, 1 GB | Passa: p99 de 1,31 ms durante os 123 s de compactação, contra 1,19 ms antes (`vm-ensaios-antigos.log`) |
+| 2 | Os ensaios de uma turma ocupam no máximo 40% | `simrun carga-turma`, com 30 alunos; o tamanho original vem do CSV descompactado no ZIP | Passa: 24,9% na VM, numa aula de 20 minutos (de 177,8 para 44,2 MB); 25,2% nas rodadas curtas, no PC e na VM |
+| 3 | Encerrar uma atividade com 30 plantas não atrasa as outras: p99 abaixo de 5 ms, na VM | Mesmo ensaio: encerra a atividade com outras 30 plantas em uso, com página e mestre. Duas rodadas: uma aula de 20 minutos, e uma curta com 85 ensaios antigos, 1 GB, na mesma fila | Passa: p99 de 1,85 ms durante a compactação da aula (18 s; `vm-aula-20-min.log`) e de 1,31 ms com os antigos (123 s; `vm-ensaios-antigos.log`) |
 | 4 | Depois de excluir conta, planta ou turma, não resta arquivo | `DeletingAccountsAndClasses_TakesThePlantsAndTheTrials` e `DeletingTheAccount_RemovesItsPlants_AndOnlyThem`, com e sem compactação; planta e turma no teste do critério 1; `DeletedInTheMiddleOfTheCompaction_LeavesNothing` e `DeletedAtAnyMoment_…` (300 exclusões em momentos sorteados) | Passa |
 | 5 | Interrompido no meio, nenhum ensaio se perde nem fica em dobro | `etapa-12b/queda.py`: o servidor de verdade morto à força 20 vezes, 17 delas no meio de uma compactação, com 40 ensaios. `AfterACrash_NoTrialIsLostOrDoubled` cobre cada estado possível do disco | Passa (`queda-pc.log`) |
 | 6 | Na VM, os ensaios antigos continuam baixando, e a volta foi ensaiada | O roteiro passou no CI, no job de implantação: ensaio compactado, baixado igual, descompactado e excluído. Falta na VM em produção | **Falta** |
 
 ## Números
 
-| Medida | PC | VM, com 1 GB de ensaios antigos |
-| --- | --- | --- |
-| Ensaios compactados no período | 30 da atividade e 20 antigos, em 31 s | 30 da atividade e 85 antigos, em 123 s |
-| Disco, os da atividade | 25,2% | 25,2% |
-| Atraso do passo p99, antes e durante | 0,74 e 0,70 ms | 1,19 e 1,31 ms |
-| Atraso máximo durante | 3,5 ms | 5,1 ms |
-| Ciclos descartados; mestres que caíram | 0; 0 | 0; 0 |
-| CPU do servidor durante, com as outras 30 plantas | 30,5% de um núcleo | 48,0% |
-| Memória do processo | 230 MB | 240 MB |
+| Medida | PC | VM, aula de 20 minutos | VM, 1 GB de ensaios antigos |
+| --- | --- | --- | --- |
+| Compactados no período | 30 da atividade e 20 antigos, em 31 s | 30 da atividade, em 18 s | 30 da atividade e 85 antigos, em 123 s |
+| Disco, os da atividade | 25,2% | 24,9% | 25,2% |
+| Atraso do passo p99, antes e durante | 0,74 e 0,70 ms | 3,76 e 1,85 ms | 1,19 e 1,31 ms |
+| Atraso máximo durante | 3,5 ms | 68,3 ms | 5,1 ms |
+| Ciclos descartados; mestres que caíram | 0; 0 | 0; 0 | 0; 0 |
+| CPU do servidor antes e durante | 33,6% e 30,5% de um núcleo | 62,0% e 55,6% | 76,0% e 48,0% |
+| Memória do processo | 230 MB | 234 MB | 240 MB |
+
+O "antes" são os 10 s logo depois de abrir as outras 30 plantas. Na aula, um passo isolado atrasou 68,3 ms no período em que a atividade encerrou; a causa não foi investigada, e o laço recuperou sem descartar ciclos.
 
 Na VM, o servidor e o banco são temporários, só no loopback (`etapa-12b/medir-na-vm.sh`), sem planta aberta na produção.
 
-A rodada da VM reprovou numa meta que é da Etapa 12, a da CPU com 30 alunos: 68,9% de um núcleo nos primeiros 26 s, medidos antes da compactação, com o servidor recém-iniciado (lá, 54,6% nessa condição e 35% depois de aquecido).
+A CPU com 30 alunos, meta da Etapa 12 (abaixo de 50% de um núcleo), ficou em 37,2% na aula de 20 minutos. Na rodada curta deu 68,9%, medidos nos primeiros 26 s de um servidor recém-iniciado, antes da compactação: o mesmo efeito visto na Etapa 12 (54,6% ao subir, 35% depois).
 
-CI: [rodada 52366957461](https://github.com/Saulojo/instrumenta/actions/runs/52366957461), verde em todos os jobs.
+CI: [rodada 52366957461](https://github.com/Saulojo/instrumenta/actions/runs/52366957461) (commit `50c0ea8`), verde em todos os jobs.
 
 | Suíte (PC, 28/12/2026) | Resultado |
 | --- | --- |
