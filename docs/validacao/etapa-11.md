@@ -22,7 +22,7 @@ O texto do plano ainda pedia papéis (dono, operador, observador), que a D46 tin
 | A | `c337eed` | Tabelas `plant_members` e `plant_invites`, convites por código e por e-mail, revogação na hora |
 | B | `31134c8` | Presença, conflito entre mestres, log com o autor de todas as ações e CSV (WebSocket versão 6) |
 | C | `3265452` | Telas T15, T14 e `/join`, avisos, guia "Compartilhar uma planta" |
-| Conexões | depois da validação | Vagas separadas para mestres e para quem espera (D86); ponta a ponta em lotes no CI |
+| Conexões | `4c5962e` | Vagas separadas para mestres e para quem espera (D86); ponta a ponta em lotes no CI |
 
 ## Critérios
 
@@ -47,7 +47,7 @@ O texto do plano ainda pedia papéis (dono, operador, observador), que a D46 tin
 | `npm run e2e` | 20 de 20 |
 | Telas com o axe | todas passam, com 6 capturas novas; a comparação com as de referência roda no CI |
 
-CI: [rodada 52333252142](https://github.com/Saulojo/instrumenta/actions/runs/52333252142) (commit `3265452`), 13 de 13 verificações, em Windows, Linux x64 e Linux ARM, com o ponta a ponta completo. Ela gerou as capturas de referência (6 novas e 16 mudadas), conferidas antes de entrar no repositório; as rodadas seguintes comparam com elas.
+CI: [rodada 52336510579](https://github.com/Saulojo/instrumenta/actions/runs/52336510579) (commit `4c5962e`, com a correção das conexões), 13 de 13 verificações, em Windows, Linux x64 e Linux ARM, com as telas comparadas às capturas de referência. A escrita no monitor voltou a 65 ms de mediana e 119 ms no máximo. As capturas (6 novas e 16 mudadas) saíram da [rodada 52333252142](https://github.com/Saulojo/instrumenta/actions/runs/52333252142) e foram conferidas antes de entrar.
 
 ## Achados
 
