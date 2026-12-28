@@ -1,0 +1,18 @@
+{
+  "mbitPerS": 50,
+  "latencyMs": 60,
+  "first": {
+    "seconds": 2.147,
+    "transferredBytes": 4972912
+  },
+  "second": {
+    "seconds": 1.037,
+    "transferredBytes": 1340
+  },
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Ti (0x00002803) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "framesPerS": 60.333333333333336,
+  "size": [
+    1920,
+    1080
+  ]
+}
