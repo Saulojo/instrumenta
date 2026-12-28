@@ -32,6 +32,11 @@ internal static class SimulationApi
         plants.MapPlantSocket();
 
         app.MapGet("/api/simulation/metrics", (RealTimeLoop loop) => ToResponse(loop.GetMetrics()));
+        app.MapGet("/api/simulation/lateness", (RealTimeLoop loop) =>
+        {
+            long[] counts = loop.GetLatenessCounts(out double bucketMs);
+            return new LoopLatenessResponse(bucketMs, counts);
+        });
         app.MapGet("/api/simulation/host", HostMetrics.Read);
     }
 

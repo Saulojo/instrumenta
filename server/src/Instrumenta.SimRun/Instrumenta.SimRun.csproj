@@ -8,6 +8,7 @@
   <ItemGroup>
     <!-- O ensaio de carga pela rede é testado contra o servidor em memória. -->
     <InternalsVisibleTo Include="Instrumenta.Server.Tests" />
+    <InternalsVisibleTo Include="Instrumenta.SimRun.Tests" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Instrumenta.Contracts\Instrumenta.Contracts.csproj" />
