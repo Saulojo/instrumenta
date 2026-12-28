@@ -398,11 +398,11 @@ Vale perguntar à TI já se a rede do laboratório deixa sair conexões para a f
 
 #### Etapa 9C — Hospedagem permanente
 
-*(Criada em 16/12/2026, D10: o Azure for Students da 9A é temporário, e a abertura pública precisa de um servidor sem prazo para acabar.)*
+*(Criada em 16/12/2026, D10: o Azure for Students da 9A é temporário, e a abertura pública precisa de um servidor sem prazo para acabar. Adiada em 28/12/2026 para o fim do projeto, com a Etapa 13, enquanto a obtenção da hospedagem está em andamento, D102.)*
 
 **Objetivo:** o servidor numa hospedagem permanente, que atenda à RNF07 (4 GB de RAM e 4 núcleos virtuais), antes da abertura pública.
 
-**Depende de:** Etapa 9A; do orientador e da universidade (ou de quem fornecer a hospedagem). Começa com o projeto pronto ou quase (por volta da Etapa 12), mas os pedidos que demoram (programas de créditos, TI da universidade) podem sair antes. Precisa estar concluída antes da Etapa 13.
+**Depende de:** Etapa 9A; do orientador e da universidade (ou de quem fornecer a hospedagem). É uma das últimas etapas do projeto (D102), mas os pedidos que demoram (programas de créditos, TI da universidade) podem sair antes. Precisa estar concluída antes da Etapa 13.
 
 **Escopo**
 
@@ -617,7 +617,7 @@ Ao fim da Fase 2, qualquer pessoa, de qualquer lugar, cria conta (ou entra como 
 
 **Objetivo:** o site pronto para qualquer pessoa, em três idiomas, com limites que protegem o servidor.
 
-**Depende de:** Etapas 12 e 12B, e Etapa 9C (o site precisa estar na hospedagem permanente antes de abrir ao público).
+**Depende de:** Etapas 12 e 12B, e Etapa 9C (o site precisa estar na hospedagem permanente antes de abrir ao público). Como a 9C ficou para o fim do projeto (D102), esta também; as Fases 3 e 4 não esperam por ela.
 
 **Escopo**
 
