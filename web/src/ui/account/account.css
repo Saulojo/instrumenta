@@ -1,0 +1,167 @@
+/* Contas (Etapa 10): entrar e criar conta (T13), minhas plantas (T14) e a página da conta. Só tokens. */
+.auth {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-6) var(--space-12);
+}
+
+.auth__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  border: var(--line-width-border) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.auth__card p {
+  margin: 0;
+}
+
+.auth__card .ui-segmented {
+  display: flex;
+}
+
+.auth__card .ui-segmented__option {
+  flex: 1;
+}
+
+.auth__title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--font-line-height-tight);
+}
+
+.auth__note,
+.auth__divider {
+  color: var(--color-text-muted);
+}
+
+.auth__divider {
+  text-align: center;
+}
+
+.auth__providers,
+.auth__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.auth__providers {
+  gap: var(--space-2);
+}
+
+.auth__form .ui-input {
+  width: 100%;
+}
+
+.auth__form p {
+  margin: 0;
+}
+
+.auth__wide {
+  justify-content: center;
+  width: 100%;
+}
+
+.auth__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.auth__visitor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  text-align: center;
+  color: var(--color-text-muted);
+}
+
+.auth__visitor a,
+.my-plants th a {
+  border-radius: var(--radius-sm);
+  color: var(--color-accent);
+}
+
+.auth__visitor a:focus-visible {
+  outline: var(--line-width-focus) solid var(--color-focus);
+  outline-offset: var(--line-width-focus);
+}
+
+.my-plants__header {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* O menu da linha abre por cima do que vem abaixo da tabela: sem a caixa de rolagem, que o cortaria. */
+.my-plants .ui-table-wrap {
+  overflow: visible;
+}
+
+/* Tela estreita: sem rolagem horizontal, ficam a planta, a situação e as ações. */
+@media (width <= 48rem) {
+  .my-plants :is(th, td):nth-child(3),
+  .my-plants :is(th, td):nth-child(4) {
+    display: none;
+  }
+}
+
+.my-plants__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.trials {
+  width: min(52rem, 100%);
+}
+
+.account {
+  max-width: 48rem;
+}
+
+.account__facts {
+  margin: 0 0 var(--space-4);
+}
+
+.account__since {
+  margin: var(--space-4) 0 0;
+}
+
+.account__facts dt {
+  color: var(--color-text-muted);
+}
+
+.account__facts dd {
+  margin: 0;
+}
+
+.account .auth__form {
+  max-width: 24rem;
+}
+
+.account__logins {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account__login {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}

@@ -3,8 +3,8 @@
 # 443); o Modbus escuta em todas as interfaces, na faixa de portas de planta.
 [Unit]
 Description=Instrumenta (site, WebSocket e Modbus TCP)
-Wants=network-online.target
-After=network-online.target
+Wants=network-online.target postgresql.service
+After=network-online.target postgresql.service
 
 [Service]
 Type=exec
@@ -15,16 +15,17 @@ ExecStart=/opt/instrumenta/atual/Instrumenta.Server
 EnvironmentFile=/etc/instrumenta/instrumenta.env
 SyslogIdentifier=instrumenta
 
-# Reinício em falha e parada limpa: o SIGTERM encerra as plantas e as threads do laço (Etapa 5).
+# Reinício em falha e parada limpa: o SIGTERM para o laço (Etapa 5) e guarda as plantas salvas no banco (Etapa 10),
+# o que pode levar até 20 s com o banco lento.
 Restart=always
 RestartSec=2
 KillSignal=SIGTERM
-TimeoutStopSec=20
+TimeoutStopSec=45
 
 # Uma conexão por mestre e por navegador; folga para o ensaio de carga crescente.
 LimitNOFILE=65536
 
-# Endurecimento: só /var/lib/instrumenta (gravações dos ensaios) é gravável. MemoryDenyWriteExecute fica
+# Endurecimento: só /var/lib/instrumenta (gravações dos ensaios e chaves) é gravável. MemoryDenyWriteExecute fica
 # desligado porque o JIT do .NET precisa de memória gravável e executável.
 NoNewPrivileges=true
 PrivateTmp=true

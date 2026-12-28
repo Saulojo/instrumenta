@@ -249,6 +249,14 @@
   color: var(--color-text-muted);
 }
 
+.create-plant__visitor {
+  margin: 0;
+}
+
+.create-plant__visitor a {
+  color: var(--color-accent);
+}
+
 .create-plant__details {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-sm);
@@ -324,6 +332,17 @@
   max-width: 36rem;
   margin: 0;
   font-size: var(--font-size-md);
+  color: var(--color-text-muted);
+}
+
+.home__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.home__limit {
+  margin: 0;
   color: var(--color-text-muted);
 }
 

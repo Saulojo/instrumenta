@@ -141,7 +141,7 @@ public sealed class PlantFeedTests : IDisposable
         Step(plant, 10);
         _manager.End(plant.Id);
         string[] lines = File.ReadAllLines(plant.RecordingPath!);
-        Assert.Equal("#format=instrumenta-recording/2", lines[0]);
+        Assert.Equal("#format=instrumenta-recording/3", lines[0]);
         Assert.StartsWith("1,0.01,", lines.First(l => char.IsDigit(l[0])), StringComparison.Ordinal);
     }
 

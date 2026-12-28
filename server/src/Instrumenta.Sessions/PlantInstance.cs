@@ -37,7 +37,18 @@ public enum EndReason
 
     /// <summary>O servidor está encerrando.</summary>
     Shutdown,
+
+    /// <summary>Chegou ao prazo de uma planta de visitante (<see cref="PlantInstance.ExpiresUtc"/>).</summary>
+    TimeLimit,
 }
+
+/// <summary>Uma gravação de ensaio (RF07) feita nesta sessão da planta.</summary>
+/// <param name="FileName">Nome do arquivo na pasta das gravações.</param>
+/// <param name="StartedUtc">Início.</param>
+/// <param name="EndedUtc">Fim; nulo se ainda está gravando.</param>
+/// <param name="FirstStep">Passo de onde a gravação parte.</param>
+/// <param name="LastStep">Último passo gravado.</param>
+public sealed record RecordingInfo(string FileName, DateTimeOffset StartedUtc, DateTimeOffset? EndedUtc, long FirstStep, long LastStep);
 
 /// <summary>Valor de um sinal externo da planta.</summary>
 public readonly record struct SignalValue(string Name, double Value);
@@ -65,8 +76,8 @@ public sealed record PlantState(
 /// sempre um passo completo. Depois de <see cref="InstanceManager.End"/>, nenhum passo começa.
 /// <para>
 /// "Cliente" é quem mantém a planta em uso (o WebSocket da Etapa 7 e os mestres Modbus autorizados), por
-/// <see cref="AttachClient"/>. Sem cliente, a planta expira depois do tempo configurado desde a última
-/// atividade (D14; até a Etapa 10, expirar é encerrar).
+/// <see cref="AttachClient"/> e <see cref="AttachMaster"/>. Parada além do tempo configurado, a planta expira: a de
+/// visitante acaba, e a salva hiberna (D14; os tempos estão em <see cref="InstanceManagerOptions"/>).
 /// </para>
 /// </remarks>
 public sealed class PlantInstance : IRealTimeStepper
@@ -79,6 +90,7 @@ public sealed class PlantInstance : IRealTimeStepper
     private EndReason? _endReason;
     private string? _faultMessage;
     private int _clientCount;
+    private int _masterCount;
     private DateTimeOffset _lastActivityUtc;
     private readonly List<PlantSubscription> _subscribers = [];
     private readonly PlantAlarms _alarms;
@@ -91,12 +103,19 @@ public sealed class PlantInstance : IRealTimeStepper
     private int _run;
     private long _pausedTicks;
     private readonly Lock _settingsGate = new();
+    private PlantSavedState? _finalState;
+    private int _nextRecording;
+    private readonly List<RecordingInfo> _recordings = [];
 
     /// <param name="recording">Onde gravar o ensaio e de quanto em quanto amostrar; nulo para não gravar.</param>
     /// <param name="publishEverySteps">Um <see cref="PlantSnapshot"/> para os assinantes a cada tantos passos.</param>
     /// <param name="startModbus">
     /// Cria o Modbus da planta, já escutando numa porta; nulo se não houver porta livre, e então a planta não é
     /// criada (<see cref="ModbusPortsExhaustedException"/>). Roda antes de a gravação abrir o arquivo.
+    /// </param>
+    /// <param name="resume">
+    /// Estado de onde continuar (D14); nulo para começar do estado inicial do cenário. Se não servir para o cenário,
+    /// a planta não é criada (<see cref="CheckpointMismatchException"/>).
     /// </param>
     internal PlantInstance(
         Guid id,
@@ -107,7 +126,8 @@ public sealed class PlantInstance : IRealTimeStepper
         int publishEverySteps,
         Func<PlantInstance, PlantModbus?> startModbus,
         TimeProvider time,
-        ILogger logger)
+        ILogger logger,
+        PlantSavedState? resume = null)
     {
         Id = id;
         Scenario = scenario;
@@ -120,12 +140,49 @@ public sealed class PlantInstance : IRealTimeStepper
         Events = new PlantEventLog(time);
         Io = new PlantIo(ScenarioPlant.Create(scenario.Definition, noiseSeed: noiseSeed));
         _alarms = new PlantAlarms(Io.Plant);
+        if (resume is not null)
+        {
+            RestoreState(resume);
+        }
+
         CreatedUtc = time.GetUtcNow();
         _lastActivityUtc = CreatedUtc;
         Modbus = startModbus(this) ?? throw new ModbusPortsExhaustedException();
 
+        if (resume is not null)
+        {
+            // Nenhum mestre foi atendido ainda: a conexão só é respondida depois do pareamento (D38).
+            Modbus.UnitId = resume.UnitId;
+            Modbus.Pairing.TrySetPolicy(resume.MasterPolicy);
+        }
+
         _recording = recording;
-        StartRecording();
+        StartRecording(resume?.Io);
+    }
+
+    /// <summary>
+    /// Estado da planta no momento em que ela foi encerrada, para retomá-la depois (D14); nulo enquanto ela roda e
+    /// se ela parou por falha (o passo que falhou ficou pela metade).
+    /// </summary>
+    public PlantSavedState? FinalState
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _finalState;
+            }
+        }
+    }
+
+    /// <summary>Estado atual, entre dois passos; nulo se a planta não estiver rodando nem pausada.</summary>
+    public PlantSavedState? CaptureState()
+    {
+        MasterPolicy policy = Modbus.Pairing.Policy;
+        lock (_sync)
+        {
+            return CaptureStateLocked(policy);
+        }
     }
 
     /// <summary>
@@ -170,8 +227,35 @@ public sealed class PlantInstance : IRealTimeStepper
     /// <summary>Semente do ruído dos instrumentos (D22, D25).</summary>
     public ulong NoiseSeed { get; }
 
-    /// <summary>Dono da planta; nulo para visitante. Usado a partir da Etapa 10.</summary>
+    /// <summary>Dono: quem pode usar a planta (Etapa 10); nulo para uma planta sem dono.</summary>
     public string? OwnerId { get; }
+
+    /// <summary>Nome dado pelo dono; nulo numa planta sem nome.</summary>
+    public string? Name { get; set; }
+
+    /// <summary>Se a planta é salva: ao encerrar, hiberna.</summary>
+    public bool Saved { get; init; }
+
+    /// <summary>Endereço de onde a planta foi criada, se há limite por endereço.</summary>
+    public string? CreatorAddress { get; init; }
+
+    /// <summary>Quando a planta encerra, mesmo em uso (visitantes); nulo se não tem prazo.</summary>
+    public DateTimeOffset? ExpiresUtc { get; init; }
+
+    /// <summary>Porta que a planta tinha antes, se não estava livre ao retomar (D14).</summary>
+    public int? PreviousPort { get; internal set; }
+
+    /// <summary>Gravações desta sessão, da mais antiga para a mais nova.</summary>
+    public IReadOnlyList<RecordingInfo> Recordings
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return [.. _recordings.Select(r => r.EndedUtc is null ? r with { LastStep = Io.Plant.Clock.StepCount } : r)];
+            }
+        }
+    }
 
     public DateTimeOffset CreatedUtc { get; }
 
@@ -188,7 +272,7 @@ public sealed class PlantInstance : IRealTimeStepper
     public PlantSettings Settings => new(Io.RequestedSettings, Modbus.UnitId, Modbus.Pairing.Policy);
 
     /// <summary>Nome nos logs do laço.</summary>
-    public string Name => $"Planta {Id}";
+    string IRealTimeStepper.Name => $"Planta {Id}";
 
     public InstanceStatus Status
     {
@@ -220,6 +304,18 @@ public sealed class PlantInstance : IRealTimeStepper
             lock (_sync)
             {
                 return _faultMessage;
+            }
+        }
+    }
+
+    /// <summary>Quem está ligado agora: todos os clientes e, entre eles, os mestres Modbus.</summary>
+    internal (int Clients, int Masters) Usage
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return (_clientCount, _masterCount);
             }
         }
     }
@@ -313,18 +409,23 @@ public sealed class PlantInstance : IRealTimeStepper
     }
 
     /// <summary>
-    /// Registra um cliente; enquanto houver algum, a planta não expira. Descartar o objeto devolvido tira o
-    /// cliente e conta como atividade.
+    /// Registra um cliente (uma página aberta). Descartar o objeto devolvido tira o cliente e conta como atividade.
     /// </summary>
-    public IDisposable AttachClient()
+    public IDisposable AttachClient() => Attach(master: false);
+
+    /// <summary>Registra um mestre Modbus autorizado; enquanto houver algum, a planta não expira.</summary>
+    public IDisposable AttachMaster() => Attach(master: true);
+
+    private ClientLease Attach(bool master)
     {
         lock (_sync)
         {
             _clientCount++;
+            _masterCount += master ? 1 : 0;
             _lastActivityUtc = _time.GetUtcNow();
         }
 
-        return new ClientLease(this);
+        return new ClientLease(this, master);
     }
 
     public PlantState GetState()
@@ -462,6 +563,7 @@ public sealed class PlantInstance : IRealTimeStepper
             }
 
             stepCount = Io.Plant.Clock.StepCount;
+            EndRecordingLocked();
             Io.ReplacePlant(ScenarioPlant.Create(Scenario.Definition, noiseSeed: NoiseSeed));
             _alarms.Clear();
             _history.Clear();
@@ -687,18 +789,83 @@ public sealed class PlantInstance : IRealTimeStepper
     private static PlantEventArgument[] WithAuthor(string? author, params PlantEventArgument[] arguments) =>
         string.IsNullOrEmpty(author) ? arguments : [.. arguments, new PlantEventArgument("author", author)];
 
-    /// <summary>Abre o arquivo de gravação do reinício atual. Chamado no construtor ou sob a trava.</summary>
-    private void StartRecording()
+    /// <param name="policy">
+    /// Mestres permitidos, lidos antes de fechar a trava da planta: o pareamento chama a planta
+    /// (<see cref="AttachClient"/>) com a trava dele fechada, e a ordem contrária travaria os dois.
+    /// </param>
+    private PlantSavedState? CaptureStateLocked(MasterPolicy policy)
+    {
+        if (_status is not (InstanceStatus.Running or InstanceStatus.Paused))
+        {
+            return null;
+        }
+
+        return new PlantSavedState(
+            PlantSavedState.CurrentVersion,
+            Scenario.Id,
+            NoiseSeed,
+            _run,
+            _status == InstanceStatus.Paused,
+            Modbus.UnitId,
+            policy,
+            Io.Plant.StateHash().ToString("x16", System.Globalization.CultureInfo.InvariantCulture),
+            Io.Capture());
+    }
+
+    private void RestoreState(PlantSavedState state)
+    {
+        if (state.ScenarioId != Scenario.Id)
+        {
+            throw new CheckpointMismatchException($"o estado salvo é do cenário '{state.ScenarioId}', não de '{Scenario.Id}'.");
+        }
+
+        Io.Restore(state.Io);
+        string hash = Io.Plant.StateHash().ToString("x16", System.Globalization.CultureInfo.InvariantCulture);
+        if (hash != state.StateHash)
+        {
+            throw new CheckpointMismatchException($"o hash do estado restaurado ({hash}) difere do gravado ({state.StateHash}).");
+        }
+
+        _run = state.Run;
+        _status = state.Paused ? InstanceStatus.Paused : InstanceStatus.Running;
+
+        // Pausada, a planta não dá passo: os alarmes que estavam ativos aparecem já.
+        _alarms.Evaluate(Io.Plant, Io.WatchdogTripped, _time);
+    }
+
+    /// <summary>
+    /// Abre o próximo arquivo de gravação da planta: <c>{id}.csv</c>, <c>{id}-1.csv</c>… Uma planta retomada pula os
+    /// que já existem, dos ensaios de antes de hibernar. Chamado no construtor ou sob a trava.
+    /// </summary>
+    /// <param name="initialState">De onde a gravação parte; nulo se for do passo 0.</param>
+    private void StartRecording(PlantIoCheckpoint? initialState = null)
     {
         if (_recording is not var (path, sampleEverySteps))
         {
             return;
         }
 
-        string runPath = _run == 0 ? path : System.IO.Path.ChangeExtension(path, null) + $"-{_run}.csv";
+        string runPath;
+        do
+        {
+            runPath = _nextRecording == 0 ? path : System.IO.Path.ChangeExtension(path, null) + $"-{_nextRecording}.csv";
+            _nextRecording++;
+        }
+        while (File.Exists(runPath));
+
         _recordingFile = new RecordingFile(runPath, _logger);
-        var header = new RecordingHeader(Scenario.Id, NoiseSeed, Scenario.Definition.StepSeconds, sampleEverySteps);
+        var header = new RecordingHeader(Scenario.Id, NoiseSeed, Scenario.Definition.StepSeconds, sampleEverySteps, InitialState: initialState);
         _recorder = new PlantRecorder(Io, header, _recordingFile.WriteLine);
+        long firstStep = Io.Plant.Clock.StepCount;
+        _recordings.Add(new RecordingInfo(System.IO.Path.GetFileName(runPath), _time.GetUtcNow(), null, firstStep, firstStep));
+    }
+
+    private void EndRecordingLocked()
+    {
+        if (_recordings is [.., { EndedUtc: null } current])
+        {
+            _recordings[^1] = current with { EndedUtc = _time.GetUtcNow(), LastStep = Io.Plant.Clock.StepCount };
+        }
     }
 
     private void CompleteRecording(RecordingFile? file)
@@ -784,6 +951,7 @@ public sealed class PlantInstance : IRealTimeStepper
         LoopRegistration? registration;
         RecordingFile? recordingFile;
         PlantSubscription[] subscribers;
+        MasterPolicy policy = Modbus.Pairing.Policy;
         lock (_sync)
         {
             if (_status == InstanceStatus.Ended)
@@ -791,6 +959,8 @@ public sealed class PlantInstance : IRealTimeStepper
                 return false;
             }
 
+            _finalState = CaptureStateLocked(policy);
+            EndRecordingLocked();
             _status = InstanceStatus.Ended;
             _endReason = reason;
             registration = _registration;
@@ -813,16 +983,17 @@ public sealed class PlantInstance : IRealTimeStepper
 
     private static readonly TimeSpan RecordingFlushTimeout = TimeSpan.FromSeconds(5);
 
-    private void DetachClient()
+    private void Detach(bool master)
     {
         lock (_sync)
         {
             _clientCount--;
+            _masterCount -= master ? 1 : 0;
             _lastActivityUtc = _time.GetUtcNow();
         }
     }
 
-    private sealed class ClientLease(PlantInstance owner) : IDisposable
+    private sealed class ClientLease(PlantInstance owner, bool master) : IDisposable
     {
         private int _disposed;
 
@@ -830,7 +1001,7 @@ public sealed class PlantInstance : IRealTimeStepper
         {
             if (Interlocked.Exchange(ref _disposed, 1) == 0)
             {
-                owner.DetachClient();
+                owner.Detach(master);
             }
         }
     }

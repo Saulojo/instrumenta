@@ -37,9 +37,10 @@ internal static class PlantSocketEndpoint
     private static async Task HandleAsync(
         HttpContext context,
         Guid id,
-        InstanceManager manager,
+        PlantDirectory directory,
         PlantSocketOptions options,
-        ILogger<PlantSocketSession> logger)
+        ILogger<PlantSocketSession> logger,
+        TimeProvider time)
     {
         if (!context.WebSockets.IsWebSocketRequest)
         {
@@ -50,9 +51,8 @@ internal static class PlantSocketEndpoint
         using WebSocket socket = await context.WebSockets.AcceptWebSocketAsync(
             new WebSocketAcceptContext { KeepAliveInterval = options.KeepAliveInterval });
 
-        // Até as contas (Etapa 10), o autor das ações da IHM no log é o IP do navegador.
-        string? author = context.Connection.RemoteIpAddress is IPAddress remote ? ModbusTcpServer.Normalize(remote).ToString() : null;
-        var session = new PlantSocketSession(socket, id, manager, options, logger, author);
+        Caller caller = Caller.Of(context);
+        var session = new PlantSocketSession(socket, id, cancel => directory.OpenAsync(caller, id, fromStart: false, cancel), options, logger, caller.Author, time);
         await session.RunAsync(context.RequestAborted);
     }
 }
@@ -76,10 +76,11 @@ internal static class PlantSocketEndpoint
 internal sealed partial class PlantSocketSession(
     WebSocket socket,
     Guid plantId,
-    InstanceManager manager,
+    Func<CancellationToken, Task<PlantResult>> open,
     PlantSocketOptions options,
     ILogger<PlantSocketSession> logger,
-    string? author)
+    string? author,
+    TimeProvider time)
 {
     /// <summary>Maior mensagem aceita do cliente.</summary>
     public const int MaxClientMessageBytes = 4096;
@@ -119,9 +120,11 @@ internal sealed partial class PlantSocketSession(
             return;
         }
 
-        if (!manager.TryGet(plantId, out PlantInstance? plant))
+        // Uma planta salva que estava hibernada é retomada aqui.
+        PlantResult opened = await open(aborted);
+        if (opened.Plant is not { } plant)
         {
-            await SendFatalAsync(SocketErrorCodes.PlantNotFound, aborted);
+            await SendFatalAsync(opened.Error!, aborted);
             return;
         }
 
@@ -139,7 +142,16 @@ internal sealed partial class PlantSocketSession(
             if (!stop.IsCancellationRequested)
             {
                 // A assinatura terminou: a planta foi encerrada.
-                await SendFatalAsync(SocketErrorCodes.PlantEnded, stop.Token);
+                if (plant.EndReason == EndReason.Shutdown && Caller.AccountOf(plant) is not null)
+                {
+                    // O servidor vai reiniciar: a página tenta reconectar, e a planta salva volta de onde parou.
+                    await CloseAsync(WebSocketCloseStatus.EndpointUnavailable, "restarting", stop.Token);
+                }
+                else
+                {
+                    await SendFatalAsync(
+                        plant.EndReason == EndReason.TimeLimit ? SocketErrorCodes.VisitorTimeOver : SocketErrorCodes.PlantEnded, stop.Token);
+                }
             }
         }
         catch (Exception ex) when (ex is OperationCanceledException or WebSocketException or IOException)
@@ -493,7 +505,9 @@ internal sealed partial class PlantSocketSession(
             [.. definition.Inputs.Select(i => InputInfo(i.Name, map, disturbances))],
             [.. definition.Outputs.Select(o => OutputInfo(o.Name, plant.Io))],
             [.. disturbances.Select(d => new DisturbanceInfo(d.Input, d.Min, d.Max, d.Unit, d.UnitFactor))],
-            plant.AlarmSignals);
+            plant.AlarmSignals,
+            plant.ExpiresUtc is DateTimeOffset expires ? Math.Max(0, (expires - time.GetUtcNow()).TotalSeconds) : null,
+            plant.PreviousPort);
     }
 
     private static SignalInfo InputInfo(string name, IoMap map, IReadOnlyList<DisturbanceDefinition> disturbances)

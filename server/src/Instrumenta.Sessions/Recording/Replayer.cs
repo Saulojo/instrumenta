@@ -5,7 +5,7 @@ using Instrumenta.IO;
 namespace Instrumenta.Sessions.Recording;
 
 /// <summary>Resultado de uma reprodução.</summary>
-/// <param name="Steps">Passos simulados.</param>
+/// <param name="Steps">Passos simulados, a partir do início da gravação.</param>
 /// <param name="RowsWritten">Linhas de dados escritas na saída.</param>
 public sealed record ReplayResult(long Steps, long RowsWritten);
 
@@ -39,6 +39,19 @@ public static class Replayer
         }
 
         var io = new PlantIo(ScenarioPlant.Create(scenario, noiseSeed: header.NoiseSeed));
+        if (header.InitialState is { } initialState)
+        {
+            try
+            {
+                io.Restore(initialState);
+            }
+            catch (CheckpointMismatchException ex)
+            {
+                throw new FormatException($"o estado inicial da gravação não serve para este cenário: {ex.Message}");
+            }
+        }
+
+        long firstStep = io.Plant.Clock.StepCount;
         var recorder = new PlantRecorder(io, header, line =>
         {
             output.Write(line);
@@ -86,7 +99,7 @@ public static class Replayer
             StepWith(io, recorder, coils, holding, settings);
         }
 
-        return new ReplayResult(io.Plant.Clock.StepCount, recorder.RowsWritten);
+        return new ReplayResult(io.Plant.Clock.StepCount - firstStep, recorder.RowsWritten);
     }
 
     private static void StepWith(PlantIo io, PlantRecorder recorder, bool[] coils, ushort[] holding, IoSettings settings)
@@ -140,8 +153,26 @@ public static class Replayer
             ulong.Parse(Required(values, "noise_seed"), NumberStyles.None, CultureInfo.InvariantCulture),
             double.Parse(Required(values, "step_s"), NumberStyles.Float, CultureInfo.InvariantCulture),
             int.Parse(Required(values, "sample_every_steps"), NumberStyles.None, CultureInfo.InvariantCulture),
-            format);
+            format,
+            ReadInitialState(values));
         return (header, line.Split(','), linesRead);
+    }
+
+    private static PlantIoCheckpoint? ReadInitialState(Dictionary<string, string> values)
+    {
+        if (!values.TryGetValue(PlantRecorder.InitialStateKey, out string? json))
+        {
+            return null;
+        }
+
+        try
+        {
+            return CheckpointJson.Deserialize<PlantIoCheckpoint>(json);
+        }
+        catch (CheckpointMismatchException ex)
+        {
+            throw new FormatException($"cabeçalho com estado inicial inválido: {ex.Message}");
+        }
     }
 
     private static string Required(Dictionary<string, string> values, string key) =>

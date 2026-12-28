@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using Instrumenta.Core.Scenarios;
 using Instrumenta.Sessions.Modbus;
 using Instrumenta.Sessions.RealTime;
 using Microsoft.Extensions.Logging;
@@ -12,8 +13,17 @@ public sealed record InstanceManagerOptions
     /// <summary>Plantas em execução ao mesmo tempo, no máximo (RF06 pede pelo menos 30).</summary>
     public int MaxInstances { get; init; } = 40;
 
-    /// <summary>Tempo sem cliente e sem atividade até a planta expirar (D14: 30 min).</summary>
+    /// <summary>
+    /// Tempo sem atividade até a planta expirar: a que não é salva, sem cliente; a salva, com a página aberta e
+    /// esquecida, sem mestre.
+    /// </summary>
     public TimeSpan IdleTimeout { get; init; } = TimeSpan.FromMinutes(30);
+
+    /// <summary>
+    /// Tempo sem página e sem mestre até uma planta salva hibernar. Não é na hora: recarregar a página ou perder a
+    /// rede por um instante também desconecta, e hibernar perde os gráficos da sessão e o pareamento.
+    /// </summary>
+    public TimeSpan AbandonedTimeout { get; init; } = TimeSpan.FromMinutes(5);
 
     /// <summary>Intervalo entre verificações de expiração.</summary>
     public TimeSpan ExpiryCheckInterval { get; init; } = TimeSpan.FromSeconds(5);
@@ -42,6 +52,7 @@ public sealed record InstanceManagerOptions
         ArgumentOutOfRangeException.ThrowIfLessThan(RecordingSampleEverySteps, 1, nameof(RecordingSampleEverySteps));
         ArgumentOutOfRangeException.ThrowIfLessThan(StatePublishEverySteps, 1, nameof(StatePublishEverySteps));
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(IdleTimeout, TimeSpan.Zero, nameof(IdleTimeout));
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(AbandonedTimeout, TimeSpan.Zero, nameof(AbandonedTimeout));
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(ExpiryCheckInterval, TimeSpan.Zero, nameof(ExpiryCheckInterval));
     }
 }
@@ -55,16 +66,54 @@ public enum CreatePlantStatus
 
     /// <summary>Nenhuma porta Modbus livre na faixa configurada.</summary>
     ModbusPortsExhausted,
+
+    /// <summary>Já há uma planta em execução com o identificador pedido; é a devolvida.</summary>
+    AlreadyRunning,
+
+    /// <summary>O estado salvo não serve para a versão atual do cenário; nada foi criado.</summary>
+    StateMismatch,
+
+    /// <summary>O dono já tem o máximo de plantas em execução (<see cref="PlantLimits.PerOwner"/>).</summary>
+    OwnerLimitReached,
+
+    /// <summary>O endereço já tem o máximo de plantas em execução (<see cref="PlantLimits.PerAddress"/>).</summary>
+    AddressLimitReached,
+
+    /// <summary>A planta com o identificador pedido está terminando de encerrar; tente de novo em instantes.</summary>
+    Ending,
 }
+
+/// <summary>Limites de uma planta a criar (RNF06), conferidos junto com a criação.</summary>
+/// <param name="PerOwner">Plantas em execução do mesmo dono, no máximo.</param>
+/// <param name="Address">De onde o pedido veio, para o limite por endereço; nulo para não limitar.</param>
+/// <param name="PerAddress">Plantas em execução criadas do mesmo endereço, no máximo.</param>
+/// <param name="Lifetime">Tempo de vida da planta, mesmo em uso; nulo para não ter prazo.</param>
+public sealed record PlantLimits(int PerOwner, string? Address = null, int PerAddress = int.MaxValue, TimeSpan? Lifetime = null);
 
 /// <summary>Pedido de criação de uma planta.</summary>
 /// <param name="ScenarioId">Cenário do catálogo.</param>
 /// <param name="NoiseSeed">Semente do ruído; nula para usar a do cenário.</param>
-/// <param name="OwnerId">Dono; nulo para visitante (contas chegam na Etapa 10).</param>
+/// <param name="OwnerId">Dono: quem pode usar a planta; nulo para uma planta sem dono (testes e ferramentas).</param>
 /// <param name="Record">Gravar o ensaio em CSV desde o primeiro passo (RF07).</param>
-public sealed record CreatePlantRequest(string ScenarioId, ulong? NoiseSeed = null, string? OwnerId = null, bool Record = false);
+/// <param name="Id">Identificador de uma planta salva; nulo para sortear um.</param>
+/// <param name="PreferredPort">Porta Modbus que a planta tinha; devolvida se estiver livre (D14).</param>
+/// <param name="Resume">Estado de onde continuar; nulo para começar do estado inicial do cenário.</param>
+/// <param name="Name">Nome dado pelo dono; nulo numa planta sem nome.</param>
+/// <param name="Limits">Limites do dono; nulo para valer só o limite geral.</param>
+/// <param name="Saved">Se a planta é salva: encerrar só a hiberna, então ela sai de execução mais cedo.</param>
+public sealed record CreatePlantRequest(
+    string ScenarioId,
+    ulong? NoiseSeed = null,
+    string? OwnerId = null,
+    bool Record = false,
+    Guid? Id = null,
+    int? PreferredPort = null,
+    PlantSavedState? Resume = null,
+    string? Name = null,
+    PlantLimits? Limits = null,
+    bool Saved = false);
 
-/// <summary>Resultado de <see cref="InstanceManager.Create"/>: a planta, se criada.</summary>
+/// <summary>Resultado de <see cref="InstanceManager.Create"/>: a planta, se criada ou se já estava rodando.</summary>
 public sealed record CreatePlantResult(CreatePlantStatus Status, PlantInstance? Instance);
 
 /// <summary>
@@ -76,6 +125,10 @@ public sealed class InstanceManager : IDisposable
 {
     private readonly Lock _gate = new();
     private readonly Dictionary<Guid, PlantInstance> _instances = [];
+
+    // Plantas que já saíram de _instances e ainda estão encerrando: uma nova com o mesmo id espera por elas, para
+    // continuar do estado final e poder reaver a porta.
+    private readonly HashSet<Guid> _ending = [];
 
     // Sinalizado quando o primeiro Dispose encerra todas as plantas; não é descartado, para quem espera nele.
     private readonly ManualResetEventSlim _allEnded = new(initialState: false);
@@ -102,8 +155,14 @@ public sealed class InstanceManager : IDisposable
         Options.Validate();
         _time = time ?? TimeProvider.System;
         _logger = logger ?? NullLogger<InstanceManager>.Instance;
-        _ports = new PortAllocator(Options.Modbus.PortRangeStart, Options.Modbus.PortRangeEnd);
+        _ports = new PortAllocator(Options.Modbus.PortRangeStart, Options.Modbus.PortRangeEnd, Options.Modbus.PreferredPortWait);
     }
+
+    /// <summary>
+    /// Uma planta terminou de encerrar: <see cref="PlantInstance.FinalState"/> está pronto e a gravação, fechada. É
+    /// chamado antes de o identificador poder ser usado de novo; não deve demorar nem lançar exceções.
+    /// </summary>
+    public event Action<PlantInstance>? Ended;
 
     public ScenarioCatalog Catalog { get; }
 
@@ -153,25 +212,60 @@ public sealed class InstanceManager : IDisposable
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
+            if (request.Id is Guid existingId && _instances.TryGetValue(existingId, out PlantInstance? running))
+            {
+                return new CreatePlantResult(CreatePlantStatus.AlreadyRunning, running);
+            }
+
+            if (request.Id is Guid endingId && _ending.Contains(endingId))
+            {
+                return new CreatePlantResult(CreatePlantStatus.Ending, null);
+            }
+
+            if (request.Limits is { } limits)
+            {
+                if (_instances.Values.Count(i => i.OwnerId == request.OwnerId) >= limits.PerOwner)
+                {
+                    return new CreatePlantResult(CreatePlantStatus.OwnerLimitReached, null);
+                }
+
+                if (limits.Address is not null && _instances.Values.Count(i => i.CreatorAddress == limits.Address) >= limits.PerAddress)
+                {
+                    SessionsLog.AddressLimitReached(_logger, scenario.Id, limits.PerAddress);
+                    return new CreatePlantResult(CreatePlantStatus.AddressLimitReached, null);
+                }
+            }
+
             if (_instances.Count >= Options.MaxInstances)
             {
                 SessionsLog.InstanceLimitReached(_logger, scenario.Id, Options.MaxInstances);
                 return new CreatePlantResult(CreatePlantStatus.LimitReached, null);
             }
 
-            ulong seed = request.NoiseSeed ?? scenario.Definition.NoiseSeed;
-            var id = Guid.NewGuid();
+            ulong seed = request.Resume?.NoiseSeed ?? request.NoiseSeed ?? scenario.Definition.NoiseSeed;
+            Guid id = request.Id ?? Guid.NewGuid();
             (string, int)? recording = request.Record
                 ? (Path.Combine(Options.RecordingDirectory, $"{id:N}.csv"), Options.RecordingSampleEverySteps)
                 : null;
             try
             {
-                instance = new PlantInstance(id, scenario, seed, request.OwnerId, recording, Options.StatePublishEverySteps, StartModbus, _time, _logger);
+                instance = new PlantInstance(id, scenario, seed, request.OwnerId, recording, Options.StatePublishEverySteps, plant => StartModbus(plant, request.PreferredPort), _time, _logger, request.Resume)
+                {
+                    Name = request.Name,
+                    Saved = request.Saved,
+                    CreatorAddress = request.Limits?.Address,
+                    ExpiresUtc = request.Limits?.Lifetime is TimeSpan lifetime ? _time.GetUtcNow() + lifetime : null,
+                };
             }
             catch (ModbusPortsExhaustedException)
             {
                 SessionsLog.ModbusPortsExhausted(_logger, scenario.Id, Options.Modbus.PortRangeStart, Options.Modbus.PortRangeEnd);
                 return new CreatePlantResult(CreatePlantStatus.ModbusPortsExhausted, null);
+            }
+            catch (CheckpointMismatchException ex)
+            {
+                SessionsLog.StateMismatch(_logger, id, scenario.Id, ex.Message);
+                return new CreatePlantResult(CreatePlantStatus.StateMismatch, null);
             }
 
             instance.AttachToLoop(_loop.Add(instance));
@@ -180,6 +274,12 @@ public sealed class InstanceManager : IDisposable
         }
 
         SessionsLog.InstanceCreated(_logger, instance.Id, scenario.Id, instance.NoiseSeed, instance.LoopThreadIndex, count);
+        if (request.PreferredPort is int preferred && preferred != instance.Modbus.Port)
+        {
+            instance.PreviousPort = preferred;
+            SessionsLog.PortChanged(_logger, instance.Id, preferred, instance.Modbus.Port);
+        }
+
         return new CreatePlantResult(CreatePlantStatus.Created, instance);
     }
 
@@ -188,6 +288,15 @@ public sealed class InstanceManager : IDisposable
         lock (_gate)
         {
             return _instances.TryGetValue(id, out instance);
+        }
+    }
+
+    /// <summary>Se a planta já saiu de <see cref="TryGet"/> e ainda está encerrando (<see cref="Ended"/> não terminou).</summary>
+    public bool IsEnding(Guid id)
+    {
+        lock (_gate)
+        {
+            return _ending.Contains(id);
         }
     }
 
@@ -212,44 +321,82 @@ public sealed class InstanceManager : IDisposable
                 return false;
             }
 
+            _ending.Add(id);
             count = _instances.Count;
         }
 
-        bool ended = instance.End(reason);
-        _ports.Release(instance.Modbus.Port);
-        if (ended)
+        try
         {
-            SessionsLog.InstanceEnded(_logger, instance.Id, reason, Math.Round(instance.Tracking.SimulatedSeconds, 3), count);
+            if (instance.End(reason))
+            {
+                SessionsLog.InstanceEnded(_logger, instance.Id, reason, Math.Round(instance.Tracking.SimulatedSeconds, 3), count);
+            }
+
+            Ended?.Invoke(instance);
+        }
+        finally
+        {
+            _ports.Release(instance.Modbus.Port);
+            lock (_gate)
+            {
+                _ending.Remove(id);
+            }
         }
 
         return true;
     }
 
     /// <summary>
-    /// Encerra as plantas sem cliente cuja última atividade foi há <see cref="InstanceManagerOptions.IdleTimeout"/>
-    /// ou mais. Devolve quantas expiraram.
+    /// Encerra as plantas paradas há tempo demais (<see cref="IdleLimit"/>) e as que passaram do prazo
+    /// (<see cref="PlantInstance.ExpiresUtc"/>), estas mesmo em uso. Devolve quantas expiraram.
     /// </summary>
     public int ExpireIdle()
     {
         DateTimeOffset now = _time.GetUtcNow();
-        List<Guid> idle;
+        List<(Guid Id, EndReason Reason)> due;
         lock (_gate)
         {
-            idle = [.. _instances.Values
-                .Where(i => i.ClientCount == 0 && now - i.LastActivityUtc >= Options.IdleTimeout)
-                .Select(i => i.Id)];
+            due = [.. _instances.Values
+                .Where(i => i.ExpiresUtc <= now || now - i.LastActivityUtc >= IdleLimit(i))
+                .Select(i => (i.Id, i.ExpiresUtc <= now ? EndReason.TimeLimit : EndReason.Expired))];
         }
 
         int expired = 0;
-        foreach (Guid id in idle)
+        foreach ((Guid id, EndReason reason) in due)
         {
-            if (End(id, EndReason.Expired))
+            if (End(id, reason))
             {
                 expired++;
             }
         }
 
         return expired;
+    }
+
+    /// <summary>Quanto a planta pode ficar sem atividade; nulo se quem está ligado a ela a mantém.</summary>
+    private TimeSpan? IdleLimit(PlantInstance plant)
+    {
+        (int clients, int masters) = plant.Usage;
+        return plant.Saved
+            ? masters > 0 ? null : clients > 0 ? Options.IdleTimeout : Options.AbandonedTimeout
+            : clients > 0 ? null : Options.IdleTimeout;
+    }
+
+    /// <summary>
+    /// Encerra, entre as plantas salvas do dono, sem página nem mestre, a que está parada há mais tempo, para dar
+    /// lugar a outra. Falso se todas estão em uso.
+    /// </summary>
+    public bool EndLongestIdle(string ownerId)
+    {
+        PlantInstance? idle;
+        lock (_gate)
+        {
+            idle = _instances.Values
+                .Where(i => i.Saved && i.OwnerId == ownerId && i.ClientCount == 0)
+                .MinBy(i => i.LastActivityUtc);
+        }
+
+        return idle is not null && End(idle.Id, EndReason.Expired);
     }
 
     /// <summary>
@@ -300,6 +447,6 @@ public sealed class InstanceManager : IDisposable
         _allEnded.Set();
     }
 
-    private PlantModbus? StartModbus(PlantInstance instance) =>
-        PlantModbus.Start(instance.Id, instance.Io.Image, instance.AttachClient, instance.Events, Options.Modbus, _ports, _time, _logger);
+    private PlantModbus? StartModbus(PlantInstance instance, int? preferredPort) =>
+        PlantModbus.Start(instance.Id, instance.Io.Image, instance.AttachMaster, instance.Events, Options.Modbus, _ports, _time, _logger, preferredPort);
 }

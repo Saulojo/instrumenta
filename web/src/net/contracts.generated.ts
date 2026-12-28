@@ -6,6 +6,33 @@ export interface AcceptPairingCommand {
   requestId: string;
 }
 
+export interface AccountDetails {
+  id: string;
+  email: string;
+  displayName: string;
+  createdUtc: string;
+  hasPassword: boolean;
+  logins: string[];
+}
+
+export interface AccountExport {
+  exportedUtc: string;
+  account: AccountDetails;
+  plants: ExportedPlant[];
+}
+
+export interface AccountSummary {
+  id: string;
+  email: string;
+  displayName: string;
+}
+
+export const AccountsStatuses = {
+  enabled: 'enabled',
+  disabled: 'disabled',
+  unavailable: 'unavailable',
+} as const;
+
 export interface ActiveAlarm {
   signal: string;
   sinceTime: number;
@@ -43,7 +70,36 @@ export const ApiErrorCodes = {
   pairingRequestNotFound: 'pairing-request-not-found',
   masterNotFound: 'master-not-found',
   invalidSettings: 'invalid-settings',
+  visitorPlantLimit: 'visitor-plant-limit',
+  visitorAddressLimit: 'visitor-address-limit',
+  accountPlantLimit: 'account-plant-limit',
+  accountRunningLimit: 'account-running-limit',
+  invalidPlantName: 'invalid-plant-name',
+  plantNotSaved: 'plant-not-saved',
+  plantStateMismatch: 'plant-state-mismatch',
+  accountsUnavailable: 'accounts-unavailable',
+  emailUnavailable: 'email-unavailable',
+  notSignedIn: 'not-signed-in',
+  invalidEmail: 'invalid-email',
+  invalidDisplayName: 'invalid-display-name',
+  weakPassword: 'weak-password',
+  invalidCode: 'invalid-code',
+  invalidCredentials: 'invalid-credentials',
+  emailNotConfirmed: 'email-not-confirmed',
+  tooManyAttempts: 'too-many-attempts',
+  wrongPassword: 'wrong-password',
+  wrongConfirmation: 'wrong-confirmation',
+  externalLoginFailed: 'external-login-failed',
+  externalEmailMissing: 'external-email-missing',
+  externalEmailInUse: 'external-email-in-use',
+  externalLoginInUse: 'external-login-in-use',
+  lastLogin: 'last-login',
 } as const;
+
+export interface ChangePasswordRequest {
+  currentPassword: string | null;
+  newPassword: string | null;
+}
 
 export type ClientMessage =
   | HelloMessage
@@ -59,6 +115,15 @@ export type ClientMessage =
   | ResumeCommand
   | SubscribeMonitorCommand;
 
+export interface ConfirmEmailRequest {
+  accountId: string;
+  code: string | null;
+}
+
+export interface DeleteAccountRequest {
+  confirmation: string | null;
+}
+
 export interface DisturbanceInfo {
   input: string;
   min: number;
@@ -73,6 +138,20 @@ export interface DurationStats {
   p50Ms: number;
   p99Ms: number;
   maxMs: number;
+}
+
+export interface EmailRequest {
+  email: string | null;
+}
+
+export interface ExportedPlant {
+  id: string;
+  name: string;
+  scenarioId: string;
+  createdUtc: string;
+  lastActivityUtc: string;
+  state: string | null;
+  trials: TrialSummary[];
 }
 
 export interface ForceInputCommand {
@@ -194,6 +273,12 @@ export interface LogMessage {
   type: 'log';
   entries: LogEntryInfo[];
   reset: boolean;
+}
+
+export interface LoginRequest {
+  email: string | null;
+  password: string | null;
+  remember: boolean;
 }
 
 export interface LoopMetricsResponse {
@@ -336,6 +421,15 @@ export interface PlantCreateRequest {
   record: boolean;
   format: string | null;
   unitId: number | null;
+  name: string | null;
+}
+
+export interface PlantNameRequest {
+  name: string | null;
+}
+
+export interface PlantOpenRequest {
+  fromStart: boolean;
 }
 
 export interface PlantSettingsInfo {
@@ -349,7 +443,7 @@ export interface PlantSettingsInfo {
 }
 
 export const PlantSocketProtocol = {
-  version: 4,
+  version: 5,
   path: '/api/plants/{id}/ws',
 } as const;
 
@@ -369,6 +463,7 @@ export const PlantStatuses = {
   paused: 'paused',
   faulted: 'faulted',
   ended: 'ended',
+  hibernated: 'hibernated',
 } as const;
 
 export interface PlantSummary {
@@ -381,6 +476,10 @@ export interface PlantSummary {
   clientCount: number;
   recording: boolean;
   modbusPort: number;
+  name: string | null;
+  saved: boolean;
+  expiresUtc: string | null;
+  masters: string[];
 }
 
 export interface RealTimeStats {
@@ -395,10 +494,22 @@ export interface RefusePairingCommand {
   requestId: string;
 }
 
+export interface RegisterRequest {
+  email: string | null;
+  displayName: string | null;
+  password: string | null;
+}
+
 export interface ReleaseInputCommand {
   type: 'releaseInput';
   area: string;
   signal: string;
+}
+
+export interface ResetPasswordRequest {
+  accountId: string;
+  code: string | null;
+  newPassword: string | null;
 }
 
 export interface RestartCommand {
@@ -445,6 +556,13 @@ export type ServerMessage =
   | MonitorMessage
   | LogMessage;
 
+export interface SessionResponse {
+  accounts: string;
+  emailEnabled: boolean;
+  providers: string[];
+  account: AccountSummary | null;
+}
+
 export interface SetDisturbanceCommand {
   type: 'setDisturbance';
   input: string;
@@ -490,6 +608,12 @@ export const SocketErrorCodes = {
   severalMastersAuthorized: 'several-masters-authorized',
   inputNotFound: 'input-not-found',
   masterNotFound: 'master-not-found',
+  visitorTimeOver: 'visitor-time-over',
+  plantStateMismatch: 'plant-state-mismatch',
+  accountRunningLimit: 'account-running-limit',
+  instanceLimitReached: 'instance-limit-reached',
+  modbusPortsExhausted: 'modbus-ports-exhausted',
+  accountsUnavailable: 'accounts-unavailable',
 } as const;
 
 export interface SocketErrorMessage {
@@ -514,8 +638,21 @@ export interface SubscribeMonitorCommand {
   enabled: boolean;
 }
 
+export interface TrialSummary {
+  id: string;
+  startedUtc: string;
+  endedUtc: string | null;
+  startSeconds: number;
+  durationSeconds: number;
+  sizeBytes: number;
+}
+
 export interface UnitIdRequest {
   unitId: number;
+}
+
+export interface UpdateAccountRequest {
+  displayName: string | null;
 }
 
 export interface UpdateSettingsCommand {
@@ -541,6 +678,8 @@ export interface WelcomeMessage {
   outputs: SignalInfo[];
   disturbances: DisturbanceInfo[];
   alarms: string[];
+  remainingSeconds: number | null;
+  previousPort: number | null;
 }
 
 export const WordOrders = {

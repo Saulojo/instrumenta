@@ -2,7 +2,8 @@
 # Volta o servidor para a versão anterior (D10, Etapa 9A), como root: troca /opt/instrumenta/atual com
 # /opt/instrumenta/anterior, reinicia o serviço e espera o /api/health. Rodar de novo desfaz a volta.
 #
-# Atenção: reiniciar o serviço encerra as plantas em execução.
+# Atenção: reiniciar o serviço encerra as plantas de visitantes; as salvas hibernam e voltam de onde pararam. O banco
+# não volta: se a versão nova mudou as tabelas, veja "Atualizar e voltar" em docs/implantacao.md.
 #
 # Uso: sudo deploy/voltar.sh
 set -euo pipefail

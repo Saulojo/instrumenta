@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <!-- {0} = link, {1} = validade em horas. Sem o nome da conta: quem preenche o cadastro pode não ser o dono do endereço, e o nome levaria um texto dele a essa pessoa. -->
+  <data name="ConfirmEmail_Subject" xml:space="preserve"><value>Confirme seu e-mail no Instrumenta</value></data>
+  <data name="ConfirmEmail_Title" xml:space="preserve"><value>Confirme seu e-mail</value></data>
+  <data name="ConfirmEmail_Intro" xml:space="preserve"><value>Falta só um passo para usar sua conta no Instrumenta: confirmar que este e-mail é seu.</value></data>
+  <data name="ConfirmEmail_Action" xml:space="preserve"><value>Confirmar e-mail</value></data>
+  <data name="ConfirmEmail_Notes" xml:space="preserve"><value>O link vale por {0} horas. Se você não criou esta conta, ignore esta mensagem: sem a confirmação, ela é apagada em alguns dias.</value></data>
+  <data name="ResetPassword_Subject" xml:space="preserve"><value>Escolha uma senha nova no Instrumenta</value></data>
+  <data name="ResetPassword_Title" xml:space="preserve"><value>Escolha uma senha nova</value></data>
+  <data name="ResetPassword_Intro" xml:space="preserve"><value>Recebemos um pedido para trocar a senha da sua conta no Instrumenta.</value></data>
+  <data name="ResetPassword_Action" xml:space="preserve"><value>Escolher senha nova</value></data>
+  <data name="ResetPassword_Notes" xml:space="preserve"><value>O link vale por {0} horas e só funciona uma vez. Se não foi você quem pediu, ignore esta mensagem: sua senha continua a mesma.</value></data>
+  <data name="AlreadyRegistered_Subject" xml:space="preserve"><value>Você já tem conta no Instrumenta</value></data>
+  <data name="AlreadyRegistered_Title" xml:space="preserve"><value>Você já tem conta</value></data>
+  <data name="AlreadyRegistered_Intro" xml:space="preserve"><value>Alguém tentou criar uma conta no Instrumenta com este e-mail, mas ele já tem uma. Se foi você, é só entrar. Se esqueceu a senha, dá para trocá-la na mesma página.</value></data>
+  <data name="AlreadyRegistered_Action" xml:space="preserve"><value>Entrar no Instrumenta</value></data>
+  <data name="AlreadyRegistered_Notes" xml:space="preserve"><value>Se não foi você, não precisa fazer nada: sua conta não mudou.</value></data>
+  <data name="LinkFallback" xml:space="preserve"><value>Se o botão não funcionar, copie este endereço e cole no navegador:</value></data>
+  <data name="Footer" xml:space="preserve"><value>Instrumenta, simulador de plantas industriais para ensino e pesquisa</value></data>
+</root>

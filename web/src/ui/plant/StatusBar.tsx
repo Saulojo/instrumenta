@@ -10,6 +10,7 @@ import type { PlantView } from '../../net/plantStore';
 import { formatNumber } from '../format';
 import { ioMapPath } from '../navigation';
 import type { MasterInfo } from './masterState';
+import { VisitorTimeLeft } from './VisitorTime';
 
 export interface StatusBarProps {
   plantId: string;
@@ -150,6 +151,8 @@ export function StatusBar({
               {t('plantBar.noAlarms')}
             </span>
           )}
+
+          {view.expiresAt !== null && <VisitorTimeLeft expiresAt={view.expiresAt} />}
 
           <span className="plant-status__actions">
             <Button

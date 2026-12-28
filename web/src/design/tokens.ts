@@ -61,6 +61,8 @@ export const tokens = {
     'duration-fast': '120ms',
     'duration-base': '180ms',
     'duration-slow': '260ms',
+    'duration-reveal': '600ms',
+    'duration-travel': '1200ms',
     'easing-standard': 'cubic-bezier(0.2, 0, 0, 1)',
     'easing-enter': 'cubic-bezier(0, 0, 0, 1)',
     'easing-exit': 'cubic-bezier(0.3, 0, 1, 1)',

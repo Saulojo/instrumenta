@@ -1,21 +1,23 @@
 #!/usr/bin/env bash
 # Instalação inicial da VM (D10, Etapa 9A), uma vez, como root, numa VM Ubuntu Server 24.04 LTS:
-# dependências do .NET, Caddy (repositório oficial), usuário e pastas do serviço, configuração, systemd, journald e
+# dependências do .NET, Caddy (repositório oficial), PostgreSQL, usuário e pastas do serviço, configuração, systemd, journald e
 # firewall. O servidor em si chega depois, com deploy/atualizar.sh e um pacote de deploy/empacotar.sh.
 #
-# Uso: sudo deploy/instalar.sh <domínio> <IP público da VM>
-#   ex.: sudo REDE_SSH=any deploy/instalar.sh instrumenta.chilecentral.cloudapp.azure.com 20.0.0.10
+# Uso: sudo deploy/instalar.sh <domínio> <IP público da VM> [nome que leva ao domínio]...
+#   ex.: sudo REDE_SSH=any deploy/instalar.sh instrumentalab.com 20.0.0.10 www.instrumentalab.com
 #   (REDE_SSH vai para o deploy/firewall.sh; no Azure é any, porque o NSG já limita o SSH ao IP do autor.)
-# Pode ser repetido: não sobrescreve /etc/instrumenta/instrumenta.env se ele já existir.
+# Pode ser repetido, inclusive numa VM instalada antes da Etapa 10: do /etc/instrumenta/instrumenta.env que já existir, só
+# muda o domínio (deploy/dominio.sh).
 set -euo pipefail
 
-if [ "$#" -ne 2 ]; then
-  echo "Uso: sudo $0 <domínio> <IP público da VM>" >&2
+if [ "$#" -lt 2 ]; then
+  echo "Uso: sudo $0 <domínio> <IP público da VM> [nome que leva ao domínio]..." >&2
   exit 2
 fi
 
 dominio="$1"
 ip_publico="$2"
+shift 2
 aqui="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 if [ "$(id -u)" -ne 0 ]; then
@@ -76,12 +78,14 @@ install -d -m 755 /etc/instrumenta
 
 echo "== Configuração do servidor"
 if [ ! -f /etc/instrumenta/instrumenta.env ]; then
-  sed "s/IP_PUBLICO/$ip_publico/" "$aqui/instrumenta.env.exemplo" > /etc/instrumenta/instrumenta.env
+  sed "s/IP_PUBLICO/$ip_publico/; s/DOMINIO/$dominio/" "$aqui/instrumenta.env.exemplo" > /etc/instrumenta/instrumenta.env
   chmod 640 /etc/instrumenta/instrumenta.env
   chgrp instrumenta /etc/instrumenta/instrumenta.env
 else
   echo "/etc/instrumenta/instrumenta.env já existe; mantido."
 fi
+
+"$aqui/postgresql.sh"
 
 echo "== systemd e journald"
 install -m 644 "$aqui/systemd/instrumenta.service" /etc/systemd/system/instrumenta.service
@@ -92,11 +96,7 @@ systemctl restart systemd-journald
 # Liga o serviço no boot; ele só sobe de fato quando houver uma versão instalada (deploy/atualizar.sh).
 systemctl enable instrumenta
 
-echo "== Caddy"
-sed "s/DOMINIO/$dominio/" "$aqui/caddy/Caddyfile" > /etc/caddy/Caddyfile
-caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-systemctl enable caddy
-systemctl reload-or-restart caddy
+"$aqui/dominio.sh" "$dominio" "$@"
 
 echo "== Firewall"
 "$aqui/firewall.sh"

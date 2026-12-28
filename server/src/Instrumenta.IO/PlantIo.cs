@@ -376,6 +376,99 @@ public sealed class PlantIo
     }
 
     /// <summary>
+    /// Ponto de retomada da imagem de I/O e da planta (D14): comandos do mestre, configurações, forçados, faixas,
+    /// falhas e a contagem do watchdog. Chame entre dois passos, sob a mesma trava que protege <see cref="Step"/>.
+    /// </summary>
+    public PlantIoCheckpoint Capture()
+    {
+        lock (_sync)
+        {
+            var coils = new bool[Image.CoilCount];
+            var holding = new ushort[Image.HoldingRegisterCount];
+            Image.CopyCommands(coils, holding);
+            return new PlantIoCheckpoint(
+                Plant.Capture(),
+                coils,
+                holding,
+                _settings,
+                _pendingSettings,
+                [.. _forcedDiscreteInputs],
+                [.. _forcedInputRegisters],
+                [.. _lrv],
+                [.. _urv],
+                [.. _faults],
+                _lastHeartbeat,
+                _staleSteps,
+                _watchdogTripped);
+        }
+    }
+
+    /// <summary>
+    /// Volta ao ponto de <see cref="Capture"/> e publica as medições dele na imagem. Chame antes do primeiro
+    /// passo. Lança <see cref="CheckpointMismatchException"/>, sem mudar nada, se o ponto não for deste cenário.
+    /// </summary>
+    public void Restore(PlantIoCheckpoint checkpoint)
+    {
+        ArgumentNullException.ThrowIfNull(checkpoint);
+        if (checkpoint.Coils.Count != Image.CoilCount
+            || checkpoint.HoldingRegisters.Count != Image.HoldingRegisterCount
+            || checkpoint.ForcedDiscreteInputs.Count != _forcedDiscreteInputs.Length
+            || checkpoint.ForcedInputRegisters.Count != _forcedInputRegisters.Length
+            || checkpoint.Lrv.Count != _lrv.Length
+            || checkpoint.Urv.Count != _urv.Length
+            || checkpoint.Faults.Count != _faults.Length)
+        {
+            throw new CheckpointMismatchException($"o mapa de I/O do estado salvo não corresponde ao do cenário '{Plant.Definition.Id}'.");
+        }
+
+        try
+        {
+            Validate(checkpoint.Settings);
+            if (checkpoint.PendingSettings is { } pending)
+            {
+                Validate(pending);
+            }
+        }
+        catch (ArgumentOutOfRangeException ex)
+        {
+            throw new CheckpointMismatchException($"configurações inválidas no estado salvo: {ex.Message}");
+        }
+
+        lock (_sync)
+        {
+            Plant.Restore(checkpoint.Plant);
+            _settings = checkpoint.Settings;
+            _pendingSettings = checkpoint.PendingSettings;
+            bool[] coilValues = [.. checkpoint.Coils];
+            ushort[] holdingValues = [.. checkpoint.HoldingRegisters];
+            Image.RewriteCommands((coils, holding) =>
+            {
+                coilValues.CopyTo(coils);
+                holdingValues.CopyTo(holding);
+            });
+
+            for (int i = 0; i < _forcedDiscreteInputs.Length; i++)
+            {
+                _forcedDiscreteInputs[i] = checkpoint.ForcedDiscreteInputs[i];
+            }
+
+            for (int i = 0; i < _lrv.Length; i++)
+            {
+                _forcedInputRegisters[i] = checkpoint.ForcedInputRegisters[i];
+                _lrv[i] = checkpoint.Lrv[i];
+                _urv[i] = checkpoint.Urv[i];
+                _faults[i] = checkpoint.Faults[i];
+            }
+
+            _lastHeartbeat = checkpoint.LastHeartbeat;
+            _staleSteps = checkpoint.StaleSteps;
+            _watchdogTripped = checkpoint.WatchdogTripped;
+        }
+
+        PublishInputs();
+    }
+
+    /// <summary>
     /// Recebe, a cada passo, os comandos copiados da imagem e as configurações em vigor (gravação de ensaios).
     /// Chamado pela thread do passo; defina antes do primeiro passo.
     /// </summary>

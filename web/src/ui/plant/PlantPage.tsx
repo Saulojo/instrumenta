@@ -1,4 +1,4 @@
-import { House, Pause, RefreshCw, X } from 'lucide-react';
+import { House, Pause, Plug, RefreshCw, X } from 'lucide-react';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -10,9 +10,13 @@ import {
   type StripTab,
 } from '../../design/components';
 import { Icon } from '../../design/Icon';
+import { renamePlant } from '../../net/api';
 import { ModbusAreas } from '../../net/contracts.generated';
 import { logLimit, PlantStore, type PlantStoreOptions } from '../../net/plantStore';
+import { useSession } from '../../net/session';
+import { PlantNameDialog } from '../account/PlantNameDialog';
 import { AppLink } from '../AppLink';
+import { plantsPath } from '../links';
 import { formatNumber, signalLabel, socketErrorText, translateDynamic } from '../format';
 import { chartPresets, chartSignals } from './charts';
 import { ConnectionTab } from './ConnectionTab';
@@ -30,6 +34,7 @@ import { StatusBar } from './StatusBar';
 import { TabLauncher } from './TabLauncher';
 import { tabIcons, type PlantTabId } from './tabs';
 import { usePlantTabs } from './usePlantTabs';
+import { VisitorNotice } from './VisitorTime';
 
 export interface PlantPageProps {
   plantId: string;
@@ -56,6 +61,7 @@ export function PlantPage(props: PlantPageProps) {
 function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
+  const account = useSession()?.account ?? null;
   const [store] = useState(() => new PlantStore(plantId, storeOptions));
   const view = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const tabs = usePlantTabs(plantId);
@@ -64,6 +70,11 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
   const [frozenSince, setFrozenSince] = useState<Date | null>(null);
   /** Sinais mostrados na aba Gráficos; nulo até o welcome (aí, os dos gráficos do cenário). */
   const [chartSelection, setChartSelection] = useState<ReadonlySet<string> | null>(null);
+  /** Nome mudado nesta página, até o servidor mandar outro `welcome`. */
+  const [newName, setNewName] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState(false);
+  /** Porta anterior do aviso já fechado. */
+  const [dismissedPort, setDismissedPort] = useState<number | null>(null);
   const subscribeMonitor = useCallback((enabled: boolean) => store.setMonitor(enabled), [store]);
   const release = useCallback(
     (area: string, signal: string) => store.releaseInput(area, signal),
@@ -78,9 +89,13 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
   const { welcome, state, status } = view;
   const scenarioId = welcome?.plant.scenarioId ?? '';
   const scenarioName = translateDynamic(t, `scenarios.names.${scenarioId}`, scenarioId);
-  const plantName = welcome
-    ? t('plantBar.temporaryName', { scenario: scenarioName })
-    : t('plantBar.loadingName');
+  const saved = welcome?.plant.saved ?? false;
+  const plantName = !welcome
+    ? t('plantBar.loadingName')
+    : saved
+      ? (newName ?? welcome.plant.name ?? scenarioName)
+      : t('plantBar.temporaryName', { scenario: scenarioName });
+  const previousPort = welcome?.previousPort ?? null;
   const connected = status === 'connected';
   const canCommand = connected && state !== null;
   const paused = state?.status === 'paused';
@@ -140,6 +155,11 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
     }
   }
 
+  const gone = status === 'incompatible' || status === 'failed';
+
+  const leavePath = account ? plantsPath : '/';
+  const leaveLabel = account ? t('plantBar.leaveMyPlants') : t('plantBar.leaveHome');
+
   const stripTabs: StripTab[] = tabs.tabs.map((id) => ({
     id,
     label: t(`plant.tabs.${id}`),
@@ -147,8 +167,6 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
     icon: tabIcons[id],
     pinned: id === 'process',
   }));
-
-  const gone = status === 'incompatible' || status === 'failed';
 
   return (
     <div className="plant" data-plant-id={plantId}>
@@ -164,10 +182,10 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
           leading={
             <>
               <AppLink
-                to="/"
+                to={leavePath}
                 className="plant-tabbar__home"
-                aria-label={t('plantBar.leaveHome')}
-                title={t('plantBar.leaveHome')}
+                aria-label={leaveLabel}
+                title={leaveLabel}
               >
                 <Icon icon={House} />
               </AppLink>
@@ -175,6 +193,8 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
                 name={plantName}
                 scenarioName={scenarioName}
                 port={view.modbus?.port ?? welcome?.plant.modbusPort ?? null}
+                account={account}
+                onRename={saved ? () => setRenaming(true) : undefined}
               />
             </>
           }
@@ -207,7 +227,13 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
 
       <main className="plant__main">
         {gone ? (
-          <PlantGone status={status} errorCode={view.errorCode} incompatible={view.incompatible} />
+          <PlantGone
+            plantId={plantId}
+            status={status}
+            errorCode={view.errorCode}
+            incompatible={view.incompatible}
+            saved={saved}
+          />
         ) : (
           <>
             {reconnectShown && frozenSince && (
@@ -217,6 +243,30 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
                     frozenSince,
                   ),
                 })}
+              </Notice>
+            )}
+            {view.expiresAt !== null && <VisitorNotice expiresAt={view.expiresAt} />}
+            {welcome && previousPort !== null && dismissedPort !== previousPort && (
+              <Notice
+                icon={Plug}
+                title={t('notices.portChanged', {
+                  old: previousPort,
+                  new: welcome.plant.modbusPort,
+                })}
+                data-testid="port-changed"
+                actions={
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    icon={X}
+                    iconOnly
+                    onClick={() => setDismissedPort(previousPort)}
+                  >
+                    {t('notices.dismiss')}
+                  </Button>
+                }
+              >
+                {t('notices.portChangedText')}
               </Notice>
             )}
             {view.errorCode && (
@@ -349,6 +399,19 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
           </>
         )}
       </main>
+
+      {renaming && (
+        <PlantNameDialog
+          title={t('myPlants.renameTitle')}
+          initialName={plantName}
+          confirmLabel={t('common.save')}
+          onSubmit={async (name) => {
+            await renamePlant(plantId, name);
+            setNewName(name);
+          }}
+          onClose={() => setRenaming(false)}
+        />
+      )}
 
       {pending && pairingOpen && (
         <PairingDialog

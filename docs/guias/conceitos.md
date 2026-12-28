@@ -23,11 +23,16 @@ A página da planta segue a norma ISA-101 de IHMs de alto desempenho:
 - um alarme tem cor, forma e número da prioridade, nunca só a cor;
 - nada pisca.
 
-Várias pessoas podem abrir a mesma planta ao mesmo tempo (o link é o endereço da página). Todas veem o mesmo estado e podem dar os mesmos comandos.
+Só quem criou a planta a abre: a sua conta ou, sem conta, o navegador em que ela foi criada. Você pode abri-la em mais de uma aba, e todas mostram o mesmo estado.
 
 ## Quanto tempo a planta dura
 
-A planta continua rodando enquanto alguém estiver com a página aberta ou houver um mestre conectado. Depois de 30 minutos sem ninguém, ela é encerrada, e o endereço deixa de funcionar. Sair da página não desliga a planta na hora.
+Com um mestre conectado, a planta continua rodando mesmo que você feche a página. Sem mestre:
+
+- a planta de uma conta **hiberna** 5 minutos depois que você fecha a página: o estado fica guardado, e ela volta de onde parou quando você a abrir;
+- a planta de visitante é encerrada 30 minutos depois, e o endereço deixa de funcionar. Ela também termina 60 minutos depois de criada, mesmo em uso.
+
+Veja [Contas e plantas salvas](contas.md).
 
 Algumas ações mudam o estado sem encerrar a planta:
 

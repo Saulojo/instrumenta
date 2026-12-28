@@ -89,3 +89,18 @@ export async function exportItem(
   await page.getByTestId('export-menu').click();
   return page.getByTestId(id);
 }
+
+/** Leva o distúrbio FV-103 a `percent` pelo teclado, como um operador faria. */
+export async function moveSteamValve(page: Page, percent: number): Promise<void> {
+  const slider = page.getByTestId('disturbance-FV-103_command');
+  await slider.focus();
+  const current = Number(await slider.inputValue());
+  const steps = Math.round(percent - current);
+  for (let i = 0; i < Math.abs(steps); i++) {
+    await page.keyboard.press(steps > 0 ? 'ArrowRight' : 'ArrowLeft');
+  }
+  await expect(page.getByTestId('disturbance-FV-103_command-value')).toHaveAttribute(
+    'data-value',
+    /^0\.\d+/,
+  );
+}

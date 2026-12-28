@@ -4,11 +4,13 @@
     <ProjectReference Include="..\Instrumenta.IO\Instrumenta.IO.csproj" />
     <ProjectReference Include="..\Instrumenta.Modbus\Instrumenta.Modbus.csproj" />
     <ProjectReference Include="..\Instrumenta.Sessions\Instrumenta.Sessions.csproj" />
+    <ProjectReference Include="..\Instrumenta.Accounts\Instrumenta.Accounts.csproj" />
     <ProjectReference Include="..\Instrumenta.Contracts\Instrumenta.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="Instrumenta.Server.Tests" />
+    <InternalsVisibleTo Include="Instrumenta.Accounts.Tests" />
   </ItemGroup>
 
   <!-- Pacotes de cenário (D04), copiados para a pasta do programa: o servidor os lê de scenarios/. -->
