@@ -31,7 +31,10 @@ public sealed class MailQueue(
         ArgumentNullException.ThrowIfNull(mail);
         DateTimeOffset now = time.GetUtcNow();
         Forget(now);
-        Queue<DateTimeOffset> times = _sent.GetOrAdd(mail.To, _ => new Queue<DateTimeOffset>());
+
+        // Os convites, que qualquer conta manda, têm contagem própria: não gastam a dos e-mails de senha (D80).
+        string key = mail.Kind == AccountMailKind.PlantInvite ? "invite:" + mail.To : mail.To;
+        Queue<DateTimeOffset> times = _sent.GetOrAdd(key, _ => new Queue<DateTimeOffset>());
         lock (times)
         {
             while (times.Count > 0 && now - times.Peek() >= Window)

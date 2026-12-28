@@ -343,7 +343,7 @@ public sealed class PlantInstance : IRealTimeStepper
         }
     }
 
-    /// <summary>Participantes além do dono (operadores e observadores), usados a partir da Etapa 11.</summary>
+    /// <summary>Contas com acesso à planta, além do dono (D46).</summary>
     public IReadOnlyList<string> Participants
     {
         get
@@ -382,6 +382,16 @@ public sealed class PlantInstance : IRealTimeStepper
         }
     }
 
+    /// <summary>Se a conta recebeu acesso à planta.</summary>
+    public bool IsParticipant(string userId)
+    {
+        lock (_sync)
+        {
+            return _participants.Contains(userId);
+        }
+    }
+
+    /// <summary>Dá acesso à planta. Falso se a conta já tinha.</summary>
     public bool AddParticipant(string userId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userId);
@@ -391,11 +401,21 @@ public sealed class PlantInstance : IRealTimeStepper
         }
     }
 
+    /// <summary>
+    /// Tira o acesso. O estado é publicado na hora: as conexões conferem o acesso a cada estado, e a de quem saiu
+    /// fecha sem esperar o próximo passo (que não vem numa planta em falha).
+    /// </summary>
     public bool RemoveParticipant(string userId)
     {
         lock (_sync)
         {
-            return _participants.Remove(userId);
+            if (!_participants.Remove(userId))
+            {
+                return false;
+            }
+
+            PublishLocked();
+            return true;
         }
     }
 

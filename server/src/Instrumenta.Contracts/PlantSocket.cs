@@ -181,9 +181,13 @@ public static class SocketErrorCodes
     /// <summary>A planta de visitante chegou ao prazo.</summary>
     public const string VisitorTimeOver = "visitor-time-over";
 
+    /// <summary>A pessoa saiu da planta compartilhada ou foi removida dela.</summary>
+    public const string AccessRemoved = "access-removed";
+
     // Ao retomar uma planta salva; os mesmos códigos da API.
     public const string PlantStateMismatch = ApiErrorCodes.PlantStateMismatch;
     public const string AccountRunningLimit = ApiErrorCodes.AccountRunningLimit;
+    public const string OwnerRunningLimit = ApiErrorCodes.OwnerRunningLimit;
     public const string InstanceLimitReached = ApiErrorCodes.InstanceLimitReached;
     public const string ModbusPortsExhausted = ApiErrorCodes.ModbusPortsExhausted;
     public const string AccountsUnavailable = ApiErrorCodes.AccountsUnavailable;

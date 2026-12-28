@@ -7,7 +7,7 @@ namespace Instrumenta.Accounts.Data;
 
 /// <summary>
 /// Banco das contas (PostgreSQL). O esquema muda só por migrações versionadas (RNF09), aplicadas quando o servidor
-/// sobe. Para criar uma: <c>dotnet ef migrations add Nome --project src/Instrumenta.Accounts</c>, na pasta
+/// sobe. Para criar uma: <c>dotnet dotnet-ef migrations add Nome --project src/Instrumenta.Accounts</c>, na pasta
 /// <c>server</c>.
 /// </summary>
 public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> options)
@@ -16,6 +16,10 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
     public DbSet<SavedPlant> Plants => Set<SavedPlant>();
 
     public DbSet<SavedTrial> Trials => Set<SavedTrial>();
+
+    public DbSet<PlantMember> PlantMembers => Set<PlantMember>();
+
+    public DbSet<PlantInvite> PlantInvites => Set<PlantInvite>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -62,10 +66,33 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
             trial.Property(t => t.FileName).HasMaxLength(128);
             trial.HasIndex(t => new { t.PlantId, t.FileName }).IsUnique();
         });
+
+        // O acesso e os convites saem com a planta e com a conta: a de quem entrou e a de quem convidou.
+        builder.Entity<PlantMember>(member =>
+        {
+            member.ToTable("plant_members");
+            member.HasKey(m => new { m.PlantId, m.AccountId });
+            member.HasIndex(m => m.AccountId);
+            member.HasOne<SavedPlant>().WithMany(p => p.Members).HasForeignKey(m => m.PlantId).OnDelete(DeleteBehavior.Cascade);
+            member.HasOne<Account>().WithMany().HasForeignKey(m => m.AccountId).OnDelete(DeleteBehavior.Cascade);
+        });
+        builder.Entity<PlantInvite>(invite =>
+        {
+            invite.ToTable("plant_invites");
+            invite.Property(i => i.Id).ValueGeneratedNever();
+            invite.Property(i => i.Code).HasMaxLength(InviteCodes.Length);
+            invite.Property(i => i.Email).HasMaxLength(Account.MaxEmailLength);
+            invite.Property(i => i.NormalizedEmail).HasMaxLength(Account.MaxEmailLength);
+            invite.HasIndex(i => i.Code).IsUnique();
+            invite.HasIndex(i => new { i.PlantId, i.NormalizedEmail }).IsUnique();
+            invite.HasIndex(i => i.NormalizedEmail);
+            invite.HasOne<SavedPlant>().WithMany().HasForeignKey(i => i.PlantId).OnDelete(DeleteBehavior.Cascade);
+            invite.HasOne<Account>().WithMany().HasForeignKey(i => i.CreatedById).OnDelete(DeleteBehavior.Cascade);
+        });
     }
 }
 
-/// <summary>Usado só pelo <c>dotnet ef</c>, que não precisa de um banco para gerar uma migração.</summary>
+/// <summary>Usado só pelo <c>dotnet-ef</c>, que não precisa de um banco para gerar uma migração.</summary>
 internal sealed class DesignTimeFactory : IDesignTimeDbContextFactory<AccountsDbContext>
 {
     public AccountsDbContext CreateDbContext(string[] args) =>

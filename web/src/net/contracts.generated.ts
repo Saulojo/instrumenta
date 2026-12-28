@@ -19,6 +19,9 @@ export interface AccountExport {
   exportedUtc: string;
   account: AccountDetails;
   plants: ExportedPlant[];
+  sharedPlants: ExportedSharedPlant[];
+  sentInvites: PlantInviteInfo[];
+  receivedInvites: ReceivedInvite[];
 }
 
 export interface AccountSummary {
@@ -74,9 +77,16 @@ export const ApiErrorCodes = {
   visitorAddressLimit: 'visitor-address-limit',
   accountPlantLimit: 'account-plant-limit',
   accountRunningLimit: 'account-running-limit',
+  ownerRunningLimit: 'owner-running-limit',
   invalidPlantName: 'invalid-plant-name',
   plantNotSaved: 'plant-not-saved',
   plantStateMismatch: 'plant-state-mismatch',
+  notPlantOwner: 'not-plant-owner',
+  inviteNotFound: 'invite-not-found',
+  plantFull: 'plant-full',
+  inviteLimit: 'invite-limit',
+  inviteOwnEmail: 'invite-own-email',
+  personNotFound: 'person-not-found',
   accountsUnavailable: 'accounts-unavailable',
   emailUnavailable: 'email-unavailable',
   notSignedIn: 'not-signed-in',
@@ -120,6 +130,11 @@ export interface ConfirmEmailRequest {
   code: string | null;
 }
 
+export interface CreateCodeRequest {
+  singleUse: boolean;
+  validity: string | null;
+}
+
 export interface DeleteAccountRequest {
   confirmation: string | null;
 }
@@ -152,6 +167,12 @@ export interface ExportedPlant {
   lastActivityUtc: string;
   state: string | null;
   trials: TrialSummary[];
+}
+
+export interface ExportedSharedPlant {
+  id: string;
+  name: string;
+  joinedUtc: string;
 }
 
 export interface ForceInputCommand {
@@ -207,6 +228,12 @@ export interface IncompatibleMessage {
   clientProtocolVersion: number;
 }
 
+export const InviteValidities = {
+  day: '24h',
+  week: '7d',
+  untilRevoked: 'revoked',
+} as const;
+
 export interface IoMapResponse {
   plantId: string;
   scenarioId: string;
@@ -231,6 +258,11 @@ export interface IoMapRow {
   unit: string;
   lrv: number | null;
   urv: number | null;
+}
+
+export interface JoinedPlant {
+  plantId: string;
+  name: string;
 }
 
 export interface LogArgumentInfo {
@@ -424,12 +456,29 @@ export interface PlantCreateRequest {
   name: string | null;
 }
 
+export interface PlantInviteInfo {
+  id: string;
+  code: string | null;
+  email: string | null;
+  singleUse: boolean;
+  createdBy: string;
+  createdUtc: string;
+  expiresUtc: string | null;
+}
+
 export interface PlantNameRequest {
   name: string | null;
 }
 
 export interface PlantOpenRequest {
   fromStart: boolean;
+}
+
+export interface PlantPerson {
+  accountId: string;
+  name: string;
+  owner: boolean;
+  you: boolean;
 }
 
 export interface PlantSettingsInfo {
@@ -480,6 +529,9 @@ export interface PlantSummary {
   saved: boolean;
   expiresUtc: string | null;
   masters: string[];
+  mine: boolean;
+  people: number;
+  ownerName: string | null;
 }
 
 export interface RealTimeStats {
@@ -487,6 +539,17 @@ export interface RealTimeStats {
   wallSeconds: number;
   simulatedSeconds: number;
   drift: number;
+}
+
+export interface ReceivedInvite {
+  id: string;
+  plantName: string;
+  invitedBy: string;
+  expiresUtc: string | null;
+}
+
+export interface RedeemCodeRequest {
+  code: string | null;
 }
 
 export interface RefusePairingCommand {
@@ -575,6 +638,13 @@ export interface SettingsMessage {
   maxWatchdogTimeoutSeconds: number;
 }
 
+export interface SharingResponse {
+  mine: boolean;
+  people: PlantPerson[];
+  invites: PlantInviteInfo[];
+  maxPeople: number;
+}
+
 export interface SignalInfo {
   name: string;
   kind: string;
@@ -609,8 +679,10 @@ export const SocketErrorCodes = {
   inputNotFound: 'input-not-found',
   masterNotFound: 'master-not-found',
   visitorTimeOver: 'visitor-time-over',
+  accessRemoved: 'access-removed',
   plantStateMismatch: 'plant-state-mismatch',
   accountRunningLimit: 'account-running-limit',
+  ownerRunningLimit: 'owner-running-limit',
   instanceLimitReached: 'instance-limit-reached',
   modbusPortsExhausted: 'modbus-ports-exhausted',
   accountsUnavailable: 'accounts-unavailable',

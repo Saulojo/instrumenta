@@ -46,6 +46,7 @@ app.MapGet("/api/health", (TimeProvider time) =>
     new HealthResponse(ServerVersion.Current, time.GetUtcNow()));
 
 app.MapSimulationApi();
+app.MapInvitesApi();
 app.MapAccountApi(accounts);
 
 // Rotas /api desconhecidas devolvem 404; o resto cai na página do web (SPA).

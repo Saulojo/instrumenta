@@ -20,6 +20,12 @@
   <data name="AlreadyRegistered_Intro" xml:space="preserve"><value>Alguém tentou criar uma conta no Instrumenta com este e-mail, mas ele já tem uma. Se foi você, é só entrar. Se esqueceu a senha, dá para trocá-la na mesma página.</value></data>
   <data name="AlreadyRegistered_Action" xml:space="preserve"><value>Entrar no Instrumenta</value></data>
   <data name="AlreadyRegistered_Notes" xml:space="preserve"><value>Se não foi você, não precisa fazer nada: sua conta não mudou.</value></data>
+  <data name="PlantInvite_Subject" xml:space="preserve"><value>Convite para uma planta no Instrumenta</value></data>
+  <data name="PlantInvite_Title" xml:space="preserve"><value>Você recebeu um convite</value></data>
+  <data name="PlantInvite_Intro" xml:space="preserve"><value>{0} convidou você para operar a planta “{1}” no Instrumenta.</value></data>
+  <data name="PlantInvite_IntroWithoutNames" xml:space="preserve"><value>Alguém convidou você para operar uma planta no Instrumenta.</value></data>
+  <data name="PlantInvite_Action" xml:space="preserve"><value>Ver o convite</value></data>
+  <data name="PlantInvite_Notes" xml:space="preserve"><value>O convite vale por {0} dias e só pode ser aceito com a conta deste e-mail. Se você não conhece quem convidou, ignore esta mensagem.</value></data>
   <data name="LinkFallback" xml:space="preserve"><value>Se o botão não funcionar, copie este endereço e cole no navegador:</value></data>
   <data name="Footer" xml:space="preserve"><value>Instrumenta, simulador de plantas industriais para ensino e pesquisa</value></data>
 </root>

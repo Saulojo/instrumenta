@@ -39,6 +39,49 @@ public sealed class SavedPlant
     public DateTimeOffset? StateUtc { get; set; }
 
     public List<SavedTrial> Trials { get; init; } = [];
+
+    /// <summary>Quem recebeu acesso (D46), sem contar o dono.</summary>
+    public List<PlantMember> Members { get; init; } = [];
+}
+
+/// <summary>Uma conta com acesso a uma planta que outra pessoa criou (D46).</summary>
+public sealed class PlantMember
+{
+    public Guid PlantId { get; init; }
+
+    public Guid AccountId { get; init; }
+
+    public DateTimeOffset JoinedUtc { get; init; }
+}
+
+/// <summary>
+/// Um convite ainda válido para uma planta: por código ou para um e-mail. Usado (se for de 1 uso), aceito ou revogado,
+/// deixa de existir; vencido, não vale mais e é apagado depois.
+/// </summary>
+public sealed class PlantInvite
+{
+    public Guid Id { get; init; }
+
+    public Guid PlantId { get; init; }
+
+    /// <summary>Quem convidou.</summary>
+    public Guid CreatedById { get; init; }
+
+    /// <summary>Código, sem o traço (D81); nulo num convite por e-mail.</summary>
+    public string? Code { get; init; }
+
+    /// <summary>E-mail convidado, normalizado como nas contas; nulo num convite por código.</summary>
+    public string? NormalizedEmail { get; init; }
+
+    /// <summary>E-mail convidado, como foi digitado.</summary>
+    public string? Email { get; init; }
+
+    public bool SingleUse { get; init; }
+
+    public DateTimeOffset CreatedUtc { get; set; }
+
+    /// <summary>Validade; nula para valer até ser revogado.</summary>
+    public DateTimeOffset? ExpiresUtc { get; set; }
 }
 
 /// <summary>Um ensaio gravado (RF07) de uma planta salva; o CSV fica na pasta das gravações.</summary>

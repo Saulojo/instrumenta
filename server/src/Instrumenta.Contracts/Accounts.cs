@@ -82,7 +82,22 @@ public sealed record DeleteAccountRequest(string? Confirmation);
 /// <param name="ExportedUtc">Quando foi exportado.</param>
 /// <param name="Account">Dados da conta.</param>
 /// <param name="Plants">Plantas salvas.</param>
-public sealed record AccountExport(DateTimeOffset ExportedUtc, AccountDetails Account, IReadOnlyList<ExportedPlant> Plants);
+/// <param name="SharedPlants">Plantas de outras pessoas a que a conta tem acesso.</param>
+/// <param name="SentInvites">Convites ativos feitos pela conta.</param>
+/// <param name="ReceivedInvites">Convites por e-mail que a conta ainda não respondeu.</param>
+public sealed record AccountExport(
+    DateTimeOffset ExportedUtc,
+    AccountDetails Account,
+    IReadOnlyList<ExportedPlant> Plants,
+    IReadOnlyList<ExportedSharedPlant> SharedPlants,
+    IReadOnlyList<PlantInviteInfo> SentInvites,
+    IReadOnlyList<ReceivedInvite> ReceivedInvites);
+
+/// <summary>Uma planta de outra pessoa em <see cref="AccountExport"/>.</summary>
+/// <param name="Id">Identificador.</param>
+/// <param name="Name">Nome.</param>
+/// <param name="JoinedUtc">Quando a conta ganhou acesso.</param>
+public sealed record ExportedSharedPlant(Guid Id, string Name, DateTimeOffset JoinedUtc);
 
 /// <summary>Uma planta salva em <see cref="AccountExport"/>. Os CSV dos ensaios são baixados na página de cada planta.</summary>
 /// <param name="Id">Identificador.</param>

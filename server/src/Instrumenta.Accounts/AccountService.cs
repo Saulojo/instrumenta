@@ -55,6 +55,7 @@ public sealed class AccountService(
     public const string ConfirmEmailPath = "/account/confirm-email";
     public const string ResetPasswordPath = "/account/reset-password";
     public const string SignInPath = "/login";
+    public const string MyPlantsPath = "/plants";
 
     private static readonly Account DummyAccount = new() { DisplayName = "" };
 
@@ -220,6 +221,16 @@ public sealed class AccountService(
 
         AccountsLog.AccountEvent(logger, account.Id, "senha trocada por e-mail");
         return AccountResult.Ok;
+    }
+
+    /// <summary>Avisa por e-mail que há um convite para uma planta, se o endereço tiver uma conta confirmada (D80).</summary>
+    public async Task SendPlantInviteAsync(string email, string invitedBy, string plantName, TimeSpan lifetime, string siteUrl)
+    {
+        if (await users.FindByEmailAsync(email) is { EmailConfirmed: true } account)
+        {
+            mails.Enqueue(MailTexts.CreateInvite(
+                account.Email!, invitedBy, plantName, siteUrl + MyPlantsPath, lifetime, CultureInfo.GetCultureInfo("pt-BR")));
+        }
     }
 
     /// <summary>A conta da sessão; nula se não há sessão ou se a conta foi excluída.</summary>
@@ -441,7 +452,7 @@ public sealed class AccountService(
         mails.Enqueue(MailTexts.Create(kind, to, link, options.EmailLinkLifetime, CultureInfo.GetCultureInfo("pt-BR")));
 
     /// <summary>O endereço, sem espaços em volta; nulo se não é um e-mail simples (<c>nome@dominio.tld</c>).</summary>
-    internal static string? NormalizeEmail(string? email)
+    public static string? NormalizeEmail(string? email)
     {
         email = email?.Trim();
         return email is { Length: > 0 and <= Account.MaxEmailLength }

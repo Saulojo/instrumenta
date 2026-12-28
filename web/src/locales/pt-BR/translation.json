@@ -80,7 +80,14 @@
       "external-email-missing": "Esse serviço não informou um e-mail verificado. Use outro serviço ou crie a conta com e-mail e senha.",
       "external-email-in-use": "Já existe uma conta com esse e-mail. Entre nela do modo de sempre e ligue o serviço na página Conta.",
       "external-login-in-use": "Esse login já está ligado a outra conta.",
-      "last-login": "Este é o único modo de entrar na conta. Defina uma senha antes de desligá-lo."
+      "last-login": "Este é o único modo de entrar na conta. Defina uma senha antes de desligá-lo.",
+      "owner-running-limit": "Quem criou esta planta já tem o máximo de plantas em uso ao mesmo tempo. Peça a essa pessoa para fechar uma das outras.",
+      "not-plant-owner": "Só quem criou a planta pode fazer isso.",
+      "invite-not-found": "Este convite não vale mais: foi usado, venceu ou foi revogado. Confira o código ou peça outro.",
+      "plant-full": "Esta planta já tem o máximo de pessoas.",
+      "invite-limit": "Esta planta já tem o máximo de convites ativos. Revogue um para criar outro.",
+      "invite-own-email": "Este é o seu próprio e-mail.",
+      "person-not-found": "Esta pessoa não tem mais acesso à planta."
     },
     "socket": {
       "plant-not-found": "Planta não encontrada. Ela pode ter expirado ou sido encerrada.",
@@ -100,7 +107,9 @@
       "account-running-limit": "Você chegou ao máximo de plantas em uso ao mesmo tempo. Para abrir outra, feche a página de uma delas ou desconecte o mestre dela.",
       "instance-limit-reached": "O servidor está com o máximo de plantas abertas. Tente de novo em alguns minutos.",
       "modbus-ports-exhausted": "Não há porta Modbus livre no servidor. Tente de novo em alguns minutos.",
-      "accounts-unavailable": "As contas estão fora do ar no momento. Tente de novo em alguns minutos."
+      "accounts-unavailable": "As contas estão fora do ar no momento. Tente de novo em alguns minutos.",
+      "owner-running-limit": "Quem criou esta planta já tem o máximo de plantas em uso ao mesmo tempo. Peça a essa pessoa para fechar uma das outras.",
+      "access-removed": "Você não tem mais acesso a esta planta."
     }
   },
   "connection": {

@@ -7,7 +7,7 @@ namespace Instrumenta.Server;
 /// <summary>
 /// API REST das plantas (Etapa 5): listar cenários, criar planta, listar, consultar estado, encerrar, baixar a
 /// gravação do ensaio e ver as métricas do laço e da máquina (Etapa 9A). O Modbus de cada planta fica em <see cref="ModbusApi"/>.
-/// Erros devolvem só um código (<see cref="ApiError"/>). Só o dono vê e usa uma planta (<see cref="PlantDirectory"/>);
+/// Erros devolvem só um código (<see cref="ApiError"/>). Só quem tem acesso vê e usa uma planta (<see cref="PlantDirectory"/>);
 /// para os outros, ela não existe.
 /// </summary>
 internal static class SimulationApi
@@ -26,6 +26,7 @@ internal static class SimulationApi
         plants.MapModbusApi();
         plants.MapIoMapApi();
         plants.MapSavedPlantsApi();
+        plants.MapSharingApi();
         plants.MapPlantSocket();
 
         app.MapGet("/api/simulation/metrics", (RealTimeLoop loop) => ToResponse(loop.GetMetrics()));
@@ -51,7 +52,7 @@ internal static class SimulationApi
         }
 
         PlantResult result = await directory.CreateAsync(context, request, settings);
-        return result.Plant is { } plant ? Results.Created($"/api/plants/{plant.Id}", ToSummary(plant)) : ToError(result.Error!);
+        return result.Plant is { } plant ? Results.Created($"/api/plants/{plant.Id}", ToSummary(plant, Caller.Of(context))) : ToError(result.Error!);
     }
 
     private static IResult GetState(Guid id, HttpContext context, PlantDirectory directory)
@@ -65,7 +66,7 @@ internal static class SimulationApi
         PlantState state = instance.GetState();
         RealTimeTracking tracking = instance.Tracking;
         return Results.Ok(new PlantStateResponse(
-            ToSummary(instance),
+            ToSummary(instance, Caller.Of(context)),
             state.StepCount,
             state.SimulatedSeconds,
             state.WatchdogTripped,
@@ -75,9 +76,9 @@ internal static class SimulationApi
             new RealTimeStats(instance.LoopThreadIndex, tracking.WallSeconds, tracking.SimulatedSeconds, tracking.Drift)));
     }
 
-    /// <summary>Encerra a planta de visitante, ou exclui a planta salva com o estado e os ensaios.</summary>
+    /// <summary>Encerra a planta de visitante, ou exclui a planta salva com o estado e os ensaios (só quem a criou).</summary>
     private static async Task<IResult> End(Guid id, HttpContext context, PlantDirectory directory) =>
-        await directory.DeleteAsync(Caller.Of(context), id, context.RequestAborted) ? Results.NoContent() : PlantNotFound();
+        await directory.DeleteAsync(Caller.Of(context), id, context.RequestAborted) is string error ? ToError(error) : Results.NoContent();
 
     private static IResult GetRecording(Guid id, HttpContext context, PlantDirectory directory)
     {
@@ -97,7 +98,7 @@ internal static class SimulationApi
         new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete), "text/csv", downloadName);
 
     /// <summary>Com o banco fora do ar, as rotas que precisam dele respondem que as contas estão indisponíveis.</summary>
-    private static async ValueTask<object?> DatabaseErrors(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    internal static async ValueTask<object?> DatabaseErrors(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         try
         {
@@ -111,10 +112,13 @@ internal static class SimulationApi
 
     internal static IResult ToError(string code) => Results.Json(new ApiError(code), statusCode: code switch
     {
-        ApiErrorCodes.PlantNotFound or ApiErrorCodes.RecordingNotFound => StatusCodes.Status404NotFound,
+        ApiErrorCodes.PlantNotFound or ApiErrorCodes.RecordingNotFound or ApiErrorCodes.InviteNotFound or ApiErrorCodes.PersonNotFound =>
+            StatusCodes.Status404NotFound,
         ApiErrorCodes.NotSignedIn => StatusCodes.Status401Unauthorized,
-        ApiErrorCodes.VisitorAddressLimit => StatusCodes.Status429TooManyRequests,
+        ApiErrorCodes.NotPlantOwner => StatusCodes.Status403Forbidden,
+        ApiErrorCodes.VisitorAddressLimit or ApiErrorCodes.TooManyAttempts => StatusCodes.Status429TooManyRequests,
         ApiErrorCodes.VisitorPlantLimit or ApiErrorCodes.AccountPlantLimit or ApiErrorCodes.AccountRunningLimit
+            or ApiErrorCodes.OwnerRunningLimit or ApiErrorCodes.PlantFull or ApiErrorCodes.InviteLimit
             or ApiErrorCodes.PlantStateMismatch or ApiErrorCodes.PlantNotSaved => StatusCodes.Status409Conflict,
         ApiErrorCodes.InstanceLimitReached or ApiErrorCodes.ModbusPortsExhausted or ApiErrorCodes.AccountsUnavailable =>
             StatusCodes.Status503ServiceUnavailable,
@@ -146,7 +150,7 @@ internal static class SimulationApi
         _ => PlantStatuses.Ended,
     };
 
-    internal static PlantSummary ToSummary(PlantInstance instance) => new(
+    internal static PlantSummary ToSummary(PlantInstance instance, Caller caller) => new(
         instance.Id,
         instance.ScenarioId,
         instance.NoiseSeed,
@@ -159,7 +163,9 @@ internal static class SimulationApi
         instance.Name,
         Saved: Caller.AccountOf(instance) is not null,
         instance.ExpiresUtc,
-        [.. instance.Modbus.Pairing.Authorized.Select(a => a.ToString())]);
+        [.. instance.Modbus.Pairing.Authorized.Select(a => a.ToString())],
+        Mine: caller.Owns(instance),
+        People: 1 + instance.Participants.Count);
 
     private static LoopMetricsResponse ToResponse(LoopMetrics metrics) => new(
         metrics.ThreadCount,

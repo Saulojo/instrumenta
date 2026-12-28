@@ -178,6 +178,10 @@ internal sealed partial class SavedPlants : BackgroundService
         {
             Capture(plant); // a porta nova e, ao recomeçar, o estado novo
         }
+        else if (result.Error == ApiErrorCodes.AccountRunningLimit && row.OwnerId != accountId)
+        {
+            return ApiErrorCodes.OwnerRunningLimit; // o limite é de quem criou, não de quem abre (D79)
+        }
 
         return result;
     }
@@ -195,17 +199,30 @@ internal sealed partial class SavedPlants : BackgroundService
         return true;
     }
 
-    /// <summary>Plantas salvas da conta, a usada há menos tempo primeiro.</summary>
+    /// <summary>Plantas da conta e as compartilhadas com ela, a usada há menos tempo primeiro.</summary>
     public async Task<IReadOnlyList<PlantSummary>> ListAsync(Guid accountId, CancellationToken cancellationToken)
     {
         await using AsyncServiceScope scope = _scopes.CreateAsyncScope();
-        var rows = await Database(scope).Plants
-            .Where(p => p.OwnerId == accountId)
-            .Select(p => new { p.Id, p.Name, p.ScenarioId, p.NoiseSeed, p.Record, p.CreatedUtc, p.LastActivityUtc, p.ModbusPort })
+        AccountsDbContext database = Database(scope);
+        var caller = new Caller(accountId, null, null, null);
+        var rows = await Accessible(database, accountId)
+            .Join(database.Users, p => p.OwnerId, a => a.Id, (p, owner) => new
+            {
+                p.Id,
+                p.Name,
+                p.ScenarioId,
+                p.NoiseSeed,
+                p.Record,
+                p.CreatedUtc,
+                p.LastActivityUtc,
+                p.ModbusPort,
+                Members = p.Members.Count,
+                OwnerName = p.OwnerId == accountId ? null : owner.DisplayName,
+            })
             .ToListAsync(cancellationToken);
         return [.. rows
             .Select(p => _manager.TryGet(p.Id, out PlantInstance? plant)
-                ? SimulationApi.ToSummary(plant) with { CreatedUtc = p.CreatedUtc }
+                ? SimulationApi.ToSummary(plant, caller) with { CreatedUtc = p.CreatedUtc, OwnerName = p.OwnerName }
                 : new PlantSummary(
                     p.Id,
                     p.ScenarioId,
@@ -219,7 +236,10 @@ internal sealed partial class SavedPlants : BackgroundService
                     p.Name,
                     Saved: true,
                     ExpiresUtc: null,
-                    Masters: []))
+                    Masters: [],
+                    Mine: p.OwnerName is null,
+                    People: 1 + p.Members,
+                    p.OwnerName))
             .OrderByDescending(p => p.LastActivityUtc)];
     }
 
@@ -233,8 +253,8 @@ internal sealed partial class SavedPlants : BackgroundService
 
         using IDisposable plantLock = await LockAsync(_plantLocks, id, cancellationToken);
         await using AsyncServiceScope scope = _scopes.CreateAsyncScope();
-        int changed = await Database(scope).Plants
-            .Where(p => p.Id == id && p.OwnerId == accountId)
+        int changed = await Accessible(Database(scope), accountId)
+            .Where(p => p.Id == id)
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.Name, valid), cancellationToken);
         if (changed == 0)
         {
@@ -250,7 +270,8 @@ internal sealed partial class SavedPlants : BackgroundService
     }
 
     /// <summary>
-    /// Cria outra planta salva, hibernada, com o estado e as configurações desta no momento. Os ensaios não vão junto.
+    /// Cria outra planta salva, hibernada, com o estado e as configurações desta no momento. Os ensaios e as pessoas com
+    /// acesso não vão junto, e a cópia é de quem copiou (D79).
     /// </summary>
     public async Task<(PlantSummary? Plant, string? Error)> DuplicateAsync(Guid id, Guid accountId, string? name, CancellationToken cancellationToken)
     {
@@ -299,13 +320,20 @@ internal sealed partial class SavedPlants : BackgroundService
         return ((await ListAsync(accountId, cancellationToken)).Single(p => p.Id == copy.Id), null);
     }
 
-    /// <summary>Exclui a planta, o estado e os ensaios, sem volta. Falso se a conta não tem essa planta.</summary>
-    public async Task<bool> DeleteAsync(Guid id, Guid accountId, CancellationToken cancellationToken)
+    /// <summary>
+    /// Exclui a planta, o estado e os ensaios, sem volta. Só quem criou pode (D46). Devolve o código do erro ou nulo.
+    /// </summary>
+    public async Task<string?> DeleteAsync(Guid id, Guid accountId, CancellationToken cancellationToken)
     {
         using IDisposable plantLock = await LockAsync(_plantLocks, id, cancellationToken);
         if (!await ExistsAsync(id, accountId, cancellationToken))
         {
-            return false;
+            return ApiErrorCodes.PlantNotFound;
+        }
+
+        if (!await IsOwnerAsync(id, accountId, cancellationToken))
+        {
+            return ApiErrorCodes.NotPlantOwner;
         }
 
         // Daqui em diante, até o fim: parar no meio deixaria arquivos sem planta.
@@ -316,12 +344,13 @@ internal sealed partial class SavedPlants : BackgroundService
         }
 
         await ForgetAsync(id);
-        return true;
+        return null;
     }
 
     /// <summary>
     /// Exclui a conta com <paramref name="deleteAccount"/> e tira do servidor o que era dela: plantas em execução,
-    /// estados por gravar e arquivos de ensaio. As linhas do banco saem com a conta.
+    /// estados por gravar, arquivos de ensaio e o acesso às plantas de outros. As linhas do banco saem com a conta,
+    /// menos os convites para o e-mail dela, apagados aqui.
     /// </summary>
     public async Task DeleteAccountAsync(Guid accountId, Func<Task> deleteAccount)
     {
@@ -329,7 +358,11 @@ internal sealed partial class SavedPlants : BackgroundService
         List<Guid> ids;
         await using (AsyncServiceScope scope = _scopes.CreateAsyncScope())
         {
-            ids = await Database(scope).Plants.Where(p => p.OwnerId == accountId).Select(p => p.Id).ToListAsync();
+            AccountsDbContext database = Database(scope);
+            ids = await database.Plants.Where(p => p.OwnerId == accountId).Select(p => p.Id).ToListAsync();
+            await database.PlantInvites
+                .Where(i => database.Users.Any(a => a.Id == accountId && a.NormalizedEmail == i.NormalizedEmail))
+                .ExecuteDeleteAsync();
         }
 
         await deleteAccount();
@@ -339,19 +372,24 @@ internal sealed partial class SavedPlants : BackgroundService
             _manager.End(id);
             await ForgetAsync(id);
         }
+
+        foreach (PlantInstance plant in _manager.List())
+        {
+            plant.RemoveParticipant(Caller.AccountKey(accountId));
+        }
     }
 
     /// <summary>Ensaios gravados da planta, o mais novo primeiro; nulo se a conta não tem essa planta.</summary>
     public async Task<IReadOnlyList<TrialSummary>?> ListTrialsAsync(Guid id, Guid accountId, CancellationToken cancellationToken)
     {
-        if (_manager.TryGet(id, out PlantInstance? running) && Caller.AccountOf(running) == accountId)
+        if (Running(id, accountId) is { } running)
         {
             Capture(running); // o ensaio em andamento também aparece
         }
 
         await FlushAsync(cancellationToken);
         await using AsyncServiceScope scope = _scopes.CreateAsyncScope();
-        SavedPlant? row = await Database(scope).Plants.AsNoTracking().Include(p => p.Trials).SingleOrDefaultAsync(p => p.Id == id && p.OwnerId == accountId, cancellationToken);
+        SavedPlant? row = await Accessible(Database(scope), accountId).AsNoTracking().Include(p => p.Trials).SingleOrDefaultAsync(p => p.Id == id, cancellationToken);
         return row is null ? null : Trials(row);
     }
 
@@ -359,8 +397,8 @@ internal sealed partial class SavedPlants : BackgroundService
     public async Task<(string Path, string DownloadName)?> FindTrialAsync(Guid id, Guid trialId, Guid accountId, CancellationToken cancellationToken)
     {
         await using AsyncServiceScope scope = _scopes.CreateAsyncScope();
-        var trial = await Database(scope).Plants
-            .Where(p => p.Id == id && p.OwnerId == accountId)
+        var trial = await Accessible(Database(scope), accountId)
+            .Where(p => p.Id == id)
             .SelectMany(p => p.Trials, (p, t) => new { p.ScenarioId, t.Id, t.FileName, t.StartedUtc })
             .SingleOrDefaultAsync(t => t.Id == trialId, cancellationToken);
         if (trial is null || !File.Exists(TrialPath(trial.FileName)))
@@ -469,7 +507,8 @@ internal sealed partial class SavedPlants : BackgroundService
             resume,
             row.Name,
             new PlantLimits(_options.RunningPlantsPerAccount),
-            Saved: true);
+            Saved: true,
+            [.. row.Members.Select(m => Caller.AccountKey(m.AccountId))]);
         CreatePlantResult result = _manager.Create(request);
         while (result.Status == CreatePlantStatus.OwnerLimitReached && _manager.EndLongestIdle(request.OwnerId!))
         {
@@ -487,8 +526,9 @@ internal sealed partial class SavedPlants : BackgroundService
         };
     }
 
-    private PlantInstance? Running(Guid id, Guid accountId) =>
-        _manager.TryGet(id, out PlantInstance? plant) && Caller.AccountOf(plant) == accountId ? plant : null;
+    /// <summary>A planta em execução, se a conta tem acesso a ela.</summary>
+    internal PlantInstance? Running(Guid id, Guid accountId) =>
+        _manager.TryGet(id, out PlantInstance? plant) && Caller.HasAccess(plant, accountId) ? plant : null;
 
     private void OnEnded(PlantInstance plant)
     {
@@ -551,7 +591,7 @@ internal sealed partial class SavedPlants : BackgroundService
         }
 
         await using AsyncServiceScope scope = _scopes.CreateAsyncScope();
-        SavedPlant? row = await Database(scope).Plants.AsNoTracking().SingleOrDefaultAsync(p => p.Id == id && p.OwnerId == accountId, cancellationToken);
+        SavedPlant? row = await Accessible(Database(scope), accountId).AsNoTracking().Include(p => p.Members).SingleOrDefaultAsync(p => p.Id == id, cancellationToken);
         if (row is not null && pending is not null)
         {
             row.ModbusPort = pending.Instance.Modbus.Port;
@@ -753,11 +793,30 @@ internal sealed partial class SavedPlants : BackgroundService
     private async Task<bool> ExistsAsync(Guid id, Guid accountId, CancellationToken cancellationToken)
     {
         await using AsyncServiceScope scope = _scopes.CreateAsyncScope();
+        return await Accessible(Database(scope), accountId).AnyAsync(p => p.Id == id, cancellationToken);
+    }
+
+    private async Task<bool> IsOwnerAsync(Guid id, Guid accountId, CancellationToken cancellationToken)
+    {
+        await using AsyncServiceScope scope = _scopes.CreateAsyncScope();
         return await Database(scope).Plants.AnyAsync(p => p.Id == id && p.OwnerId == accountId, cancellationToken);
     }
 
+    /// <summary>Plantas que a conta criou ou que foram compartilhadas com ela (D46).</summary>
+    internal static IQueryable<SavedPlant> Accessible(AccountsDbContext database, Guid accountId) =>
+        database.Plants.Where(p => p.OwnerId == accountId || p.Members.Any(m => m.AccountId == accountId));
+
+    /// <summary>
+    /// Trava usada por quem muda o acesso a uma planta: abrir a planta passa pela mesma, então a que está em execução
+    /// tem sempre as pessoas que estão no banco. Quem precisar das duas pega primeiro a da conta.
+    /// </summary>
+    internal Task<IDisposable> LockPlantAsync(Guid id, CancellationToken cancellationToken) => LockAsync(_plantLocks, id, cancellationToken);
+
+    /// <summary>Trava da conta: impede que ela seja excluída no meio de uma mudança.</summary>
+    internal Task<IDisposable> LockAccountAsync(Guid id, CancellationToken cancellationToken) => LockAsync(_accountLocks, id, cancellationToken);
+
     /// <summary>Falso se a conta foi excluída enquanto a sessão dela ainda valia.</summary>
-    private static async Task<bool> TrySaveNewAsync(AccountsDbContext database, CancellationToken cancellationToken)
+    internal static async Task<bool> TrySaveNewAsync(AccountsDbContext database, CancellationToken cancellationToken)
     {
         try
         {
