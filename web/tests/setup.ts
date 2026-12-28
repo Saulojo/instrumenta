@@ -19,6 +19,9 @@ if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.sho
   };
 }
 
+// O jsdom também não rola a página.
+window.scrollTo = () => {};
+
 afterEach(() => {
   cleanup();
 });

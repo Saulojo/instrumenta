@@ -4,6 +4,7 @@ import type { PlantCreateOptions } from '../net/api';
 import { ApiRequestError } from '../net/api';
 import type { PlantSummary, ScenarioSummary } from '../net/contracts.generated';
 import { HomePage } from './home/HomePage';
+import { navigate } from './navigation';
 import { CreatePlantDialog, parseUnitId } from './scenarios/CreatePlantDialog';
 import { ScenariosPage } from './scenarios/ScenariosPage';
 import { GlobalBar } from './shell/GlobalBar';
@@ -61,6 +62,15 @@ describe('barra global (T02)', () => {
     render(<GlobalBar path="/" />);
     fireEvent.click(screen.getByRole('link', { name: 'Cenários' }));
     expect(window.location.pathname).toBe('/scenarios');
+  });
+
+  it('a página nova abre no topo; com uma seção, quem rola é a página', () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    navigate('/docs/modbus#portas');
+    expect(scrollTo).not.toHaveBeenCalled();
+    navigate('/about');
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    scrollTo.mockRestore();
   });
 });
 

@@ -19,11 +19,15 @@ export function usePath(): string {
   return useSyncExternalStore(subscribe, () => window.location.pathname);
 }
 
-/** Troca a página; `replace` não deixa a atual no histórico (redirecionamentos). */
+/**
+ * Troca a página e volta ao topo, como o navegador faz ao abrir outra; com uma seção (`#…`), quem rola é a própria
+ * página. `replace` não deixa a atual no histórico (redirecionamentos).
+ */
 export function navigate(path: string, options: { replace?: boolean } = {}): void {
   if (options.replace) window.history.replaceState(null, '', path);
   else window.history.pushState(null, '', path);
   window.dispatchEvent(new Event(navigationEvent));
+  if (!path.includes('#')) window.scrollTo(0, 0);
 }
 
 export function plantPath(plantId: string): string {
