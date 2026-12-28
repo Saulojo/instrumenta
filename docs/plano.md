@@ -690,13 +690,13 @@ Ao fim da Fase 3, a caldeira tem modelo realista, aparece em 3D e em VR, mostra 
 
 #### Etapa 14A — Base 3D
 
-**Objetivo:** andar pela planta com os modelos do protótipo como estão, provando o caminho inteiro do Blender ao navegador.
+**Objetivo:** andar por uma maquete da casa de caldeira, provando o caminho inteiro do Blender ao navegador. *(Alterado em 28/12/2026: o inventário mostrou que os modelos do protótipo são CAD de terceiros, sem licença conhecida; a maquete é própria, feita por script com as medidas do cenário, e a 14B põe os equipamentos fiéis sobre ela.)*
 
 **Escopo**
 
 - Baixar os modelos do protótipo ([`Assets/Models`](https://github.com/Saulojo/IC_Proccess_Simulation/tree/main/Assets/Models): tubulão, válvula borboleta, sensor de vazão, bomba, tubos e a planta final texturizada, de 114 MB no Git LFS) e fazer o inventário: triângulos, texturas, escala, origem e autoria. Decidir peça a peça: aproveitar, corrigir ou trocar.
 - Lista do que falta, comparando o inventário com os equipamentos da 14B.
-- Roteiro repetível do `.blend` ao `.glb`: objetos nomeados `TAG_parte`, em metros, com malha e texturas comprimidas. Orçamento inicial da cena: até 20 MB e 300 mil triângulos (revisto após medir no Quest, na Etapa 19).
+- Roteiro repetível do `.blend` ao `.glb`: objetos nomeados `TAG_parte`, em metros, com malha e texturas comprimidas. Orçamento da cena: até 20 MB e meta de 300 mil triângulos, dos quais até 150 mil para a caldeira, a peça principal. A meta pode ser passada quando a peça ganha qualidade visível, desde que o 3D fique em 60 fps no notebook de referência *(autor, 28/12/2026)*; o Quest tem o próprio ajuste na Etapa 19.
 - `model.glb` servido com o cenário, com cache longo e endereço que muda quando o arquivo muda.
 - Cena Babylon.js: luz e reflexos por imagem (PBR), sombras, piso, tela de carregamento com progresso e mensagem de erro com nova tentativa. A aba oculta para de desenhar.
 - Câmera em primeira pessoa: WASD, mouse com *pointer lock*, correr, gravidade, degraus e colisão. Também uma câmera orbital, para toque e para quem não usa o modo jogo, e uma lista “Ir para” com os equipamentos, que funciona só com o teclado.
@@ -724,17 +724,19 @@ Ao fim da Fase 3, a caldeira tem modelo realista, aparece em 3D e em VR, mostra 
 - Arquivos CAD (STEP e afins) são convertidos em malha e simplificados antes de entrar, sem logotipo nem nome do fabricante.
 - Ficha de cada equipamento com fotos, catálogos e normas de referência (só como referência, com a fonte citada) e as dimensões. Medidas coerentes com o cenário: tubulão de 1,2 m por 4 m, vazões de até 4 kg/s de água e 5 kg/s de vapor, tubos dimensionados pela velocidade usual de cada fluido.
 - Equipamentos: caldeira aquatubular compacta com tubulão, fornalha e queimador; bomba P-101 com motor, acoplamento e base; FV-101 (borboleta, com atuador e posicionador), FV-102 e FV-103; PSV-101 com descarga; transmissores LT, PT, FT-101 e FT-102 com tomadas, manifold e mostrador; chaves de nível e pressostato; manômetro PI-101 e visor de nível LG-101; válvulas manuais HV-101 a HV-104, com volante; painel elétrico com IHM.
-- Instalação em volta: tubulação com flanges, suportes, isolamento térmico e setas de fluxo; plataforma e escada até o tubulão; eletrocalhas, plaquetas com a tag, piso, prédio e iluminação industrial.
+- Tubulação toda nova *(pedido do autor, 28/12/2026: a do protótipo não serve)*, com flanges, parafusos e juntas, parede com espessura e interior próprio, dividida em trechos nomeados para a água, o vapor e o gás da 14E.
+- Instalação em volta: suportes, isolamento térmico e setas de fluxo; plataforma e escada até o tubulão; eletrocalhas e plaquetas com a tag.
+- Galpão industrial em volta da caldeira *(pedido do autor, 28/12/2026)*: estrutura metálica com pórticos e tesouras, telhas e fechamento lateral, portão, janelas altas e ventilação, piso de concreto com bases, canaletas e faixas de segurança, iluminação industrial, extintores e sinalização, e o exterior visto pelas aberturas.
 - Cores de tubulação pela norma brasileira (ABNT NBR 6493, a conferir na edição em vigor). Nenhuma marca real nos equipamentos.
 - Interior modelado onde a vista em corte vai mostrar: tubulão, tubos, corpo e disco das válvulas, rotor da bomba.
-- Materiais PBR com desgaste moderado e níveis de detalhe para as peças pesadas.
+- Texturas novas para todas as peças, em vez das do protótipo: materiais PBR com desgaste moderado e níveis de detalhe para as peças pesadas.
 
 **Validação**
 
 - [ ] Toda tag da tabela da caldeira do descritivo tem objeto na cena, e todo objeto animado existe com o nome previsto (teste automático).
 - [ ] Todo modelo de terceiros está em `docs/modelos-3d.md`, com licença que permite modificar e publicar.
 - [ ] Ficha de cada equipamento com fonte, dimensão de referência e dimensão do modelo; diferença de até 5% nas dimensões principais.
-- [ ] Cena dentro do orçamento de tamanho e triângulos.
+- [ ] Cena dentro do orçamento da 14A; o que passar da meta de triângulos está justificado e mantém 60 fps no notebook de referência.
 - [ ] Capturas de cada equipamento e da vista geral, ao lado das referências, **aprovadas pelo autor** antes da 14C.
 
 #### Etapa 14C — Planta viva, instrumentos e telas
