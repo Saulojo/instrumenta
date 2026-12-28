@@ -1,6 +1,6 @@
 # Validação — Etapa 12: Turmas e painel do professor
 
-> **Situação em 28/12/2026:** os cinco critérios foram verificados no PC. Falta repetir o critério 1 na VM, rodar o CI (com as capturas de referência das telas novas) e a confirmação do autor.
+> **Situação em 28/12/2026:** os cinco critérios foram verificados no PC. O CI passou. Faltam repetir o critério 1 na VM e a confirmação do autor.
 
 - Branch: `etapa-12-turmas`
 - Evidências: `docs/validacao/etapa-12/` e `docs/validacao/img/etapa-12-*.png`
@@ -53,6 +53,8 @@ A injeção que espera pelas plantas fechadas, pedida pelo autor (D92), tem test
 | `npm run lint` | sem erros |
 | Telas com o axe | 65 de 65, 15 delas novas; sem comparar capturas, que é só no Linux do CI |
 | `npm run e2e` | 21 de 21. Na rodada completa, um teste da Etapa 7 ainda esperava o formato 3 da gravação; corrigido, passou na repetição |
+
+CI: [rodada 52353977908](https://github.com/Saulojo/instrumenta/actions/runs/52353977908) (commit `af8070f`), em Windows, Linux x64 e Linux ARM, com as telas comparadas às capturas de referência. As capturas (15 novas e 11 mudadas) saíram da [rodada 52351893620](https://github.com/Saulojo/instrumenta/actions/runs/52351893620) e foram conferidas antes de entrar.
 
 Para repetir o ensaio, com um servidor local (na pasta `web`, depois de `npm run build`):
 
