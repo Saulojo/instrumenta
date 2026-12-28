@@ -717,10 +717,21 @@ Ao fim da Fase 3, a caldeira tem modelo realista, aparece em 3D e em VR, mostra 
 
 **Objetivo:** uma casa de caldeira que um profissional reconheça como real.
 
+*(Reforçada em 28/12/2026: o autor viu a maquete da 14A e a recusou como aparência. O painel parecia de brinquedo, a FV-102 não se reconhecia, os tubos pareciam de massinha, o manômetro não tinha escala nem ponteiro, e a sala não parecia industrial. Da maquete ficam só a disposição, as vistas e a colisão; tudo o que se vê é refeito.)*
+
+**Método**
+
+- **Primeiro o detalhe, depois a otimização** *(autor)*: cada peça é aprovada em render, com a qualidade máxima, antes de ser reduzida para o navegador.
+- **Equipamento é modelo CAD real**, e não forma montada por script. Script só para o que é repetitivo e tem medida de norma: tubos, flanges, parafusos, estrutura e telhas.
+- **Material com textura de foto** (PBR, licença CC0) mais desgaste, sujeira nos cantos e marcas de uso. Nada de cor lisa.
+- **Luz calculada no Blender** e gravada em textura: dá realismo e custa pouco no navegador, inclusive em placa de vídeo antiga.
+- **Tudo o que indica, funciona:** ponteiro de manômetro, visor de nível, mostrador e luz de painel são peças separadas, com escala legível, ligadas ao valor da planta na 14C. Nenhum mostrador em branco.
+- **Qualidade gráfica** alta, média, baixa e automática, escolhida pelo usuário (veio da 14E): resolução, sombras, reflexos, detalhe das malhas e tamanho das texturas.
+
 **Escopo**
 
 - De onde vem cada peça, nesta ordem *(pedido do autor, 28/12/2026)*: 1) modelo do protótipo; 2) modelo pronto, procurado primeiro no GrabCAD e no TraceParts; 3) modelagem no Blender, pela conexão MCP.
-- Modelo pronto só entra se a licença permitir modificar e publicar num site e num repositório abertos. A licença, o autor e o endereço de cada um ficam em `docs/modelos-3d.md`, e a atribuição aparece no site quando for exigida. Se a licença não permitir ou não for clara, a peça serve só de referência de forma, e o modelo é feito no Blender.
+- Modelo pronto só entra com origem conhecida e uso público não comercial permitido. O autor e o endereço de cada um ficam em `docs/modelos-3d.md` e aparecem nos créditos do site. O CAD original não vai para o repositório, só a malha convertida. Se a licença não permitir ou não for clara, a peça serve só de referência de forma, e o modelo é feito no Blender.
 - Arquivos CAD (STEP e afins) são convertidos em malha e simplificados antes de entrar, sem logotipo nem nome do fabricante.
 - Ficha de cada equipamento com fotos, catálogos e normas de referência (só como referência, com a fonte citada) e as dimensões. Medidas coerentes com o cenário: tubulão de 1,2 m por 4 m, vazões de até 4 kg/s de água e 5 kg/s de vapor, tubos dimensionados pela velocidade usual de cada fluido.
 - Equipamentos: caldeira aquatubular compacta com tubulão, fornalha e queimador; bomba P-101 com motor, acoplamento e base; FV-101 (borboleta, com atuador e posicionador), FV-102 e FV-103; PSV-101 com descarga; transmissores LT, PT, FT-101 e FT-102 com tomadas, manifold e mostrador; chaves de nível e pressostato; manômetro PI-101 e visor de nível LG-101; válvulas manuais HV-101 a HV-104, com volante; painel elétrico com IHM.
@@ -734,7 +745,9 @@ Ao fim da Fase 3, a caldeira tem modelo realista, aparece em 3D e em VR, mostra 
 **Validação**
 
 - [ ] Toda tag da tabela da caldeira do descritivo tem objeto na cena, e todo objeto animado existe com o nome previsto (teste automático).
-- [ ] Todo modelo de terceiros está em `docs/modelos-3d.md`, com licença que permite modificar e publicar.
+- [ ] Todo modelo de terceiros está em `docs/modelos-3d.md`, com autor, endereço e licença, e nos créditos do site.
+- [ ] Todo instrumento que indica tem escala legível e a parte móvel separada; nenhuma superfície de equipamento com cor lisa.
+- [ ] As quatro opções de qualidade gráfica mudam a cena sem recarregar a página, e a escolha fica guardada.
 - [ ] Ficha de cada equipamento com fonte, dimensão de referência e dimensão do modelo; diferença de até 5% nas dimensões principais.
 - [ ] Cena dentro do orçamento da 14A; o que passar da meta de triângulos está justificado e mantém 60 fps no notebook de referência.
 - [ ] Capturas de cada equipamento e da vista geral, ao lado das referências, **aprovadas pelo autor** antes da 14C.
@@ -750,7 +763,7 @@ Ao fim da Fase 3, a caldeira tem modelo realista, aparece em 3D e em VR, mostra 
 - Interpolação entre os estados recebidos, sem saltos, inclusive ao reiniciar, pausar e reconectar.
 - **Rótulos sobre os instrumentos:** tag, valor e unidade, sempre voltados para a câmera, legíveis de longe e sem se sobrepor. Três modos: todos, só o apontado, nenhum. Alarme, falha e FORÇADO aparecem no rótulo com forma e texto, nunca só com a cor.
 - Apontar destaca o equipamento; clicar (ou `E`) abre o detalhe que a IHM já tem.
-- **Telas de monitoração reais:** mostrador dos transmissores com o valor ao vivo; manômetro e visor de nível; painel com uma IHM de campo ligada, com sinóptico, tendências e alarmes. Clicar no painel aproxima a câmera e permite usar a tela.
+- **Telas de monitoração reais:** mostrador dos transmissores com o valor ao vivo; manômetro com o ponteiro na pressão real e visor com o nível real; painel com uma IHM de campo ligada e lâmpadas de verdade (bomba ligada, falha, alarme), com sinóptico, tendências e alarmes. Clicar no painel aproxima a câmera e permite usar a tela.
 - Sinaleiro de alarme na cena; faixa de alarmes, estado do mestre e distúrbios em painéis sobre a cena, com os componentes da D2.
 
 **Validação**
@@ -795,7 +808,7 @@ Ao fim da Fase 3, a caldeira tem modelo realista, aparece em 3D e em VR, mostra 
 - **Água do tubulão:** superfície com ondas, reflexo e refração na altura do nível; agitação maior com mais vazão de entrada e mais calor; respingo e espuma onde a água entra.
 - **Fervura e vapor:** bolhas proporcionais ao vapor gerado; vapor na saída de FV-103; jato forte quando a PSV-101 abre; purga pela HV-103.
 - **Queimador:** chama proporcional ao combustível, vista pelo visor da fornalha.
-- Níveis de qualidade alto, médio e baixo, escolhidos pelo desempenho medido e trocáveis pelo usuário.
+- Os efeitos seguem os níveis de qualidade da 14B.
 - Todos os efeitos são locais: só leem o estado recebido e nunca alteram a planta (D01).
 
 **Validação**

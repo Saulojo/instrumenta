@@ -1,6 +1,6 @@
 # Validação — Etapa 14A: Base 3D
 
-> **Em validação.** Faltam a autoria dos modelos do protótipo e o roteiro manual, que dependem do autor, e o CI. O 3D ainda não é a tela inicial: isso é a 14F (D103).
+> **Em validação.** Faltam os endereços dos modelos no GrabCAD e o roteiro manual, que dependem do autor, e o CI. Em 28/12/2026 o autor recusou a aparência da maquete: ela é toda refeita na 14B, que aproveita só a disposição, as vistas e a colisão. O 3D ainda não é a tela inicial: isso é a 14F (D103).
 
 - Branch: `etapa-14a-base-3d`
 - Evidências: `docs/validacao/etapa-14a/` e `docs/validacao/img/etapa-14a-*.png`
@@ -25,7 +25,7 @@ De `Assets/Models`, no commit `e337358`. O arquivo da planta final (Git LFS) foi
 | Bomba com motor | 33.344 / 33.344 | Nenhuma | Objeto `101.012` | Refazer; referência |
 | Planta final | 5.169.931 / 621.725 | Nenhuma imagem: materiais procedurais, que não vão para o navegador | As peças acima, com tubos, suportes e textos; enviada por Pedro-Henrique-Macedo em 27/10/2026 | Referência de disposição; a tubulação é refeita |
 
-Os nomes dos objetos e os materiais com nome de cor (`0.792157_0.819608_…`) são típicos de CAD de fabricante importado. O repositório não diz a licença. Por isso, nenhum deles foi publicado: a 14A usa uma maquete própria, e a origem fica para o autor confirmar. Outros problemas: cada peça é um objeto só (o disco da válvula não gira separado), sem interior e em escalas diferentes.
+Os nomes dos objetos e os materiais com nome de cor (`0.792157_0.819608_…`) são típicos de CAD de fabricante importado. A 14A não publicou nenhum deles. Em 28/12/2026 o autor informou que vieram do GrabCAD, cuja [ajuda](https://help.grabcad.com/article/246-how-can-models-be-used-and-shared) aceita uso público não comercial com crédito ao autor e link do modelo; os termos completos não puderam ser lidos (o site recusou o acesso automático). A decisão da tabela mudou: a 14B usa os quatro, limpos e com materiais novos, assim que houver o endereço de cada um. Outros problemas: cada peça é um objeto só (o disco da válvula não gira separado), sem interior e em escalas diferentes.
 
 **O que falta, comparado com a lista da 14B:** fornalha com queimador e chaminé, FV-102, FV-103, HV-101 a HV-104, PSV-101, LSLL-101, LSHH-101, PSH-101, PI-101, LG-101, painel com IHM, plataforma e escada, toda a tubulação com flanges, e o galpão.
 
@@ -43,7 +43,7 @@ Os nomes dos objetos e os materiais com nome de cor (`0.792157_0.819608_…`) s�
 | # | Critério | Como foi verificado | Resultado |
 | --- | --- | --- | --- |
 | 1 | Mesmo `model.glb` duas vezes; nomes, tamanho e triângulos conferidos | `npm run export -- caldeira --out` duas vezes; `model.test.ts` | Passa: SHA-256 `c2f53ee81f4b7ccf…` nas duas e no repositório; 1,29 MB e 33064 triângulos |
-| 2 | Inventário, com a autoria confirmada | Tabela acima | Inventário feito; **falta a confirmação do autor** |
+| 2 | Inventário, com a autoria confirmada | Tabela acima | Inventário feito e origem informada (GrabCAD); **faltam o autor e o endereço de cada modelo** |
 | 3 | Até 10 s a 50 Mbit/s, e até 3 s com o cache | `scene.spec.ts`, com a rede limitada pelo Chromium (50 Mbit/s, 60 ms) e a placa de vídeo (`E2E_GPU=1`); `carregamento.json` | Passa: 2,1 s e 1,0 s |
 | 4 | Sem 3D, nada do Babylon; com 3D, nenhum outro domínio | `scene.spec.ts`: lista todos os pedidos da página | Passa |
 | 5 | Não atravessar nem cair | `walker.test.ts`: no modelo de verdade, correndo em 16 direções a partir de cada vista do térreo e da plataforma, subindo a escada e caindo, com a posição conferida a cada quadro | Automático passa; **falta o roteiro manual** |

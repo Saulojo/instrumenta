@@ -40,3 +40,6 @@ web/test-review/
 
 # Python (scripts do Blender em tools/models)
 __pycache__/
+
+# CAD original de terceiros: não vai para o repositório (docs/modelos-3d.md)
+tools/models/sources/
