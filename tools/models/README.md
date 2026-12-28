@@ -19,6 +19,19 @@ O mesmo `.blend` gera sempre o mesmo arquivo, byte a byte. Se o Blender não for
 | `export_glb.py`, `export.mjs` | Exportação e compressão: malhas em Meshopt, texturas em KTX2 (UASTC). |
 | `environment.py` | Panorama HDR do interior, para a luz ambiente e os reflexos (`web/src/scene/assets`). |
 
+## Qualidade de render (Etapa 14B)
+
+O que vai substituir a maquete, aprovado primeiro em render. Medidas de norma e texturas de foto; o CAD de terceiros e as texturas ficam em `sources/`, fora do Git ([créditos](../../docs/modelos-3d.md)).
+
+| Arquivo | O que faz |
+| --- | --- |
+| `fetch_textures.py` | Baixa as texturas CC0 e confere o MD5. |
+| `kit.py` | Tubos com curva de raio longo, flanges com junta e parafusos, isolamento, perfis laminados; UV em metros. |
+| `surfaces.py` | Materiais: a foto com a cor da tinta trocada, em três imagens (cor, normal e oclusão/rugosidade/metal). |
+| `caldeira/hall.py` | Galpão, plataforma, tubulação e instalações. |
+| `clean_parts.py`, `clean_boiler.py` | Limpam o CAD da bomba, da válvula, do transmissor e da caldeira. |
+| `render_view.py` | Junta tudo e renderiza uma vista. |
+
 ## Nomes dos objetos
 
 `TAG_parte`, sem repetir, em metros:
