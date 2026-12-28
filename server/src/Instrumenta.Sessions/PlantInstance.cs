@@ -97,7 +97,7 @@ public sealed class PlantInstance : IRealTimeStepper
     private readonly PlantAlarms _alarms;
     private readonly PlantHistory _history = new();
     private readonly int _publishEverySteps;
-    private readonly (string Path, int SampleEverySteps)? _recording;
+    private readonly (RecordingStore Store, int SampleEverySteps)? _recording;
     private RecordingFile? _recordingFile;
     private PlantRecorder? _recorder;
     private LoopRegistration? _registration;
@@ -127,7 +127,7 @@ public sealed class PlantInstance : IRealTimeStepper
         ScenarioEntry scenario,
         ulong noiseSeed,
         string? ownerId,
-        (string Path, int SampleEverySteps)? recording,
+        (RecordingStore Store, int SampleEverySteps)? recording,
         int publishEverySteps,
         Func<PlantInstance, PlantModbus?> startModbus,
         TimeProvider time,
@@ -1108,24 +1108,16 @@ public sealed class PlantInstance : IRealTimeStepper
     /// <param name="initialState">De onde a gravação parte; nulo se for do passo 0.</param>
     private void StartRecording(PlantIoCheckpoint? initialState = null)
     {
-        if (_recording is not var (path, sampleEverySteps))
+        if (_recording is not var (store, sampleEverySteps))
         {
             return;
         }
 
-        string runPath;
-        do
-        {
-            runPath = _nextRecording == 0 ? path : System.IO.Path.ChangeExtension(path, null) + $"-{_nextRecording}.csv";
-            _nextRecording++;
-        }
-        while (File.Exists(runPath));
-
-        _recordingFile = new RecordingFile(runPath, _logger);
+        _recordingFile = store.Create(Id, ref _nextRecording);
         var header = new RecordingHeader(Scenario.Id, NoiseSeed, Scenario.Definition.StepSeconds, sampleEverySteps, InitialState: initialState);
         _recorder = new PlantRecorder(Io, header, _recordingFile.WriteLine);
         long firstStep = Io.Plant.Clock.StepCount;
-        _recordings.Add(new RecordingInfo(System.IO.Path.GetFileName(runPath), _time.GetUtcNow(), null, firstStep, firstStep));
+        _recordings.Add(new RecordingInfo(System.IO.Path.GetFileName(_recordingFile.Path), _time.GetUtcNow(), null, firstStep, firstStep));
     }
 
     private void EndRecordingLocked()

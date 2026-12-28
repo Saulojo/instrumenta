@@ -438,10 +438,10 @@ internal sealed partial class SavedPlants : BackgroundService
     }
 
     /// <summary>
-    /// Arquivo de um ensaio e o nome para baixar, ou o código do erro: não existe, não é da conta ou a atividade ainda
+    /// Arquivo de um ensaio na pasta das gravações e o nome para baixar, ou o código do erro: não existe, não é da conta ou a atividade ainda
     /// não o libera para o aluno (D90).
     /// </summary>
-    public async Task<(string Path, string DownloadName, bool HideFaults, string? Error)> FindTrialAsync(Guid id, Guid trialId, Guid accountId, CancellationToken cancellationToken)
+    public async Task<(string FileName, string DownloadName, bool HideFaults, string? Error)> FindTrialAsync(Guid id, Guid trialId, Guid accountId, CancellationToken cancellationToken)
     {
         await using AsyncServiceScope scope = _scopes.CreateAsyncScope();
         AccountsDbContext database = Database(scope);
@@ -459,12 +459,12 @@ internal sealed partial class SavedPlants : BackgroundService
             .Where(p => p.Id == id)
             .SelectMany(p => p.Trials, (p, t) => new { p.ScenarioId, t.Id, t.FileName, t.StartedUtc })
             .SingleOrDefaultAsync(t => t.Id == trialId, cancellationToken);
-        if (trial is null || !File.Exists(TrialPath(trial.FileName)))
+        if (trial is null || !_manager.RecordingStore.Exists(trial.FileName))
         {
             return ("", "", false, ApiErrorCodes.RecordingNotFound);
         }
 
-        return (TrialPath(trial.FileName), string.Create(CultureInfo.InvariantCulture, $"{trial.ScenarioId}-{trial.StartedUtc:yyyyMMdd-HHmmss}.csv"), open is not null, null);
+        return (trial.FileName, string.Create(CultureInfo.InvariantCulture, $"{trial.ScenarioId}-{trial.StartedUtc:yyyyMMdd-HHmmss}.csv"), open is not null, null);
     }
 
     /// <summary>Plantas da conta para a exportação de dados.</summary>
@@ -782,18 +782,15 @@ internal sealed partial class SavedPlants : BackgroundService
 
         foreach (SavedTrial trial in excess)
         {
-            DeleteFile(TrialPath(trial.FileName));
+            _manager.RecordingStore.Delete(trial.FileName);
         }
     }
 
     private IReadOnlyList<TrialSummary> Trials(SavedPlant plant)
     {
         double step = _manager.Catalog.TryGet(plant.ScenarioId, out ScenarioEntry? scenario) ? scenario.Definition.StepSeconds : 0;
-        return [.. plant.Trials.OrderByDescending(t => t.StartedUtc).Select(t =>
-        {
-            var file = new FileInfo(TrialPath(t.FileName));
-            return new TrialSummary(t.Id, t.StartedUtc, t.EndedUtc, t.FirstStep * step, (t.LastStep - t.FirstStep) * step, file.Exists ? file.Length : 0);
-        })];
+        return [.. plant.Trials.OrderByDescending(t => t.StartedUtc).Select(t => new TrialSummary(
+            t.Id, t.StartedUtc, t.EndedUtc, t.FirstStep * step, (t.LastStep - t.FirstStep) * step, _manager.RecordingStore.Length(t.FileName)))];
     }
 
     /// <summary>Tira o que restou de uma planta excluída: o que estava por gravar e os arquivos de ensaio.</summary>
@@ -813,43 +810,8 @@ internal sealed partial class SavedPlants : BackgroundService
             _writer.Release();
         }
 
-        DeleteRecordings(_manager.Options.RecordingDirectory, id, _logger);
+        _manager.RecordingStore.DeletePlant(id);
     }
-
-    /// <summary>Apaga os arquivos de gravação de uma planta.</summary>
-    internal static void DeleteRecordings(string directory, Guid id, ILogger logger)
-    {
-        if (!Directory.Exists(directory))
-        {
-            return;
-        }
-
-        foreach (string file in Directory.GetFiles(directory, $"{id:N}*.csv"))
-        {
-            try
-            {
-                File.Delete(file);
-            }
-            catch (IOException ex)
-            {
-                LogDeleteFailed(logger, ex, file);
-            }
-        }
-    }
-
-    private void DeleteFile(string path)
-    {
-        try
-        {
-            File.Delete(path);
-        }
-        catch (IOException ex)
-        {
-            LogDeleteFailed(_logger, ex, path);
-        }
-    }
-
-    private string TrialPath(string fileName) => Path.Combine(_manager.Options.RecordingDirectory, fileName);
 
     private async Task<bool> ExistsAsync(Guid id, Guid accountId, CancellationToken cancellationToken)
     {
@@ -918,7 +880,4 @@ internal sealed partial class SavedPlants : BackgroundService
 
     [LoggerMessage(EventId = 2103, Level = LogLevel.Warning, Message = "Planta {PlantId}: o estado salvo não pode ser retomado: {Reason}")]
     private static partial void LogStateMismatch(ILogger logger, Guid plantId, string reason);
-
-    [LoggerMessage(EventId = 2104, Level = LogLevel.Warning, Message = "O arquivo de ensaio {Path} não pôde ser apagado.")]
-    private static partial void LogDeleteFailed(ILogger logger, Exception exception, string path);
 }

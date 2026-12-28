@@ -182,6 +182,14 @@ public sealed record LoopMetricsResponse(
     DurationStats StepCost);
 
 /// <summary>
+/// Atraso do início dos passos desde que o servidor subiu (<c>GET /api/simulation/lateness</c>, Etapa 12B), em classes. O
+/// ensaio de carga lê duas vezes e subtrai, para saber o atraso só daquele intervalo.
+/// </summary>
+/// <param name="BucketMs">Largura de cada classe.</param>
+/// <param name="Counts">Passos em cada classe, a partir de 0, até a última ocupada; a de número 10.000 junta os maiores.</param>
+public sealed record LoopLatenessResponse(double BucketMs, IReadOnlyList<long> Counts);
+
+/// <summary>
 /// Processo do servidor e máquina em que ele roda (<c>GET /api/simulation/host</c>, Etapa 9A): o ensaio de carga
 /// lê de fora da VM a CPU e a memória que ela gasta.
 /// </summary>

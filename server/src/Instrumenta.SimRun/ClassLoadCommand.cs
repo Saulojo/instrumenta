@@ -26,7 +26,7 @@ internal static partial class ClassLoadCommand
     public const string Name = "carga-turma";
 
     public const string Usage =
-        "  simrun carga-turma --servidor <http://host:porta> --correio <pasta dos .eml> [--modbus <host>] [--alunos 30] [--segundos 40] [--parcelas sim] [--relatorio <rel.json>]";
+        "  simrun carga-turma --servidor <http://host:porta> --correio <pasta dos .eml> [--modbus <host>] [--alunos 30] [--segundos 40] [--parcelas sim] [--gravacoes <pasta das gravações do servidor>] [--relatorio <rel.json>]";
 
     public const double MaxPanelDelayMs = 2000;
     public const double MaxInjectionDelayMs = 1000;
@@ -46,7 +46,7 @@ internal static partial class ClassLoadCommand
 
     public static int Run(string[] args, TextWriter stdout, TextWriter stderr)
     {
-        if (!CommandArgs.TryParse(args, ["--servidor", "--correio", "--modbus", "--alunos", "--segundos", "--parcelas", "--relatorio"], out CommandArgs? parsed, out string? error)
+        if (!CommandArgs.TryParse(args, ["--servidor", "--correio", "--modbus", "--alunos", "--segundos", "--parcelas", "--gravacoes", "--relatorio"], out CommandArgs? parsed, out string? error)
             || !Uri.TryCreate(parsed.Get("--servidor"), UriKind.Absolute, out Uri? server)
             || parsed.Get("--correio") is not string mail
             || !int.TryParse(parsed.Get("--alunos") ?? "30", NumberStyles.None, CultureInfo.InvariantCulture, out int students) || students < 1
@@ -60,9 +60,9 @@ internal static partial class ClassLoadCommand
         ClassLoadReport report;
         try
         {
-            report = RunAsync(server, parsed.Get("--modbus") ?? server.Host, mail, students, seconds, parsed.Get("--parcelas") is not null, stdout).GetAwaiter().GetResult();
+            report = RunAsync(server, parsed.Get("--modbus") ?? server.Host, mail, students, seconds, parsed.Get("--parcelas") is not null, parsed.Get("--gravacoes"), stdout).GetAwaiter().GetResult();
         }
-        catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or TimeoutException or WebSocketException)
+        catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or TimeoutException or WebSocketException or IOException)
         {
             stderr.WriteLine($"Ensaio interrompido: {ex.Message}");
             return SimRunApp.ExitFailed;
@@ -77,7 +77,7 @@ internal static partial class ClassLoadCommand
         return report.AllMet ? SimRunApp.ExitOk : SimRunApp.ExitFailed;
     }
 
-    private static async Task<ClassLoadReport> RunAsync(Uri server, string modbusHost, string mail, int count, double seconds, bool shares, TextWriter stdout)
+    private static async Task<ClassLoadReport> RunAsync(Uri server, string modbusHost, string mail, int count, double seconds, bool shares, string? recordings, TextWriter stdout)
     {
         string run = Guid.NewGuid().ToString("N")[..8];
         var people = new List<Person>();
@@ -175,6 +175,9 @@ internal static partial class ClassLoadCommand
 
             await stop.CancelAsync();
             await Task.WhenAll(tasks);
+            CompactionReport? compaction = recordings is null
+                ? null
+                : await MeasureCompactionAsync(server, modbusHost, teacher, students, stations, school.Id, activity, recordings, stdout);
             return new ClassLoadReport(
                 DateTimeOffset.Now, server.ToString(), hostAfter.Os, hostAfter.Architecture, hostAfter.ProcessorCount,
                 count, wall, openAllMs,
@@ -182,7 +185,7 @@ internal static partial class ClassLoadCommand
                 Delays.Of(injectionDelays), Delays.Of(removalDelays), Injections,
                 cpu, hostAfter.ProcessWorkingSetBytes / 1048576.0, loopAfter.StepLateness, loopAfter.DroppedCycles - loopBefore.DroppedCycles,
                 stations.Sum(s => s.Scans), stations.Sum(s => s.Errors),
-                archive.Entries.Count, filesMatch, zip.Length / 1048576.0, exportMs, bytesPerHour / 1048576.0);
+                archive.Entries.Count, filesMatch, zip.Length / 1048576.0, exportMs, bytesPerHour / 1048576.0, compaction);
 
             async Task<double[]> InjectAsync(string? fault, Func<short, bool> reached)
             {
@@ -642,6 +645,14 @@ internal static partial class ClassLoadCommand
         Line($"[{Mark(r.InjectionMet)}] injeção em todas até o último mestre ler a falha: p50 {r.Injection.P50Ms:0} ms, máx. {r.Injection.MaxMs:0} ms em {r.InjectionRounds} rodadas de {r.Students} plantas (meta <= {MaxInjectionDelayMs:0} ms)");
         Line($"[{Mark(r.ExportMet)}] um arquivo por planta, com o nome do aluno");
         Line($"[{Mark(r.MasterErrors == 0)}] nenhum mestre caiu");
+        if (r.Compaction is { } c)
+        {
+            Line($"Compactação (Etapa 12B): {c.Trials} ensaios da atividade em {c.Seconds:0.0} s, com outras {c.OtherPlants} plantas em uso; {c.Backlog} ensaios antigos no mesmo período");
+            Line($"CPU do servidor: {c.CpuBefore * 100:0.0} % de um núcleo antes, {c.CpuDuring * 100:0.0} % durante; memória do processo {c.ProcessWorkingSetMb:0} MB");
+            Line($"[{Mark(c.DiskMet)}] disco: de {c.CsvMb:0.0} para {c.DiskMb:0.0} MB, {c.DiskFraction * 100:0.0} % (meta <= {MaxDiskFraction * 100:0} %)");
+            Line($"[{Mark(c.LatenessMet)}] atraso do passo p99: {c.LatenessBefore.P99Ms:0.00} ms antes, {c.LatenessDuring.P99Ms:0.00} ms durante (máx. {c.LatenessDuring.MaxMs:0.0} ms, {c.LatenessDuring.Count} passos; meta < {MaxLatenessMs:0} ms); {c.DroppedCycles} ciclos descartados");
+            Line($"[{Mark(c.MasterErrors == 0)}] nenhum mestre das outras plantas caiu");
+        }
     }
 
     [GeneratedRegex(@"confirm-email#id=(?<id>[0-9a-f-]{36})&(?:amp;)?code=(?<code>[\w-]+)")]
@@ -670,7 +681,8 @@ internal sealed record ClassLoadReport(
     Delays Injection, Delays Removal, int InjectionRounds,
     double CpuOfOneCore, double ProcessWorkingSetMb, DurationStats Lateness, long DroppedCycles,
     long MasterScans, long MasterErrors,
-    int ExportFiles, bool ExportFilesMatch, double ExportMb, double ExportMs, double RecordingMbPerHour)
+    int ExportFiles, bool ExportFilesMatch, double ExportMb, double ExportMs, double RecordingMbPerHour,
+    CompactionReport? Compaction = null)
 {
     public bool PanelMet => PanelDelay.MaxMs <= ClassLoadCommand.MaxPanelDelayMs;
 
@@ -680,5 +692,5 @@ internal sealed record ClassLoadReport(
 
     public bool ExportMet => ExportFilesMatch && ExportFiles == Students;
 
-    public bool AllMet => PanelMet && CpuMet && InjectionMet && ExportMet && MasterErrors == 0;
+    public bool AllMet => PanelMet && CpuMet && InjectionMet && ExportMet && MasterErrors == 0 && Compaction is not { AllMet: false };
 }

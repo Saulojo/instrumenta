@@ -40,6 +40,7 @@ Arquivos em `deploy/`:
 | `restaurar.sh` | Restaura uma cópia do banco | VM |
 | `atualizar.sh` | Copia o banco, instala um pacote, reinicia e volta sozinho se o servidor não responder | VM, a cada versão |
 | `voltar.sh` | Volta para a versão anterior | VM |
+| `descompactar-ensaios.sh` | Devolve os ensaios compactados a CSV, antes de voltar a uma versão anterior à Etapa 12B | VM |
 | `firewall.sh` | Abre só 443, a faixa de plantas e o SSH no firewall da VM | VM (chamado pelo `instalar.sh`) |
 | `instrumenta.env.exemplo` | Configuração do serviço (vai para `/etc/instrumenta/instrumenta.env`) | VM |
 | `backup.env.exemplo` | Destino do backup (vai para `/etc/instrumenta/backup.env`) | VM |
@@ -231,6 +232,23 @@ O `atualizar.sh` volta sozinho para a versão anterior se o servidor não respon
 
 O `atualizar.sh` copia o banco antes de trocar a versão, porque a nova pode mudar as tabelas ao subir. O `voltar.sh` não desfaz essa mudança: se a versão anterior não funcionar com as tabelas novas, restaure a cópia feita na atualização (seção 9.4), sabendo que se perde o que mudou desde então.
 
+### 3.1 Voltar a uma versão anterior à Etapa 12B
+
+Desde a Etapa 12B, os ensaios terminados ficam compactados (`.csv.gz`, D98). As versões anteriores só abrem CSV: os compactados apareceriam com tamanho zero e não baixariam, e o nome deles poderia ser reaproveitado por um ensaio novo. Antes de voltar, descompacte:
+
+```bash
+ls /opt/instrumenta/versoes; readlink /opt/instrumenta/anterior      # para qual versão a volta vai
+sudo deploy/descompactar-ensaios.sh && sudo deploy/voltar.sh
+```
+
+O `descompactar-ensaios.sh` para o serviço, confere se há espaço no disco, devolve cada ensaio a CSV e deixa o serviço parado; o `voltar.sh` o liga na versão anterior. Se algo falhar, ele liga de novo a versão atual, e nada se perde: ela lê os ensaios nas duas formas. Um ensaio de 1 hora com um mestre ligado tem uns 18 MB em CSV.
+
+Confira depois: `ls /var/lib/instrumenta/recordings` só mostra `.csv`, e um ensaio antigo baixa em **Ensaios gravados**. Ao subir de novo a versão nova, os ensaios voltam a ser compactados 2 minutos depois (D99).
+
+Se o `atualizar.sh` voltar sozinho por falha ao subir, não é preciso fazer nada: nos primeiros 2 minutos nenhum ensaio é compactado.
+
+Se alguém voltou sem descompactar, suba de novo a versão nova: os compactados continuam no disco. Se a versão antiga tiver gravado um ensaio com o nome de um compactado, os dois ficam, e o servidor registra o aviso 1306 com os caminhos (D101).
+
 ## 4. Ensaio de carga
 
 O `simrun carga-rede` roda no seu PC, pela internet, como os usuários: cria as plantas, abre um mestre Modbus por planta, aceita o pareamento pela API, roda a malha a cada 100 ms e, no fim, encerra as plantas e mostra deriva, atraso do passo, CPU e memória da VM e o tempo de resposta do Modbus.
@@ -277,7 +295,7 @@ Só devem aparecer abertas a 443 e as portas de plantas em execução (cada plan
 1. Exclua a VM antiga (**Excluir**, com o disco do SO). O IP público e o nome de DNS ficam, porque não foram marcados para exclusão (1.2, item 10).
 2. Repita 1.2 escolhendo, em **Rede**, o IP público que ficou; refaça as regras de 1.3 se o grupo de segurança de rede foi excluído; siga a seção 2.
 3. Se o IP público também foi excluído, o IP muda: refaça o domínio (1.4) e use o IP novo no `instalar.sh` (ou em `Simulation__Socket__PublicAddress`, no `instrumenta.env`).
-4. Restaure a cópia mais nova do banco (seção 9.4) e refaça a configuração das contas e do backup (9.2 e 9.3): os segredos não ficam em cópia nenhuma. As pessoas entram de novo, porque as chaves de sessão também não são copiadas. Os CSV dos ensaios antigos se perdem com a VM.
+4. Restaure a cópia mais nova do banco (seção 9.4) e refaça a configuração das contas e do backup (9.2 e 9.3): os segredos não ficam em cópia nenhuma. As pessoas entram de novo, porque as chaves de sessão também não são copiadas. Os ensaios antigos se perdem com a VM.
 
 ### 6.1 Reinstalar na mesma VM
 

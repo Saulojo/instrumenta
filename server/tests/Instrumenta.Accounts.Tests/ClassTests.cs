@@ -292,10 +292,12 @@ public sealed class ClassTests(PostgresServer postgres)
         await ana.GetAsync($"/api/classes/{school.Id}", Cancel).AssertErrorAsync(HttpStatusCode.NotFound, ApiErrorCodes.ClassNotFound);
     }
 
-    [Fact]
-    public async Task DeletingAccountsAndClasses_TakesThePlantsAndTheTrials()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DeletingAccountsAndClasses_TakesThePlantsAndTheTrials(bool compact)
     {
-        await using var factory = new AccountsFactory(postgres.NewDatabase());
+        await using var factory = new AccountsFactory(postgres.NewDatabase(), null, AccountsFactory.Compacting(compact));
         HttpClient prof = await factory.SignedInAsync("prof@exemplo.org", name: "Prof. Rita");
         HttpClient ana = await factory.SignedInAsync("ana@exemplo.org", name: "Ana");
         HttpClient bia = await factory.SignedInAsync("bia@exemplo.org", name: "Bia");
@@ -308,6 +310,15 @@ public sealed class ClassTests(PostgresServer postgres)
         PlantSummary hers = await ana.OpenAsync(school.Id, activity);
         PlantSummary other = await bia.OpenAsync(school.Id, activity);
         PlantSummary inSecond = await bia.OpenAsync(second.Id, await prof.CreateActivityAsync(second.Id));
+        if (compact)
+        {
+            // Cada planta com um ensaio compactado, além do que está sendo gravado.
+            foreach (Guid plant in new[] { hers.Id, other.Id, inSecond.Id })
+            {
+                Assert.True(factory.Running(plant).Restart());
+                await factory.WaitForCompactionAsync(plant, running: 1);
+            }
+        }
 
         AccountExport export = (await bia.GetFromJsonAsync<AccountExport>("/api/account/export", Cancel))!;
         Assert.Empty(export.Plants);

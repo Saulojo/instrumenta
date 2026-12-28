@@ -59,6 +59,18 @@ internal sealed class DurationHistogram
         }
     }
 
+    /// <summary>
+    /// Amostras em cada classe de <see cref="BucketMicroseconds"/>, até a última ocupada; a de número 10.000 junta tudo a
+    /// partir de 100 ms. A diferença entre duas leituras dá os percentis só daquele intervalo.
+    /// </summary>
+    public long[] Counts()
+    {
+        lock (_gate)
+        {
+            return _buckets[..(Array.FindLastIndex(_buckets, n => n > 0) + 1)];
+        }
+    }
+
     public DurationSummary Summarize()
     {
         lock (_gate)

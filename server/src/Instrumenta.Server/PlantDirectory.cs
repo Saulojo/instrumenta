@@ -1,6 +1,7 @@
 using Instrumenta.Accounts;
 using Instrumenta.Contracts;
 using Instrumenta.Sessions;
+using Instrumenta.Sessions.Recording;
 
 namespace Instrumenta.Server;
 
@@ -14,19 +15,20 @@ internal sealed class PlantDirectory
     private readonly PlantOptions _options;
     private readonly SavedPlants? _saved;
     private readonly PlantSharing? _sharing;
-    private readonly ILogger<PlantDirectory> _logger;
 
     /// <param name="saved">Plantas salvas; nulo num servidor sem contas.</param>
     /// <param name="sharing">Compartilhamento; nulo num servidor sem contas.</param>
-    public PlantDirectory(InstanceManager manager, PlantOptions options, ILogger<PlantDirectory> logger, SavedPlants? saved, PlantSharing? sharing)
+    public PlantDirectory(InstanceManager manager, PlantOptions options, SavedPlants? saved, PlantSharing? sharing)
     {
         _manager = manager;
         _options = options;
-        _logger = logger;
         _saved = saved;
         _sharing = sharing;
         _manager.Ended += OnEnded;
     }
+
+    /// <summary>Pasta das gravações de ensaio.</summary>
+    public RecordingStore Recordings => _manager.RecordingStore;
 
     /// <summary>Planta em execução que quem pede pode usar; nula se não estiver em execução ou ele não tiver acesso.</summary>
     public PlantInstance? Find(Caller caller, Guid id) => _manager.TryGet(id, out PlantInstance? plant) && caller.CanUse(plant) ? plant : null;
@@ -164,7 +166,7 @@ internal sealed class PlantDirectory
     {
         if (plant.OwnerId is not null && !plant.Saved)
         {
-            SavedPlants.DeleteRecordings(_manager.Options.RecordingDirectory, plant.Id, _logger);
+            _manager.RecordingStore.DeletePlant(plant.Id);
         }
     }
 }

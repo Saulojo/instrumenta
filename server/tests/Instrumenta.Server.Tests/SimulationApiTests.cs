@@ -188,6 +188,10 @@ public class SimulationApiTests
         // contadores antes dos histogramas. Com o laço rodando, o histograma pode estar alguns passos à frente.
         Assert.InRange(metrics.StepLateness.Count, metrics.Steps, metrics.Steps + 100);
         Assert.NotEqual("not-started", metrics.WaiterKind);
+
+        LoopLatenessResponse lateness = (await client.GetFromJsonAsync<LoopLatenessResponse>("/api/simulation/lateness", Cancel))!;
+        Assert.Equal(0.01, lateness.BucketMs);
+        Assert.True(lateness.Counts.Sum() >= metrics.StepLateness.Count);
     }
 
     [Fact]

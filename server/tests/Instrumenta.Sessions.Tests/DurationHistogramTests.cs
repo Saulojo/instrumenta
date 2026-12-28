@@ -23,6 +23,19 @@ public class DurationHistogramTests
     }
 
     [Fact]
+    public void Counts_GoUpToTheLastUsedBucket()
+    {
+        var histogram = new DurationHistogram();
+        Assert.Empty(histogram.Counts());
+        histogram.Record(5.0);
+        histogram.Record(9.9);
+        histogram.Record(35.0);
+        Assert.Equal([2, 0, 0, 1], histogram.Counts());
+        histogram.Record(2_000_000.0);
+        Assert.Equal((10_001, 1L), (histogram.Counts().Length, histogram.Counts()[^1]));
+    }
+
+    [Fact]
     public void ValuesAbove100ms_CountInTheMaxAndTheTail()
     {
         var histogram = new DurationHistogram();

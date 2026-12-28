@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using Instrumenta.Core.Scenarios;
 using Instrumenta.Sessions.Modbus;
 using Instrumenta.Sessions.RealTime;
+using Instrumenta.Sessions.Recording;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -34,6 +35,9 @@ public sealed record InstanceManagerOptions
     /// <summary>Uma linha de medição na gravação a cada tantos passos (padrão: 10, ou seja, 100 ms).</summary>
     public int RecordingSampleEverySteps { get; init; } = 10;
 
+    /// <summary>Compactação dos ensaios terminados.</summary>
+    public RecordingCompactionOptions RecordingCompaction { get; init; } = new();
+
     /// <summary>
     /// Estado publicado para a IHM a cada tantos passos (padrão: 5, ou seja, 20 Hz com o passo de 10 ms; RNF04
     /// pede de 20 a 30 Hz).
@@ -47,6 +51,8 @@ public sealed record InstanceManagerOptions
     {
         ArgumentNullException.ThrowIfNull(Modbus, nameof(Modbus));
         Modbus.Validate();
+        ArgumentNullException.ThrowIfNull(RecordingCompaction, nameof(RecordingCompaction));
+        RecordingCompaction.Validate();
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxInstances, 1, nameof(MaxInstances));
         ArgumentException.ThrowIfNullOrWhiteSpace(RecordingDirectory, nameof(RecordingDirectory));
         ArgumentOutOfRangeException.ThrowIfLessThan(RecordingSampleEverySteps, 1, nameof(RecordingSampleEverySteps));
@@ -161,6 +167,7 @@ public sealed class InstanceManager : IDisposable
         Options.Validate();
         _time = time ?? TimeProvider.System;
         _logger = logger ?? NullLogger<InstanceManager>.Instance;
+        RecordingStore = new RecordingStore(Options.RecordingDirectory, Options.RecordingCompaction, _logger);
         _ports = new PortAllocator(Options.Modbus.PortRangeStart, Options.Modbus.PortRangeEnd, Options.Modbus.PreferredPortWait);
     }
 
@@ -173,6 +180,9 @@ public sealed class InstanceManager : IDisposable
     public ScenarioCatalog Catalog { get; }
 
     public InstanceManagerOptions Options { get; }
+
+    /// <summary>Arquivos das gravações de ensaio, compactados ou não.</summary>
+    public RecordingStore RecordingStore { get; }
 
     public int Count
     {
@@ -250,8 +260,8 @@ public sealed class InstanceManager : IDisposable
 
             ulong seed = request.Resume?.NoiseSeed ?? request.NoiseSeed ?? scenario.Definition.NoiseSeed;
             Guid id = request.Id ?? Guid.NewGuid();
-            (string, int)? recording = request.Record
-                ? (Path.Combine(Options.RecordingDirectory, $"{id:N}.csv"), Options.RecordingSampleEverySteps)
+            (RecordingStore, int)? recording = request.Record
+                ? (RecordingStore, Options.RecordingSampleEverySteps)
                 : null;
             try
             {
@@ -451,6 +461,8 @@ public sealed class InstanceManager : IDisposable
             return;
         }
 
+        // Os ensaios que fecham agora são compactados quando o servidor subir de novo.
+        RecordingStore.StopCompaction();
         foreach (Guid id in ids)
         {
             End(id, EndReason.Shutdown);

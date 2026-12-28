@@ -606,12 +606,12 @@ Ao fim da Fase 2, qualquer pessoa, de qualquer lugar, cria conta (ou entra como 
 
 **Validação**
 
-- [ ] O CSV baixado de um ensaio compactado é idêntico, byte a byte (SHA-256), ao original, e a reprodução gera a mesma cópia; o mesmo vale para cada arquivo do ZIP da turma.
-- [ ] Os ensaios de uma turma ocupam no máximo 40% do tamanho original (medido com `simrun carga-turma`).
-- [ ] Encerrar uma atividade com 30 plantas não atrasa as outras: atraso do passo p99 abaixo de 5 ms durante a compactação, medido na VM.
-- [ ] Depois de excluir uma conta, uma planta ou uma turma, nenhum arquivo de ensaio dela resta no disco, compactado ou não.
-- [ ] Servidor interrompido no meio da compactação: ao subir, nenhum ensaio se perdeu nem ficou em dobro.
-- [ ] Na VM, os ensaios de antes da atualização continuam baixando, e a volta à versão anterior foi ensaiada pelo roteiro.
+- [x] O CSV baixado de um ensaio compactado é idêntico, byte a byte (SHA-256), ao original, e a reprodução gera a mesma cópia; o mesmo vale para cada arquivo do ZIP da turma.
+- [x] Os ensaios de uma turma ocupam no máximo 40% do tamanho original (medido com `simrun carga-turma`).
+- [x] Encerrar uma atividade com 30 plantas não atrasa as outras: atraso do passo p99 abaixo de 5 ms durante a compactação, medido na VM.
+- [x] Depois de excluir uma conta, uma planta ou uma turma, nenhum arquivo de ensaio dela resta no disco, compactado ou não.
+- [x] Servidor interrompido no meio da compactação: ao subir, nenhum ensaio se perdeu nem ficou em dobro.
+- [x] Na VM, os ensaios de antes da atualização continuam baixando, e a volta à versão anterior foi ensaiada pelo roteiro.
 
 ### Etapa 13 — Abertura pública (Marco 2)
 

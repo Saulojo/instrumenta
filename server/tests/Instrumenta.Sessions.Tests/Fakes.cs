@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using Instrumenta.Sessions.RealTime;
+using Microsoft.Extensions.Logging;
 
 namespace Instrumenta.Sessions.Tests;
 
@@ -55,6 +57,27 @@ internal sealed class ManualWaiter(ManualTimeProvider time) : IPreciseWaiter
 
     public void Dispose()
     {
+    }
+}
+
+/// <summary>Guarda os avisos e erros do log.</summary>
+internal sealed class WarningLogger : ILogger
+{
+    private readonly ConcurrentQueue<string> _warnings = new();
+
+    /// <summary>Mensagens de aviso ou mais graves.</summary>
+    public IReadOnlyCollection<string> Warnings => _warnings;
+
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+    public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Warning;
+
+    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+    {
+        if (IsEnabled(logLevel))
+        {
+            _warnings.Enqueue($"{formatter(state, exception)} {exception}");
+        }
     }
 }
 

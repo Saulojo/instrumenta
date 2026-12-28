@@ -4,6 +4,7 @@ using Instrumenta.Core.Scenarios;
 using Instrumenta.IO;
 using Instrumenta.Modbus;
 using Instrumenta.Sessions;
+using Instrumenta.Sessions.Recording;
 using Microsoft.EntityFrameworkCore;
 
 namespace Instrumenta.Server;
@@ -123,13 +124,16 @@ internal sealed partial class ClassDirectory
             return null;
         }, cancellationToken);
 
-    /// <summary>Os arquivos do ZIP da turma (D93): nome dentro dele e caminho no servidor.</summary>
+    /// <summary>Pasta das gravações de ensaio.</summary>
+    public RecordingStore Recordings => manager.RecordingStore;
+
+    /// <summary>Os arquivos do ZIP da turma (D93): nome dentro dele e na pasta das gravações.</summary>
     /// <param name="all">Todos os ensaios, numerados; falso para só o último de cada planta.</param>
-    public async Task<(string? Name, IReadOnlyList<(string Entry, string Path)> Files, string? Error)> TrialsAsync(
+    public async Task<(string? Name, IReadOnlyList<(string Entry, string FileName)> Files, string? Error)> TrialsAsync(
         Guid classId, Guid activityId, Guid accountId, bool all, CancellationToken cancellationToken)
     {
         string? name = null;
-        var files = new List<(string Entry, string Path)>();
+        var files = new List<(string Entry, string FileName)>();
         string? error = await OnActivityAsync(classId, activityId, accountId, async (database, activity, _) =>
         {
             name = TrialArchive.SafeName(activity.Name);

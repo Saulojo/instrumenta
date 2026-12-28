@@ -1,0 +1,74 @@
+Etapa 12B na VM de produção, 28/12/2026. Nomes dos ensaios trocados por números: levam o identificador da planta.
+
+== Publicar a e4a67715 sobre a eef246c7
+plantas com porta aberta: 0
+hashes iguais aos anotados, antes de publicar
+inicio: 2026-12-28 21:00:36 UTC
+== SHA-256
+instrumenta-0.1.0-e4a67715-linux-x64.tar.gz: OK
+== Extraindo instrumenta-0.1.0-e4a67715-linux-x64
+== Backup do banco
+== Reiniciando o serviço
+Servidor no ar: {"version":"0.1.0+e4a67715201e682a22b8b15dc6cc1caff0516acb","serverTimeUtc":"2026-12-28T21:00:39.6330035+00:00"}
+fim: 21:02:47 csv=0 tmp=0 gz=21
+amostras fora do ar (~0,1 s cada): 10
+21:02:38.523Z  [1303] 21 ensaios terminados por compactar.
+21:02:38.781Z  [1302] ensaio 01: de 3559539 para 679536 bytes em 254 ms
+21:02:39.495Z  [1302] ensaio 02: de 9946231 para 2041374 bytes em 712 ms
+21:02:39.893Z  [1302] ensaio 03: de 5717998 para 1087379 bytes em 398 ms
+21:02:39.958Z  [1302] ensaio 04: de 773918 para 159701 bytes em 65 ms
+21:02:40.246Z  [1302] ensaio 05: de 4050433 para 772210 bytes em 288 ms
+21:02:40.550Z  [1302] ensaio 06: de 4192901 para 799096 bytes em 304 ms
+21:02:41.035Z  [1302] ensaio 07: de 6984760 para 1326384 bytes em 484 ms
+21:02:41.752Z  [1302] ensaio 08: de 9869679 para 2048014 bytes em 717 ms
+21:02:42.103Z  [1302] ensaio 09: de 5081186 para 967309 bytes em 350 ms
+21:02:42.389Z  [1302] ensaio 10: de 4029946 para 768346 bytes em 286 ms
+21:02:42.828Z  [1302] ensaio 11: de 6884211 para 1255190 bytes em 439 ms
+21:02:42.842Z  [1302] ensaio 12: de 176268 para 44768 bytes em 14 ms
+21:02:43.145Z  [1302] ensaio 13: de 4665708 para 850605 bytes em 303 ms
+21:02:46.656Z  [1302] ensaio 14: de 50671500 para 9529985 bytes em 3511 ms
+21:02:46.673Z  [1302] ensaio 15: de 130115 para 34090 bytes em 17 ms
+21:02:46.678Z  [1302] ensaio 16: de 28909 para 6815 bytes em 5 ms
+21:02:46.690Z  [1302] ensaio 17: de 104425 para 23018 bytes em 12 ms
+21:02:46.695Z  [1302] ensaio 18: de 74135 para 15673 bytes em 5 ms
+21:02:46.887Z  [1302] ensaio 19: de 2663703 para 479897 bytes em 192 ms
+21:02:46.952Z  [1302] ensaio 20: de 918394 para 163255 bytes em 65 ms
+21:02:47.059Z  [1302] ensaio 21: de 1447569 para 279136 bytes em 107 ms
+21 OK
+NRestarts=0
+
+== Voltar para a eef246c7 e subir a e4a67715 outra vez
+plantas com porta aberta: 0
+/opt/instrumenta/versoes/instrumenta-0.1.0-e4a67715-linux-x64
+/opt/instrumenta/versoes/instrumenta-0.1.0-eef246c7-linux-x64
+instrumenta-0.1.0-54dc1e8c-linux-x64
+instrumenta-0.1.0-e4a67715-linux-x64
+instrumenta-0.1.0-eef246c7-linux-x64
+inicio: 2026-12-28 21:03:06 UTC
+== Parando o serviço
+== 21 ensaios compactados em /var/lib/instrumenta/recordings
+Precisa de 116 MiB; livres: 56395 MiB
+Descompactados: 21. O serviço está parado; agora rode: sudo deploy/voltar.sh
+No ar: instrumenta-0.1.0-eef246c7-linux-x64 ({"version":"0.1.0+eef246c7fc84499bf77be72c1712cb52dd7fed18","serverTimeUtc":"2026-12-28T21:03:10.1514621+00:00"})
+== na versao antiga
+21
+21
+21 hashes iguais
+tamanho, data, dono e permissao iguais
+0
+amostras fora do ar na volta: 26
+plantas com porta aberta: 0
+== subindo a nova outra vez
+21:03:33
+No ar: instrumenta-0.1.0-e4a67715-linux-x64 ({"version":"0.1.0+e4a67715201e682a22b8b15dc6cc1caff0516acb","serverTimeUtc":"2026-12-28T21:03:35.291897+00:00"})
+
+== Depois da segunda compactação
+2026-12-28 21:05:43 UTC: csv=0 tmp=0 gz=21
+21 hash igual
+bytes compactados: 23331781
+bytes originais: 121971528
+avisos ou erros no log desde 21:00:36: 0
+NRestarts=0
+ActiveState=active
+instrumenta-0.1.0-e4a67715-linux-x64
+instrumenta-0.1.0-eef246c7-linux-x64

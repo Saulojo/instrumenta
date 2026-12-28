@@ -530,6 +530,11 @@ export interface LoginRequest {
   remember: boolean;
 }
 
+export interface LoopLatenessResponse {
+  bucketMs: number;
+  counts: number[];
+}
+
 export interface LoopMetricsResponse {
   threadCount: number;
   plantCount: number;

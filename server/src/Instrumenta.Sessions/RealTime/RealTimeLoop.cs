@@ -142,6 +142,20 @@ public sealed class RealTimeLoop : IDisposable
             stepCost.Summarize());
     }
 
+    /// <summary>Atraso dos passos desde o início, em classes de <paramref name="bucketMs"/>.</summary>
+    public long[] GetLatenessCounts(out double bucketMs)
+    {
+        var lateness = new DurationHistogram();
+        var stepCost = new DurationHistogram();
+        foreach (LoopShard shard in _shards)
+        {
+            shard.AddHistogramsTo(lateness, stepCost);
+        }
+
+        bucketMs = DurationHistogram.BucketMicroseconds / 1000.0;
+        return lateness.Counts();
+    }
+
     /// <summary>
     /// Para as threads e espera cada uma terminar. Uma chamada simultânea (o host pode parar por dois caminhos ao
     /// mesmo tempo) espera a primeira terminar, para que ninguém volte com threads ainda vivas.
