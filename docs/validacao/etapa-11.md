@@ -1,6 +1,6 @@
 # Validação — Etapa 11: Compartilhamento e operação colaborativa
 
-> Os seis critérios foram verificados em 28/12/2026. Falta a confirmação do autor para marcar a etapa como concluída. A etapa ainda não foi publicada na VM.
+> **Concluída em 28/12/2026**, com a confirmação do autor. Os seis critérios foram verificados; as decisões viraram D79 a D86 no descritivo. A etapa ainda não foi publicada na VM.
 
 - Branch: `etapa-11-compartilhamento`
 - Evidências: `docs/validacao/etapa-11/` e `docs/validacao/img/etapa-11-*.png`

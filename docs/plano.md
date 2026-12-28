@@ -556,12 +556,12 @@ Ao fim da Fase 2, qualquer pessoa, de qualquer lugar, cria conta (ou entra como 
 
 **Validação**
 
-- [ ] Teste com três navegadores (quem criou a planta, quem recebeu acesso e quem não tem acesso): direitos respeitados na API e na IHM; quem recebeu acesso opera tudo, mas recebe erro ao tentar excluir a planta ou remover alguém; quem não tem acesso não entra.
-- [ ] Convite expirado, revogado ou já usado não dá acesso.
-- [ ] Dois clientes Modbus autorizados escrevem: o monitor mostra o autor de cada escrita e o aviso de conflito aparece.
-- [ ] No modo “um mestre por vez”, o segundo mestre não comanda a planta sem ser aceito; se for aceito, o primeiro é desconectado.
-- [ ] O log lista todas as ações com autor e exporta em CSV.
-- [ ] A presença atualiza em menos de 2 s quando alguém entra ou sai.
+- [x] Teste com três navegadores (quem criou a planta, quem recebeu acesso e quem não tem acesso): direitos respeitados na API e na IHM; quem recebeu acesso opera tudo, mas recebe erro ao tentar excluir a planta ou remover alguém; quem não tem acesso não entra. *(Playwright com três navegadores e `SharingTests`, em cada rota da API e no WebSocket.)*
+- [x] Convite expirado, revogado ou já usado não dá acesso. *(`SharingTests`, com o relógio adiantado e dois usos ao mesmo tempo do código de 1 uso.)*
+- [x] Dois clientes Modbus autorizados escrevem: o monitor mostra o autor de cada escrita e o aviso de conflito aparece. *(Playwright, testes .NET e `pymodbus`.)*
+- [x] No modo “um mestre por vez”, o segundo mestre não comanda a planta sem ser aceito; se for aceito, o primeiro é desconectado. *(Playwright e `CollaborationTests`.)*
+- [x] O log lista todas as ações com autor e exporta em CSV. *(Um teste percorre todos os comandos do protocolo e as ações da API.)*
+- [x] A presença atualiza em menos de 2 s quando alguém entra ou sai. *(Até 187 ms ao entrar e 81 ms ao sair; com a rede caída sem fechar a página, cerca de 17 s.)*
 
 ### Etapa 12 — Turmas e painel do professor
 
