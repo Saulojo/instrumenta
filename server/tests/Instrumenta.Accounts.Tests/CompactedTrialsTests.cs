@@ -82,9 +82,9 @@ public sealed class CompactedTrialsTests(PostgresServer postgres)
         }
 
         Assert.Equal(HttpStatusCode.NoContent, (await ana.DeleteAsync($"/api/plants/{own.Id}", Cancel)).StatusCode);
-        Assert.All(Directory.GetFiles(after.RecordingDirectory), f => Assert.Contains(plant.ToString("N"), f, StringComparison.Ordinal));
+        await after.AssertNoTrialsAsync(except: plant);
         Assert.Equal(HttpStatusCode.NoContent, (await prof.DeleteAsync($"/api/classes/{school.Id}", Cancel)).StatusCode);
-        Assert.Empty(Directory.GetFiles(after.RecordingDirectory));
+        await after.AssertNoTrialsAsync();
 
         async Task<Dictionary<string, Download>> DownloadAllAsync(HttpClient teacher, HttpClient student)
         {

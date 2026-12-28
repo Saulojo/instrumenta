@@ -1,5 +1,10 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Xunit.Sdk;
+using Xunit.v3;
+
+// Cada teste tem o seu servidor: os de uma mesma classe também podem rodar ao mesmo tempo.
+[assembly: Parallelization(Mode = ParallelMode.All, MaxThreads = 6)]
 
 namespace Instrumenta.Server.Tests;
 

@@ -89,7 +89,7 @@ public class PlantSettingsSocketTests(ITestOutputHelper output)
     /// valem a mediana e o IP. O máximo é exigido nas máquinas de verdade, onde o critério é medido (e também pelo
     /// Playwright, em <c>e2e/communication.spec.ts</c>).
     /// </remarks>
-    [Fact]
+    [Fact(DisableParallelization = true)] // mede tempo: roda sem os vizinhos
     public async Task AMasterWrite_ShowsUpInTheMonitor_Within200ms_WithItsAddress()
     {
         using var factory = new SimulationFactory();

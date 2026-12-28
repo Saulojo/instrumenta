@@ -328,23 +328,22 @@ public sealed class ClassTests(PostgresServer postgres)
         // Ana exclui a conta: a planta dela some da turma, com o arquivo.
         await DeleteAccountAsync(ana);
         Assert.Equal([other.Id, inSecond.Id], Running(factory));
-        Assert.Empty(Files(factory, hers.Id));
+        await factory.AssertNoTrialsAsync(hers.Id);
         Assert.Equal(["Bia"], (await prof.ClassAsync(school.Id)).Students.Select(s => s.Name));
 
         // O professor exclui uma turma e depois a conta, que leva a outra.
         Assert.Equal(HttpStatusCode.NoContent, (await prof.DeleteAsync($"/api/classes/{school.Id}", Cancel)).StatusCode);
         Assert.Equal([inSecond.Id], Running(factory));
-        Assert.Empty(Files(factory, other.Id));
+        await factory.AssertNoTrialsAsync(other.Id);
         await DeleteAccountAsync(prof);
         Assert.Empty(Running(factory));
-        Assert.Empty(Files(factory, inSecond.Id));
+        await factory.AssertNoTrialsAsync(inSecond.Id);
         Assert.Empty((await bia.GetFromJsonAsync<ClassesResponse>("/api/classes", Cancel))!.Learning);
         Assert.Empty((await bia.GetFromJsonAsync<PlantSummary[]>("/api/plants", Cancel))!);
 
         static async Task DeleteAccountAsync(HttpClient browser) =>
             (await browser.PostAsJsonAsync("/api/account/delete", new DeleteAccountRequest("uma senha boa"), Cancel)).EnsureSuccessStatusCode();
         static Guid[] Running(AccountsFactory factory) => [.. factory.Services.GetRequiredService<InstanceManager>().List().Select(p => p.Id)];
-        static string[] Files(AccountsFactory factory, Guid plant) => Directory.GetFiles(factory.RecordingDirectory, $"{plant:N}*");
     }
 
     [Fact]
