@@ -596,6 +596,7 @@ Ao fim da Fase 2, qualquer pessoa, de qualquer lugar, cria conta (ou entra como 
 - Idiomas pt-BR, en e es: detecção pelo navegador e seletor manual; traduções geradas com IA e revisadas; números e datas formatados pelo idioma; termos técnicos mantidos.
 - Verificação no CI de que nenhuma chave de tradução está faltando.
 - Limites: plantas em execução por conta e por IP, total de instâncias no servidor, fila com aviso quando lotar, requisições por IP, bloqueio temporário após abuso.
+- Pareamento Modbus (acrescentado em 28/12/2026, a pedido do autor): continua uma porta por planta (D07), e o IP que insiste depois de recusado fica bloqueado por mais tempo a cada nova recusa, em vez de sempre 60 s (D38).
 - Proteção contra robôs no cadastro.
 - Termos de uso, política de privacidade (LGPD), página “sobre” e contato; aviso de que o Modbus (e o HART-IP, se adotado) não tem criptografia.
 - Painel mínimo de administração: uso, plantas ativas e bloqueios.
