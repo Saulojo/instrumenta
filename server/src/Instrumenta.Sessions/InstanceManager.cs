@@ -455,5 +455,5 @@ public sealed class InstanceManager : IDisposable
     }
 
     private PlantModbus? StartModbus(PlantInstance instance, int? preferredPort) =>
-        PlantModbus.Start(instance.Id, instance.Io.Image, instance.AttachMaster, instance.Events, Options.Modbus, _ports, _time, _logger, preferredPort);
+        PlantModbus.Start(instance.Id, instance.Io, instance.AttachMaster, instance.Events, Options.Modbus, _ports, _time, _logger, preferredPort);
 }

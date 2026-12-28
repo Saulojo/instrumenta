@@ -1,5 +1,6 @@
 using Instrumenta.Core.Scenarios;
 using Instrumenta.IO;
+using Instrumenta.Modbus;
 using Instrumenta.Sessions.Modbus;
 using Instrumenta.Sessions.RealTime;
 using Instrumenta.Sessions.Recording;
@@ -138,6 +139,7 @@ public sealed class PlantInstance : IRealTimeStepper
         ArgumentOutOfRangeException.ThrowIfLessThan(publishEverySteps, 1);
         _publishEverySteps = publishEverySteps;
         Events = new PlantEventLog(time);
+        Presence = new PlantPresence(time);
         Io = new PlantIo(ScenarioPlant.Create(scenario.Definition, noiseSeed: noiseSeed));
         _alarms = new PlantAlarms(Io.Plant);
         if (resume is not null)
@@ -148,6 +150,7 @@ public sealed class PlantInstance : IRealTimeStepper
         CreatedUtc = time.GetUtcNow();
         _lastActivityUtc = CreatedUtc;
         Modbus = startModbus(this) ?? throw new ModbusPortsExhaustedException();
+        Modbus.Device.Writes.ConflictsStarted += OnConflictsStarted;
 
         if (resume is not null)
         {
@@ -265,8 +268,15 @@ public sealed class PlantInstance : IRealTimeStepper
     /// <summary>Servidor Modbus da planta: porta, Unit ID, pareamento e conexões dos mestres.</summary>
     public PlantModbus Modbus { get; }
 
-    /// <summary>Log de comunicação: conexões, pareamentos, exceções, configurações, forçados e pausa (RF05).</summary>
+    /// <summary>Log da planta: eventos do Modbus e ações das pessoas (RF05).</summary>
     public PlantEventLog Events { get; }
+
+    /// <summary>Quem está com a planta aberta agora.</summary>
+    public PlantPresence Presence { get; }
+
+    /// <summary>Pontos do mapa que mais de um mestre está escrevendo agora (D84).</summary>
+    public IReadOnlyList<(IoMapEntry Point, WriteConflict Conflict)> Conflicts() =>
+        Modbus.Device.Writes.Conflicts(_time.GetUtcNow()) is { Count: > 0 } conflicts ? ByPoint(conflicts) : [];
 
     /// <summary>Configurações de comunicação pedidas (as de I/O valem a partir do passo seguinte).</summary>
     public PlantSettings Settings => new(Io.RequestedSettings, Modbus.UnitId, Modbus.Pairing.Policy);
@@ -540,7 +550,10 @@ public sealed class PlantInstance : IRealTimeStepper
     /// passo seguinte (D06); a gravação o registra junto com as entradas da planta. Falso se a entrada não for
     /// um distúrbio do cenário, se o valor não for finito ou se a planta não estiver rodando.
     /// </summary>
-    public bool SetDisturbance(string input, double value)
+    /// <param name="input">Entrada do distúrbio.</param>
+    /// <param name="value">Valor na unidade da planta.</param>
+    /// <param name="author">Quem mudou, para o log.</param>
+    public bool SetDisturbance(string input, double value, string? author = null)
     {
         DisturbanceDefinition? disturbance = Scenario.Definition.Hmi?.Disturbances.FirstOrDefault(d => d.Input == input);
         if (disturbance is null || !double.IsFinite(value))
@@ -556,10 +569,21 @@ public sealed class PlantInstance : IRealTimeStepper
                 return false;
             }
 
+            if (Io.Plant.GetInput(input) == clamped)
+            {
+                return true;
+            }
+
             Io.Plant.SetInput(input, clamped);
         }
 
         SessionsLog.DisturbanceChanged(_logger, Id, input, clamped);
+        double engineering = double.Parse(
+            (clamped * disturbance.UnitFactor).ToString("G9", System.Globalization.CultureInfo.InvariantCulture),
+            System.Globalization.CultureInfo.InvariantCulture);
+        Events.Add(
+            PlantEventKinds.DisturbanceChanged,
+            WithAuthor(author, new("signal", input), new("value", SettingText.Of(engineering)), new("unit", disturbance.Unit)));
         return true;
     }
 
@@ -804,6 +828,43 @@ public sealed class PlantInstance : IRealTimeStepper
         SessionsLog.RunStateChanged(_logger, Id, to, step);
         Events.Add(kind, WithAuthor(author, new PlantEventArgument("step", step.ToString(System.Globalization.CultureInfo.InvariantCulture))));
         return true;
+    }
+
+    /// <summary>Registra no log uma ação feita fora da planta em execução (nome, pessoas, convites).</summary>
+    public void LogAction(string kind, string? author, params PlantEventArgument[] arguments) =>
+        Events.Add(kind, WithAuthor(author, arguments));
+
+    private void OnConflictsStarted(IReadOnlyList<WriteConflict> started)
+    {
+        foreach ((IoMapEntry point, WriteConflict conflict) in ByPoint(started))
+        {
+            IReadOnlyList<string> writers = conflict.Writers;
+            Events.Add(
+                PlantEventKinds.WriteConflict,
+                new PlantEventArgument("area", SettingText.OfArea(point.Area)),
+                new PlantEventArgument("signal", point.Signal),
+                new PlantEventArgument("register", point.Address.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                new PlantEventArgument("first", writers[0]),
+                new PlantEventArgument("second", writers[1]));
+        }
+    }
+
+    /// <summary>
+    /// Os conflitos por ponto do mapa, no formato atual: um <c>float32</c> ocupa dois registradores e conta uma vez.
+    /// Registradores fora do mapa não comandam nada e ficam de fora.
+    /// </summary>
+    private List<(IoMapEntry Point, WriteConflict Conflict)> ByPoint(IReadOnlyList<WriteConflict> conflicts)
+    {
+        var points = new List<(IoMapEntry, WriteConflict)>();
+        foreach (IoMapEntry point in Io.Map.Describe(Io.RequestedSettings.Format))
+        {
+            if (conflicts.FirstOrDefault(c => c.Area == point.Area && c.Address >= point.Address && c.Address < point.Address + point.Length) is { } conflict)
+            {
+                points.Add((point, conflict));
+            }
+        }
+
+        return points;
     }
 
     private static PlantEventArgument[] WithAuthor(string? author, params PlantEventArgument[] arguments) =>

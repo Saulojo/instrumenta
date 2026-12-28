@@ -113,6 +113,7 @@ internal sealed class PlantSharing : IDisposable
             return (null, ApiErrorCodes.NotSignedIn);
         }
 
+        Log(plantId, PlantEventKinds.InviteCreated, caller, By(invite));
         return (new PlantInviteInfo(invite.Id, InviteCodes.Format(code), null, singleUse, caller.Name ?? "", now, invite.ExpiresUtc), null);
     }
 
@@ -176,6 +177,7 @@ internal sealed class PlantSharing : IDisposable
                 return ApiErrorCodes.NotSignedIn;
             }
 
+            Log(plantId, PlantEventKinds.InviteCreated, caller, new PlantEventArgument("by", "email"));
             plantName = await database.Plants.Where(p => p.Id == plantId).Select(p => p.Name).SingleAsync(cancellationToken);
             alreadyIn = await database.Users.AnyAsync(
                 a => a.NormalizedEmail == normalized
@@ -203,9 +205,15 @@ internal sealed class PlantSharing : IDisposable
             return ApiErrorCodes.PlantNotFound;
         }
 
-        return await database.PlantInvites.Where(i => i.Id == inviteId && i.PlantId == plantId).ExecuteDeleteAsync(cancellationToken) > 0
-            ? null
-            : ApiErrorCodes.InviteNotFound;
+        PlantInvite? invite = await database.PlantInvites.AsNoTracking()
+            .SingleOrDefaultAsync(i => i.Id == inviteId && i.PlantId == plantId, cancellationToken);
+        if (invite is null || await database.PlantInvites.Where(i => i.Id == inviteId).ExecuteDeleteAsync(cancellationToken) == 0)
+        {
+            return ApiErrorCodes.InviteNotFound;
+        }
+
+        Log(plantId, PlantEventKinds.InviteRevoked, caller, By(invite));
+        return null;
     }
 
     /// <summary>
@@ -240,6 +248,7 @@ internal sealed class PlantSharing : IDisposable
             return ApiErrorCodes.PersonNotFound; // inclusive quem criou, que não sai da própria planta
         }
 
+        string? name = await database.Users.Where(a => a.Id == personId).Select(a => a.DisplayName).SingleOrDefaultAsync(cancellationToken);
         database.PlantMembers.Remove(member);
         if (!leaving)
         {
@@ -261,6 +270,14 @@ internal sealed class PlantSharing : IDisposable
         if (_manager.TryGet(plantId, out PlantInstance? running))
         {
             running.RemoveParticipant(Caller.AccountKey(personId));
+            if (leaving)
+            {
+                running.LogAction(PlantEventKinds.PersonLeft, caller.Author);
+            }
+            else
+            {
+                running.LogAction(PlantEventKinds.PersonRemoved, caller.Author, new PlantEventArgument("person", name ?? ""));
+            }
         }
 
         return null;
@@ -394,6 +411,7 @@ internal sealed class PlantSharing : IDisposable
         if (_manager.TryGet(plantId, out PlantInstance? running))
         {
             running.AddParticipant(Caller.AccountKey(accountId));
+            running.LogAction(PlantEventKinds.PersonJoined, caller.Author);
         }
 
         return (joined, null);
@@ -435,6 +453,17 @@ internal sealed class PlantSharing : IDisposable
             x.Invite.CreatedUtc,
             x.Invite.ExpiresUtc))];
     }
+
+    /// <summary>Registra a ação no log da planta, se ela está em execução: o log é só da sessão (D83).</summary>
+    private void Log(Guid plantId, string kind, Caller caller, params PlantEventArgument[] arguments)
+    {
+        if (_manager.TryGet(plantId, out PlantInstance? running))
+        {
+            running.LogAction(kind, caller.Author, arguments);
+        }
+    }
+
+    private static PlantEventArgument By(PlantInvite invite) => new("by", invite.Code is null ? "email" : "code");
 
     private static PartitionedRateLimiter<Guid> PerAccount(int permits, TimeSpan window) =>
         PartitionedRateLimiter.Create<Guid, Guid>(account => RateLimitPartition.GetFixedWindowLimiter(account, _ => new FixedWindowRateLimiterOptions

@@ -130,6 +130,11 @@ export interface ConfirmEmailRequest {
   code: string | null;
 }
 
+export interface ConflictsMessage {
+  type: 'conflicts';
+  conflicts: WriteConflictInfo[];
+}
+
 export interface CreateCodeRequest {
   singleUse: boolean;
   validity: string | null;
@@ -299,6 +304,15 @@ export const LogEventKinds = {
   paused: 'paused',
   resumed: 'resumed',
   restarted: 'restarted',
+  startedOver: 'started-over',
+  disturbanceChanged: 'disturbance-changed',
+  writeConflict: 'write-conflict',
+  plantRenamed: 'plant-renamed',
+  inviteCreated: 'invite-created',
+  inviteRevoked: 'invite-revoked',
+  personJoined: 'person-joined',
+  personLeft: 'person-left',
+  personRemoved: 'person-removed',
 } as const;
 
 export interface LogMessage {
@@ -492,7 +506,7 @@ export interface PlantSettingsInfo {
 }
 
 export const PlantSocketProtocol = {
-  version: 5,
+  version: 6,
   path: '/api/plants/{id}/ws',
 } as const;
 
@@ -532,6 +546,17 @@ export interface PlantSummary {
   mine: boolean;
   people: number;
   ownerName: string | null;
+}
+
+export interface PresenceMessage {
+  type: 'presence';
+  people: PresentPersonInfo[];
+}
+
+export interface PresentPersonInfo {
+  accountId: string | null;
+  name: string | null;
+  you: boolean;
 }
 
 export interface RealTimeStats {
@@ -617,7 +642,9 @@ export type ServerMessage =
   | ForcedMessage
   | MonitorLayoutMessage
   | MonitorMessage
-  | LogMessage;
+  | LogMessage
+  | PresenceMessage
+  | ConflictsMessage;
 
 export interface SessionResponse {
   accounts: string;
@@ -758,3 +785,12 @@ export const WordOrders = {
   highWordFirst: 'highWordFirst',
   lowWordFirst: 'lowWordFirst',
 } as const;
+
+export interface WriteConflictInfo {
+  area: string;
+  address: number;
+  classicAddress: number;
+  signal: string;
+  writers: string[];
+  sinceUtc: string;
+}

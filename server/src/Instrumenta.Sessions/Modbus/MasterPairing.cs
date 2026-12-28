@@ -230,7 +230,7 @@ public sealed class MasterPairing : IConnectionGate
 
         SessionsLog.PairingAccepted(_logger, _plantId, request.Id, request.Address);
         _events.Add(PlantEventKinds.PairingAccepted, WithAuthor(author, Arg("address", request.Address.ToString())));
-        CloseReplaced(replaced, request.Address);
+        CloseReplaced(replaced, request.Address, author);
         request.Decision.TrySetResult(true);
         return true;
     }
@@ -287,7 +287,7 @@ public sealed class MasterPairing : IConnectionGate
 
         SessionsLog.MasterAuthorized(_logger, _plantId, address);
         _events.Add(PlantEventKinds.MasterAuthorized, WithAuthor(author, Arg("address", address.ToString())));
-        CloseReplaced(replaced, address);
+        CloseReplaced(replaced, address, author);
         pending?.Decision.TrySetResult(true);
         return true;
     }
@@ -388,7 +388,7 @@ public sealed class MasterPairing : IConnectionGate
         return replaced;
     }
 
-    private void CloseReplaced(IPAddress[] replaced, IPAddress replacement)
+    private void CloseReplaced(IPAddress[] replaced, IPAddress replacement, string? author)
     {
         foreach (IPAddress old in replaced)
         {
@@ -396,9 +396,11 @@ public sealed class MasterPairing : IConnectionGate
             SessionsLog.MasterRevoked(_logger, _plantId, old, closed);
             _events.Add(
                 PlantEventKinds.MasterReplaced,
-                Arg("address", old.ToString()),
-                Arg("replacement", replacement.ToString()),
-                Arg("connections", Invariant(closed)));
+                WithAuthor(
+                    author,
+                    Arg("address", old.ToString()),
+                    Arg("replacement", replacement.ToString()),
+                    Arg("connections", Invariant(closed))));
         }
     }
 

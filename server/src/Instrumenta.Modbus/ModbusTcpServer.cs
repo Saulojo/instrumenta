@@ -304,10 +304,10 @@ public sealed class ModbusTcpServer : IDisposable
             connection.Authorized = true;
             ModbusLog.ConnectionAuthorized(_logger, connection.Id, connection.Remote, discarded);
             _observer?.ConnectionAuthorized(connection.Id, connection.Remote);
-            string author = connection.Address.ToString();
+            var source = new WriteSource(connection.Address.ToString(), connection.Id, connection.Remote.Port);
             while (await read.ConfigureAwait(false))
             {
-                await RespondAsync(connection, author, token).ConfigureAwait(false);
+                await RespondAsync(connection, source, token).ConfigureAwait(false);
                 read = ReadFrameAsync(connection, token);
             }
         }
@@ -319,6 +319,7 @@ public sealed class ModbusTcpServer : IDisposable
         {
             _ = connection.Close();
             _connections.TryRemove(connection.Id, out _);
+            _device.Writes.ConnectionClosed(connection.Id);
             connection.ReleaseToken();
 
             // A leitura em curso termina com erro quando o fluxo fecha; o erro é esperado e fica observado aqui.
@@ -375,14 +376,14 @@ public sealed class ModbusTcpServer : IDisposable
         return read == header.PduLength;
     }
 
-    private async Task RespondAsync(Connection connection, string author, CancellationToken token)
+    private async Task RespondAsync(Connection connection, WriteSource source, CancellationToken token)
     {
         MbapHeader header = MbapHeader.Read(connection.Request.Span);
         int pduLength = _device.Process(
             header.UnitId,
             connection.Request.Span.Slice(MbapHeader.Size, header.PduLength),
             connection.Response.Span[MbapHeader.Size..],
-            author);
+            source);
         MbapHeader.WriteResponse(connection.Response.Span, header.TransactionId, header.UnitId, pduLength);
         connection.CountRequest();
 

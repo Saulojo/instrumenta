@@ -71,9 +71,11 @@ internal sealed record Caller(Guid? AccountId, string? Name, string? VisitorKey,
 
     /// <summary>Conta dona de uma planta em execução; nula se a planta é de visitante.</summary>
     public static Guid? AccountOf(PlantInstance plant) =>
-        plant.OwnerId is string owner && owner.StartsWith(AccountPrefix, StringComparison.Ordinal)
-            ? Guid.ParseExact(owner.AsSpan(AccountPrefix.Length), "N")
-            : null;
+        plant.OwnerId is string owner ? AccountOf(owner) : null;
+
+    /// <summary>Conta de uma chave de <see cref="AccountKey"/>; nula se ela é de visitante.</summary>
+    public static Guid? AccountOf(string key) =>
+        key.StartsWith(AccountPrefix, StringComparison.Ordinal) ? Guid.ParseExact(key.AsSpan(AccountPrefix.Length), "N") : null;
 
     /// <summary>Se a conta usa a planta: criou ou recebeu acesso.</summary>
     public static bool HasAccess(PlantInstance plant, Guid accountId)

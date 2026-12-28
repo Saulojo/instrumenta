@@ -25,6 +25,7 @@ internal static class SimulationApi
         plants.MapGet("/{id:guid}/recording", GetRecording);
         plants.MapModbusApi();
         plants.MapIoMapApi();
+        plants.MapLogApi();
         plants.MapSavedPlantsApi();
         plants.MapSharingApi();
         plants.MapPlantSocket();

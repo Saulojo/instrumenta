@@ -140,7 +140,8 @@ internal sealed partial class SavedPlants : BackgroundService
     /// <param name="id">Planta.</param>
     /// <param name="accountId">Quem abre.</param>
     /// <param name="fromStart">Recomeçar do início, deixando o estado salvo para trás.</param>
-    public async Task<PlantResult> OpenAsync(Guid id, Guid accountId, bool fromStart, CancellationToken cancellationToken)
+    /// <param name="author">Quem abre, para o log se recomeçar.</param>
+    public async Task<PlantResult> OpenAsync(Guid id, Guid accountId, bool fromStart, string? author, CancellationToken cancellationToken)
     {
         using IDisposable plantLock = await LockAsync(_plantLocks, id, cancellationToken);
         if (Running(id, accountId) is { } running)
@@ -176,6 +177,11 @@ internal sealed partial class SavedPlants : BackgroundService
         PlantResult result = Start(row, resume);
         if (result.Plant is { } plant)
         {
+            if (fromStart)
+            {
+                plant.LogAction(PlantEventKinds.StartedOver, author);
+            }
+
             Capture(plant); // a porta nova e, ao recomeçar, o estado novo
         }
         else if (result.Error == ApiErrorCodes.AccountRunningLimit && row.OwnerId != accountId)
@@ -244,7 +250,7 @@ internal sealed partial class SavedPlants : BackgroundService
     }
 
     /// <summary>Muda o nome; devolve o código do erro ou nulo.</summary>
-    public async Task<string?> RenameAsync(Guid id, Guid accountId, string? name, CancellationToken cancellationToken)
+    public async Task<string?> RenameAsync(Guid id, Guid accountId, string? name, string? author, CancellationToken cancellationToken)
     {
         if (NormalizeName(name) is not string valid)
         {
@@ -264,6 +270,7 @@ internal sealed partial class SavedPlants : BackgroundService
         if (_manager.TryGet(id, out PlantInstance? plant))
         {
             plant.Name = valid;
+            plant.LogAction(PlantEventKinds.PlantRenamed, author, new PlantEventArgument("name", valid));
         }
 
         return null;

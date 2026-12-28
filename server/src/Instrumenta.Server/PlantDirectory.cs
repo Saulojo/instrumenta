@@ -90,7 +90,7 @@ internal sealed class PlantDirectory
 
         try
         {
-            return await Ready(_saved).OpenAsync(id, account, fromStart, cancellationToken);
+            return await Ready(_saved).OpenAsync(id, account, fromStart, caller.Author, cancellationToken);
         }
         catch (Exception ex) when (AccountsServices.IsDatabaseUnavailable(ex))
         {

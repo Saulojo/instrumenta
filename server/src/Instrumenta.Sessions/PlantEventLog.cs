@@ -1,6 +1,6 @@
 namespace Instrumenta.Sessions;
 
-/// <summary>Tipos de evento do log de comunicação (<see cref="PlantEventLog"/>); a IHM traduz cada um.</summary>
+/// <summary>Tipos de evento do log da planta (<see cref="PlantEventLog"/>); a IHM traduz cada um.</summary>
 public static class PlantEventKinds
 {
     /// <summary>Conexão Modbus autorizada e atendida. Argumentos: <c>address</c>, <c>port</c>, <c>connection</c>.</summary>
@@ -35,7 +35,7 @@ public static class PlantEventKinds
 
     /// <summary>
     /// Autorização retirada porque outro mestre foi aceito no modo "um mestre por vez" (D42). Argumentos:
-    /// <c>address</c>, <c>replacement</c>, <c>connections</c>.
+    /// <c>address</c>, <c>replacement</c>, <c>connections</c>, <c>author</c>.
     /// </summary>
     public const string MasterReplaced = "master-replaced";
 
@@ -62,6 +62,39 @@ public static class PlantEventKinds
 
     /// <summary>Planta reiniciada (D41). Argumentos: <c>author</c>, <c>run</c>.</summary>
     public const string Restarted = "restarted";
+
+    /// <summary>Planta salva aberta do estado inicial, sem o estado que tinha. Argumentos: <c>author</c>.</summary>
+    public const string StartedOver = "started-over";
+
+    /// <summary>
+    /// Distúrbio mudado. Argumentos: <c>signal</c>, <c>value</c> e <c>unit</c> (unidade de engenharia), <c>author</c>. As
+    /// mudanças seguidas de quem arrasta o controle viram uma linha, com o último valor.
+    /// </summary>
+    public const string DisturbanceChanged = "disturbance-changed";
+
+    /// <summary>
+    /// Mestres disputando um endereço (D84). Argumentos: <c>area</c>, <c>signal</c>, <c>register</c>, <c>first</c>,
+    /// <c>second</c>.
+    /// </summary>
+    public const string WriteConflict = "write-conflict";
+
+    /// <summary>Nome da planta mudado. Argumentos: <c>name</c>, <c>author</c>.</summary>
+    public const string PlantRenamed = "plant-renamed";
+
+    /// <summary>Convite criado. Argumentos: <c>by</c> (<c>code</c> ou <c>email</c>), <c>author</c>.</summary>
+    public const string InviteCreated = "invite-created";
+
+    /// <summary>Convite revogado. Argumentos: <c>by</c> (<c>code</c> ou <c>email</c>), <c>author</c>.</summary>
+    public const string InviteRevoked = "invite-revoked";
+
+    /// <summary>Alguém ganhou acesso com um convite. Argumentos: <c>author</c>.</summary>
+    public const string PersonJoined = "person-joined";
+
+    /// <summary>Alguém saiu da planta por conta própria. Argumentos: <c>author</c>.</summary>
+    public const string PersonLeft = "person-left";
+
+    /// <summary>Quem criou a planta removeu alguém. Argumentos: <c>person</c>, <c>author</c>.</summary>
+    public const string PersonRemoved = "person-removed";
 }
 
 /// <summary>Nomes das configurações em <see cref="PlantEventKinds.SettingChanged"/>.</summary>
@@ -100,9 +133,9 @@ public sealed record PlantEvent(
     IReadOnlyList<PlantEventArgument> Arguments);
 
 /// <summary>
-/// Log de comunicação de uma planta (RF05, Etapa 8): conexões, pareamentos, exceções Modbus, mudanças de
-/// configuração, valores forçados, pausa e reinício. Guarda os últimos <see cref="Capacity"/> eventos, em memória
-/// (a persistência vem com as contas, na Etapa 10). Thread-safe.
+/// Log de uma planta (RF05): os eventos do Modbus e as ações das pessoas, com o autor (Etapa 11). Vale só para a
+/// sessão, em memória (D83). Guarda os últimos <see cref="Capacity"/> eventos do Modbus e, à parte, as últimas
+/// <see cref="ActionCapacity"/> ações: um mestre que reconecta sem parar não apaga o que as pessoas fizeram. Thread-safe.
 /// </summary>
 /// <remarks>
 /// Os eventos levam só o tipo e os argumentos; o texto vem dos arquivos de idioma da IHM (RNF11). Um evento
@@ -112,8 +145,14 @@ public sealed record PlantEvent(
 /// </remarks>
 public sealed class PlantEventLog
 {
-    /// <summary>Eventos guardados, no máximo.</summary>
+    /// <summary>Eventos do Modbus guardados, no máximo.</summary>
     public const int Capacity = 500;
+
+    /// <summary>Ações de pessoas guardadas, no máximo.</summary>
+    public const int ActionCapacity = 1000;
+
+    /// <summary>Mudanças seguidas do mesmo distúrbio, pela mesma pessoa, com menos deste tempo entre elas são uma só.</summary>
+    public static readonly TimeSpan DragWindow = TimeSpan.FromSeconds(2);
 
     /// <summary>Até quanto tempo depois da última ocorrência um evento igual é agrupado.</summary>
     public static readonly TimeSpan GroupingWindow = TimeSpan.FromSeconds(60);
@@ -123,11 +162,26 @@ public sealed class PlantEventLog
         PlantEventKinds.ModbusException,
         PlantEventKinds.ConnectionRefused,
         PlantEventKinds.ConnectionLimit,
+        PlantEventKinds.WriteConflict,
+    };
+
+    /// <summary>Eventos que não são ações de pessoas: vêm do Modbus ou do tempo.</summary>
+    private static readonly HashSet<string> Communication = new(StringComparer.Ordinal)
+    {
+        PlantEventKinds.ConnectionAuthorized,
+        PlantEventKinds.ConnectionRefused,
+        PlantEventKinds.ConnectionClosed,
+        PlantEventKinds.ConnectionLimit,
+        PlantEventKinds.PairingRequested,
+        PlantEventKinds.PairingExpired,
+        PlantEventKinds.ModbusException,
+        PlantEventKinds.WriteConflict,
     };
 
     private readonly Lock _gate = new();
     private readonly LinkedList<PlantEvent> _events = new();
     private readonly TimeProvider _time;
+    private int _communicationCount;
     private long _nextId;
     private long _sequence;
 
@@ -163,11 +217,19 @@ public sealed class PlantEventLog
                 return grouped;
             }
 
+            if (kind == PlantEventKinds.DisturbanceChanged && _events.Last is { } last && IsSameDrag(last.Value, args, now))
+            {
+                last.Value = last.Value with { Sequence = sequence, TimeUtc = now, Arguments = args };
+                return last.Value;
+            }
+
             var entry = new PlantEvent(++_nextId, sequence, kind, now, now, 1, args);
             _events.AddLast(entry);
-            if (_events.Count > Capacity)
+            bool communication = Communication.Contains(kind);
+            _communicationCount += communication ? 1 : 0;
+            if (communication ? _communicationCount > Capacity : _events.Count - _communicationCount > ActionCapacity)
             {
-                _events.RemoveFirst();
+                RemoveOldest(communication);
             }
 
             return entry;
@@ -192,6 +254,24 @@ public sealed class PlantEventLog
 
     /// <summary>Todos os eventos guardados, do mais antigo para o mais novo.</summary>
     public IReadOnlyList<PlantEvent> All() => Since(0);
+
+    private void RemoveOldest(bool communication)
+    {
+        LinkedListNode<PlantEvent> node = _events.First!;
+        while (Communication.Contains(node.Value.Kind) != communication)
+        {
+            node = node.Next!;
+        }
+
+        _events.Remove(node);
+        _communicationCount -= communication ? 1 : 0;
+    }
+
+    /// <summary>Se é o mesmo distúrbio, mudado pela mesma pessoa, logo depois: só o valor é outro.</summary>
+    private static bool IsSameDrag(PlantEvent last, PlantEventArgument[] args, DateTimeOffset now) =>
+        last.Kind == PlantEventKinds.DisturbanceChanged
+        && now - last.TimeUtc < DragWindow
+        && last.Arguments.Where(a => a.Name != "value").SequenceEqual(args.Where(a => a.Name != "value"));
 
     private LinkedListNode<PlantEvent>? FindGroup(string kind, PlantEventArgument[] args, DateTimeOffset now)
     {

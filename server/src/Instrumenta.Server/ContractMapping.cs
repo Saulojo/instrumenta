@@ -83,6 +83,10 @@ internal static class ContractMapping
     public static ForcedMessage Forced(IReadOnlyList<ForcedInput> forced) =>
         new([.. forced.Select(f => new ForcedInputInfo(Area(f.Area), f.Signal, f.Value))]);
 
+    public static ConflictsMessage Conflicts(PlantInstance plant) =>
+        new([.. plant.Conflicts().Select(c => new WriteConflictInfo(
+            Area(c.Point.Area), c.Point.Address, c.Point.ClassicAddress, c.Point.Signal, c.Conflict.Writers, c.Conflict.SinceUtc))]);
+
     public static LogEntryInfo LogEntry(PlantEvent entry) => new(
         entry.Id,
         entry.Sequence,

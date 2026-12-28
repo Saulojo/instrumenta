@@ -36,18 +36,22 @@ public sealed class ModbusDevice
     private long _requests;
     private long _exceptionResponses;
 
-    public ModbusDevice(IoImage image, byte unitId = DefaultUnitId, TimeProvider? time = null)
+    /// <param name="image">Imagem de I/O da planta.</param>
+    /// <param name="unitId">Unit ID inicial.</param>
+    /// <param name="time">Relógio das escritas.</param>
+    /// <param name="heartbeatRegister">Holding register do heartbeat, fora dos conflitos entre mestres (D84).</param>
+    public ModbusDevice(IoImage image, byte unitId = DefaultUnitId, TimeProvider? time = null, int? heartbeatRegister = null)
     {
         ArgumentNullException.ThrowIfNull(image);
         Image = image;
         UnitId = unitId;
         _time = time ?? TimeProvider.System;
-        Writes = new WriteLog(image.CoilCount, image.HoldingRegisterCount);
+        Writes = new WriteLog(image.CoilCount, image.HoldingRegisterCount) { HeartbeatRegister = heartbeatRegister };
     }
 
     public IoImage Image { get; }
 
-    /// <summary>Autor e horário da última escrita em cada endereço.</summary>
+    /// <summary>Autor e horário da última escrita em cada endereço, e conflitos entre mestres.</summary>
     public WriteLog Writes { get; }
 
     /// <summary>
@@ -77,12 +81,12 @@ public sealed class ModbusDevice
     /// <param name="unitId">Unit ID do cabeçalho MBAP.</param>
     /// <param name="request">PDU da requisição: código de função e dados.</param>
     /// <param name="response">Onde escrever a PDU da resposta.</param>
-    /// <param name="author">Quem fez a requisição (IP do mestre), registrado nas escritas.</param>
-    public int Process(byte unitId, ReadOnlySpan<byte> request, Span<byte> response, string author)
+    /// <param name="source">Quem fez a requisição, registrado nas escritas.</param>
+    public int Process(byte unitId, ReadOnlySpan<byte> request, Span<byte> response, WriteSource source)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(response.Length, MbapHeader.MaxPduLength, nameof(response));
         ArgumentOutOfRangeException.ThrowIfZero(request.Length, nameof(request));
-        ArgumentException.ThrowIfNullOrEmpty(author);
+        ArgumentException.ThrowIfNullOrEmpty(source.Author, nameof(source));
 
         Interlocked.Increment(ref _requests);
         byte function = request[0];
@@ -100,10 +104,10 @@ public sealed class ModbusDevice
                 ModbusFunction.ReadDiscreteInputs => ReadBits(request, response, Image.TryReadDiscreteInputs, out length),
                 ModbusFunction.ReadHoldingRegisters => ReadRegisters(request, response, Image.TryReadHoldingRegisters, out length),
                 ModbusFunction.ReadInputRegisters => ReadRegisters(request, response, Image.TryReadInputRegisters, out length),
-                ModbusFunction.WriteSingleCoil => WriteSingleCoil(request, response, author, out length),
-                ModbusFunction.WriteSingleRegister => WriteSingleRegister(request, response, author, out length),
-                ModbusFunction.WriteMultipleCoils => WriteMultipleCoils(request, response, author, out length),
-                ModbusFunction.WriteMultipleRegisters => WriteMultipleRegisters(request, response, author, out length),
+                ModbusFunction.WriteSingleCoil => WriteSingleCoil(request, response, source, out length),
+                ModbusFunction.WriteSingleRegister => WriteSingleRegister(request, response, source, out length),
+                ModbusFunction.WriteMultipleCoils => WriteMultipleCoils(request, response, source, out length),
+                ModbusFunction.WriteMultipleRegisters => WriteMultipleRegisters(request, response, source, out length),
                 _ => ModbusExceptionCode.IllegalFunction,
             };
         }
@@ -193,7 +197,7 @@ public sealed class ModbusDevice
         return null;
     }
 
-    private ModbusExceptionCode? WriteSingleCoil(ReadOnlySpan<byte> request, Span<byte> response, string author, out int length)
+    private ModbusExceptionCode? WriteSingleCoil(ReadOnlySpan<byte> request, Span<byte> response, WriteSource source, out int length)
     {
         length = 0;
         if (request.Length != 5)
@@ -213,12 +217,12 @@ public sealed class ModbusDevice
             return ModbusExceptionCode.IllegalDataAddress;
         }
 
-        Writes.Record(ModbusArea.Coil, address, 1, author, _time.GetUtcNow());
+        Writes.Record(ModbusArea.Coil, address, 1, source, _time.GetUtcNow());
         length = Echo(request, response);
         return null;
     }
 
-    private ModbusExceptionCode? WriteSingleRegister(ReadOnlySpan<byte> request, Span<byte> response, string author, out int length)
+    private ModbusExceptionCode? WriteSingleRegister(ReadOnlySpan<byte> request, Span<byte> response, WriteSource source, out int length)
     {
         length = 0;
         if (request.Length != 5)
@@ -233,12 +237,12 @@ public sealed class ModbusDevice
             return ModbusExceptionCode.IllegalDataAddress;
         }
 
-        Writes.Record(ModbusArea.HoldingRegister, address, 1, author, _time.GetUtcNow());
+        Writes.Record(ModbusArea.HoldingRegister, address, 1, source, _time.GetUtcNow());
         length = Echo(request, response);
         return null;
     }
 
-    private ModbusExceptionCode? WriteMultipleCoils(ReadOnlySpan<byte> request, Span<byte> response, string author, out int length)
+    private ModbusExceptionCode? WriteMultipleCoils(ReadOnlySpan<byte> request, Span<byte> response, WriteSource source, out int length)
     {
         length = 0;
         if (request.Length < 6)
@@ -266,12 +270,12 @@ public sealed class ModbusDevice
             return ModbusExceptionCode.IllegalDataAddress;
         }
 
-        Writes.Record(ModbusArea.Coil, start, quantity, author, _time.GetUtcNow());
+        Writes.Record(ModbusArea.Coil, start, quantity, source, _time.GetUtcNow());
         length = Echo(request, response);
         return null;
     }
 
-    private ModbusExceptionCode? WriteMultipleRegisters(ReadOnlySpan<byte> request, Span<byte> response, string author, out int length)
+    private ModbusExceptionCode? WriteMultipleRegisters(ReadOnlySpan<byte> request, Span<byte> response, WriteSource source, out int length)
     {
         length = 0;
         if (request.Length < 6)
@@ -298,7 +302,7 @@ public sealed class ModbusDevice
             return ModbusExceptionCode.IllegalDataAddress;
         }
 
-        Writes.Record(ModbusArea.HoldingRegister, start, quantity, author, _time.GetUtcNow());
+        Writes.Record(ModbusArea.HoldingRegister, start, quantity, source, _time.GetUtcNow());
         length = Echo(request, response);
         return null;
     }

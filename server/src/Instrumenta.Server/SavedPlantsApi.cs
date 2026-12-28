@@ -17,7 +17,7 @@ internal static class SavedPlantsApi
                 await saved.HibernateAsync(id, account, context.RequestAborted) ? Results.NoContent() : SimulationApi.PlantNotFound()));
         plants.MapPut("/{id:guid}", (Guid id, PlantNameRequest request, HttpContext context, PlantDirectory directory) =>
             WithSaved(id, context, directory, async (saved, account) =>
-                await saved.RenameAsync(id, account, request.Name, context.RequestAborted) is string error ? SimulationApi.ToError(error) : Results.NoContent()));
+                await saved.RenameAsync(id, account, request.Name, Caller.Of(context).Author, context.RequestAborted) is string error ? SimulationApi.ToError(error) : Results.NoContent()));
         plants.MapPost("/{id:guid}/duplicate", (Guid id, PlantNameRequest request, HttpContext context, PlantDirectory directory) =>
             WithSaved(id, context, directory, async (saved, account) =>
             {
