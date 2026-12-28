@@ -141,6 +141,13 @@ public sealed class CollaborationTests(PostgresServer postgres, ITestOutputHelpe
         PairingRequestResponse request = Assert.Single((await bia.NextAsync<ModbusStatusMessage>(m => m.PendingRequests.Count == 1)).PendingRequests);
         await bia.SendAsync(new AcceptPairingCommand(request.Id));
         Assert.True(await one.WasClosedByServerAsync());
+
+        // O primeiro cai antes de o segundo ser autorizado; até lá, o que o segundo manda é descartado sem resposta.
+        for (int n = 0; n < 500 && !shared.Instance.Modbus.Connections.Any(c => c.Authorized && c.Remote.Address.ToString() == "127.0.0.2"); n++)
+        {
+            await Task.Delay(10, Cancel);
+        }
+
         await two.RequestAsync(1, 0x06, 0x00, 0x00, 0x30, 0x00);
         Assert.Equal("127.0.0.2", shared.Instance.Modbus.Device.Writes.Get(IO.ModbusArea.HoldingRegister, 0)?.Author);
         Assert.Equal(["127.0.0.2"], shared.Instance.Modbus.Pairing.Authorized.Select(a => a.ToString()));
