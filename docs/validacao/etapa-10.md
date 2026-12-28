@@ -1,6 +1,6 @@
 # Validação — Etapa 10: Contas e plantas salvas
 
-> **Parcial (26/12/2026).** O código está pronto e testado no PC do autor e no CI. Faltam a publicação na VM, o login social de verdade (critério 2) e a restauração na VM (critério 7). Nenhum critério foi marcado no plano.
+> **28/12/2026.** Os sete critérios foram verificados, com a etapa publicada em <https://instrumentalab.com>. Falta a confirmação do autor para marcá-los no plano e registrar as decisões.
 
 - Branch: `etapa-10-contas`
 - Evidências: `docs/validacao/etapa-10/` e `docs/validacao/img/etapa-10-*.png`
@@ -27,19 +27,19 @@
 | # | Critério | Como foi verificado | Resultado |
 | --- | --- | --- | --- |
 | 1 | Cadastro, verificação, login, logout e recuperação em testes automatizados | `AccountApiTests` (API, com PostgreSQL) e `accounts.spec.ts` "critério 1" (navegador, com o link lido do e-mail gravado em arquivo); captura `criterio-1-entrou` | Passa no PC e no CI |
-| 2 | Login com pelo menos um provedor social na VM publicada | Fluxo OAuth testado com um provedor falso (`ExternalLoginTests`) | **Falta**: aplicativo no GitHub e login do autor na VM |
+| 2 | Login com pelo menos um provedor social na VM publicada | Fluxo OAuth testado com um provedor falso (`ExternalLoginTests`). Na VM, em 28/12/2026: o autor entrou com o GitHub em instrumentalab.com, na conta que já tinha com o mesmo e-mail, e a planta salva apareceu; o registro do servidor mostra a entrada às 14:39:17 UTC | Passa no PC, no CI e na VM |
 | 3 | A planta hiberna e retoma o mesmo estado (hash igual ao gravado) | `SavedPlantTests` (hash da planta, da linha no banco e da planta reaberta); `ResumeTests` (a continuação é idêntica, bit a bit, à de uma planta que nunca parou, com o ruído); `accounts.spec.ts` (mesmos valores na tela); `criterio-3-retomada.json` | Passa no PC e no CI |
 | 4 | Volta à mesma porta Modbus quando livre | `SavedPlantTests`: porta livre (mesma) e ocupada (outra, com aviso); `accounts.spec.ts`: porta 15500 antes e depois | Passa no PC e no CI |
 | 5 | Visitante não salva nem compartilha, e a planta expira | `VisitorTests` (relógio adiantado, limites, recusa da API) e `accounts.spec.ts` "critério 5" (outro navegador não abre a planta) | Passa no PC e no CI |
 | 6 | Excluir a conta remove dados pessoais e plantas | `SavedPlantTests` (nenhuma linha no banco, nenhum arquivo de ensaio) e `accounts.spec.ts` "critério 6" | Passa no PC e no CI |
-| 7 | Restaurar o backup num banco vazio recupera contas e plantas | `BackupTests`: `pg_dump` e `pg_restore` com as opções dos scripts; mesmas contagens, login com a mesma senha, planta reaberta com o mesmo hash. Os scripts da VM: job "Implantação" do CI (`.github/scripts/implantacao.py`) | Passa no PC e no CI, com os scripts da VM num Ubuntu 24.04; **falta** a VM |
+| 7 | Restaurar o backup num banco vazio recupera contas e plantas | `BackupTests`: `pg_dump` e `pg_restore` com as opções dos scripts; mesmas contagens, login com a mesma senha, planta reaberta com o mesmo hash. Os scripts da VM: job "Implantação" do CI (`.github/scripts/implantacao.py`) Na VM, em 28/12/2026: `instrumenta-20261228T144031Z.dump` restaurado no banco vazio `ensaio_restauracao`; todas as tabelas iguais às do banco em uso (1 conta, 1 login social, 1 planta, 3 ensaios) | Passa no PC, no CI (scripts da VM num Ubuntu 24.04) e na VM |
 
 ## Números
 
-| Suíte (PC, 26/12/2026) | Resultado |
+| Suíte (PC, 28/12/2026) | Resultado |
 | --- | --- |
-| `dotnet test` | 600 de 600 |
-| `npx vitest run` | 199 de 199 |
+| `dotnet test` | 606 de 606 |
+| `npx vitest run` | 205 de 205 |
 | `npm run lint` | sem erros |
 | `npm run e2e` | 17 de 17 |
 | Telas com o axe (`screens.spec.ts`) | 37 de 37; a comparação com as capturas de referência só roda no CI |
@@ -49,12 +49,13 @@ CI: [rodada 52021518962](https://github.com/Saulojo/instrumenta/actions/runs/520
 ## Achados
 
 - **Página presa em "contas fora do ar".** Se o banco ainda não respondia quando a página abria, ela só se recuperava ao ser recarregada. Agora consulta de novo a cada 10 s. Visto no teste de ponta a ponta.
-- **Menu cortado em Minhas plantas.** A caixa de rolagem da tabela escondia Hibernar e Excluir. Visto na captura; o teste da tela agora exige o menu inteiro à vista.
+- **Menu cortado em Minhas plantas.** A caixa de rolagem da tabela escondia as últimas ações. Visto na captura; o teste da tela agora exige o menu inteiro à vista.
 - **Teste web intermitente.** Era o primeiro teste das regras do ESLint: carregar os plugins passa dos 5 s de prazo com a máquina ocupada (12 falhas em 12 com quatro suítes ao mesmo tempo). Prazo de 60 s; depois, 3 de 3 sob carga.
 - **Portas disputadas entre testes.** No CI do Windows, um teste de contas pegava a porta que outro acabara de liberar; cada servidor de teste tem agora a sua faixa.
 - **Erro depois de reiniciar o banco.** Quando o PostgreSQL reiniciava, as conexões guardadas morriam e o próximo pedido respondia "contas fora do ar", enquanto a sessão de quem não entrou ainda dizia que estava tudo bem. Visto no ensaio da implantação no CI. O servidor agora repete o que falhou por conexão, a sessão confere o banco de verdade, e o `postgresql.sh` só reinicia o banco se os ajustes mudaram. Dois testes novos, que falhavam antes da correção.
 - **Porta recusada logo depois de fechada.** Uma vez, no CI em Linux ARM, a planta reabriu 94 ms depois de hibernar e o sistema ainda dava a porta como ocupada, então ela voltou em outra. Não descobri o que segurava a porta: nenhum outro servidor de teste a usou, e a falha não se repetiu no PC. A reabertura agora insiste na porta anterior por até 1 s (`Simulation:Modbus:PreferredPortWait`).
 - **Dois backups no mesmo segundo.** Tinham o mesmo nome: o segundo gravava por cima do primeiro e o Azure o recusava. Numa restauração logo depois de uma cópia, o arquivo a restaurar seria trocado pelo banco atual. O CI pegou em 28/12/2026; agora o backup espera o segundo seguinte (3 seguidos dão 3 arquivos; antes, 1).
+- **E-mail de conta no lixo eletrônico (Outlook).** SPF, DKIM e DMARC passam. O Brevo troca o endereço do botão por um dele (`sendibt3.com`), para contar cliques, e põe uma imagem oculta para contar aberturas; o texto diz instrumentalab.com e o botão leva a outro domínio, como num golpe. É a causa mais provável. No plano gratuito não achei como desligar. **Em aberto:** trocar de provedor é só configuração e DNS, porque o servidor usa SMTP comum.
 - **Ponta a ponta em paralelo.** `npm run e2e` roda cada arquivo com o seu servidor e o seu banco: 1 min 8 s para os 17 testes.
 
 ## Limites conhecidos
@@ -78,3 +79,4 @@ CI: [rodada 52021518962](https://github.com/Saulojo/instrumenta/actions/runs/520
 12. Muda a D60: a UFU e a FEELT são citadas na página Sobre (`/about`, T27), e não no rodapé, a pedido do autor em 28/12/2026. No rodapé ficam a documentação, a Sobre e o código-fonte; a versão curta fica no fim da Sobre.
 13. E-mails em texto e HTML, com botão e o endereço por extenso, sem imagens, com as cores dos tokens (28/12/2026).
 14. Amplia a D59: na página Sobre, fora das telas de processo, há entradas suaves ao rolar e um sinal que percorre a malha (tokens `duration-reveal`, 600 ms, e `duration-travel`, 1200 ms). Toca uma volta e para, tem botão de pausar, e nada se mexe com "reduzir movimento". É ilustração, sem calcular a planta (D01).
+15. Muda a D14 e os 30 minutos da seção de instâncias: a planta salva hiberna sozinha, sem botão, em 5 minutos sem página nem mestre, e em 30 minutos com a página aberta, sem mestre e sem comando. Com mestre conectado, não hiberna. No limite de 3 em execução, abrir outra hiberna a que está parada há mais tempo; só recusa se todas estão em uso. A de visitante continua com 30 minutos sem ninguém e 60 no total (aprovado pelo autor em 28/12/2026).
