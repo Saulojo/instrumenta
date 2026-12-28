@@ -80,6 +80,71 @@ namespace Instrumenta.Accounts.Data.Migrations
                     b.ToTable("accounts", (string)null);
                 });
 
+            modelBuilder.Entity("Instrumenta.Accounts.Data.PlantInvite", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
+
+                    b.Property<DateTimeOffset?>("ExpiresUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("NormalizedEmail")
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)");
+
+                    b.Property<Guid>("PlantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("SingleUse")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("NormalizedEmail");
+
+                    b.HasIndex("PlantId", "NormalizedEmail")
+                        .IsUnique();
+
+                    b.ToTable("plant_invites", (string)null);
+                });
+
+            modelBuilder.Entity("Instrumenta.Accounts.Data.PlantMember", b =>
+                {
+                    b.Property<Guid>("PlantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("JoinedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("PlantId", "AccountId");
+
+                    b.HasIndex("AccountId");
+
+                    b.ToTable("plant_members", (string)null);
+                });
+
             modelBuilder.Entity("Instrumenta.Accounts.Data.SavedPlant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -228,6 +293,36 @@ namespace Instrumenta.Accounts.Data.Migrations
                     b.ToTable("account_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("Instrumenta.Accounts.Data.PlantInvite", b =>
+                {
+                    b.HasOne("Instrumenta.Accounts.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Instrumenta.Accounts.Data.SavedPlant", null)
+                        .WithMany()
+                        .HasForeignKey("PlantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Instrumenta.Accounts.Data.PlantMember", b =>
+                {
+                    b.HasOne("Instrumenta.Accounts.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Instrumenta.Accounts.Data.SavedPlant", null)
+                        .WithMany("Members")
+                        .HasForeignKey("PlantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Instrumenta.Accounts.Data.SavedPlant", b =>
                 {
                     b.HasOne("Instrumenta.Accounts.Data.Account", null)
@@ -275,6 +370,8 @@ namespace Instrumenta.Accounts.Data.Migrations
 
             modelBuilder.Entity("Instrumenta.Accounts.Data.SavedPlant", b =>
                 {
+                    b.Navigation("Members");
+
                     b.Navigation("Trials");
                 });
 #pragma warning restore 612, 618

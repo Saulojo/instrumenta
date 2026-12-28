@@ -221,6 +221,7 @@ const saved: PlantSummary = {
   saved: true,
   masters: ['200.18.4.42'],
 };
+const noInvites = { 'GET /api/invites': { json: [] } };
 const hibernated: PlantSummary = {
   ...saved,
   id: 'p-2',
@@ -239,7 +240,7 @@ describe('minhas plantas (T14)', () => {
 
   it('lista as plantas, em execução e hibernando', async () => {
     start(memberSession, '/plants');
-    fakeApi({ 'GET /api/plants': { json: [saved, hibernated] } });
+    fakeApi({ ...noInvites, 'GET /api/plants': { json: [saved, hibernated] } });
     render(<MyPlantsPage />);
     const rows = await screen.findAllByTestId('plant-row');
     expect(rows).toHaveLength(2);
@@ -256,6 +257,7 @@ describe('minhas plantas (T14)', () => {
   it('renomeia, duplica e exclui, com confirmação', async () => {
     start(memberSession, '/plants');
     const calls = fakeApi({
+      ...noInvites,
       'GET /api/plants': { json: [saved] },
       'PUT /api/plants/p-1': failure(400, 'invalid-plant-name'),
       'POST /api/plants/p-1/duplicate': { status: 201, json: hibernated },
@@ -297,6 +299,7 @@ describe('minhas plantas (T14)', () => {
   it('mostra os ensaios, com o CSV de cada um', async () => {
     start(memberSession, '/plants');
     fakeApi({
+      ...noInvites,
       'GET /api/plants': { json: [saved] },
       'GET /api/plants/p-1/trials': {
         json: [

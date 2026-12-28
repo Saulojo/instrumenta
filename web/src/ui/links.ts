@@ -15,6 +15,14 @@ export const aboutPath = '/about';
 /** Minhas plantas (T14). */
 export const plantsPath = '/plants';
 
+/** Entrar numa planta com um código de convite. */
+export const joinPath = '/join';
+
+/** Link de convite, para mandar a alguém. O código vai no fragmento, que não chega ao servidor (D81). */
+export function joinLink(code: string): string {
+  return `${window.location.origin}${joinPath}#${code}`;
+}
+
 /** Página da conta. */
 export const accountPath = '/account';
 

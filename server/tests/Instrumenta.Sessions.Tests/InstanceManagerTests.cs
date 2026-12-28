@@ -180,7 +180,7 @@ public class InstanceManagerTests
     }
 
     [Fact]
-    public void Participants_AreKeptForLaterStages()
+    public void Participants_HaveAccess_UntilRemoved()
     {
         using var loop = new RealTimeLoop();
         using var manager = new InstanceManager(Catalog, loop);

@@ -14,7 +14,7 @@ public sealed class Account : IdentityUser<Guid>
     /// <summary>Tamanho máximo de um endereço de e-mail (RFC 5321, 4.5.3.1.3).</summary>
     public const int MaxEmailLength = 254;
 
-    /// <summary>Nome que colegas e professores veem.</summary>
+    /// <summary>Nome que as outras pessoas veem.</summary>
     public required string DisplayName { get; set; }
 
     public DateTimeOffset CreatedUtc { get; init; }

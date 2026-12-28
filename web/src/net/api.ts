@@ -88,6 +88,11 @@ export function ioMapCsvUrl(plantId: string): string {
   return plantUrl(plantId, '/io-map.csv');
 }
 
+/** Log da planta em CSV: os eventos do Modbus e as ações de cada pessoa, desde que a sessão começou. */
+export function logCsvUrl(plantId: string): string {
+  return plantUrl(plantId, '/log.csv');
+}
+
 /** Mapa de I/O da planta, para a página de impressão (PDF). */
 export function fetchIoMap(plantId: string, signal?: AbortSignal): Promise<IoMapResponse> {
   return requestJson(plantUrl(plantId, '/io-map'), { signal });

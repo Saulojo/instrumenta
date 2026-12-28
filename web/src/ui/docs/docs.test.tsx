@@ -19,6 +19,7 @@ describe('documentação (T26): conteúdo', () => {
       'python',
       'tela-da-planta',
       'contas',
+      'compartilhar',
       'graficos',
       'monitor-e-log',
       'configuracoes',

@@ -1,4 +1,4 @@
-import { House, Pause, Plug, RefreshCw, X } from 'lucide-react';
+import { ArrowLeftRight, House, Pause, Plug, RefreshCw, X } from 'lucide-react';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -11,13 +11,15 @@ import {
 } from '../../design/components';
 import { Icon } from '../../design/Icon';
 import { renamePlant } from '../../net/api';
-import { ModbusAreas } from '../../net/contracts.generated';
-import { logLimit, PlantStore, type PlantStoreOptions } from '../../net/plantStore';
+import { LogEventKinds, ModbusAreas } from '../../net/contracts.generated';
+import { PlantStore, type PlantStoreOptions } from '../../net/plantStore';
 import { useSession } from '../../net/session';
 import { PlantNameDialog } from '../account/PlantNameDialog';
 import { AppLink } from '../AppLink';
 import { plantsPath } from '../links';
+import { ShareDialog } from '../share/ShareDialog';
 import { formatNumber, signalLabel, socketErrorText, translateDynamic } from '../format';
+import { logArgument } from '../logText';
 import { chartPresets, chartSignals } from './charts';
 import { ConnectionTab } from './ConnectionTab';
 import { GraphsTab } from './GraphsTab';
@@ -70,9 +72,10 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
   const [frozenSince, setFrozenSince] = useState<Date | null>(null);
   /** Sinais mostrados na aba Gráficos; nulo até o welcome (aí, os dos gráficos do cenário). */
   const [chartSelection, setChartSelection] = useState<ReadonlySet<string> | null>(null);
-  /** Nome mudado nesta página, até o servidor mandar outro `welcome`. */
+  /** Nome mudado nesta página, até a mudança chegar pelo log. */
   const [newName, setNewName] = useState<string | null>(null);
   const [renaming, setRenaming] = useState(false);
+  const [sharing, setSharing] = useState(false);
   /** Porta anterior do aviso já fechado. */
   const [dismissedPort, setDismissedPort] = useState<number | null>(null);
   const subscribeMonitor = useCallback((enabled: boolean) => store.setMonitor(enabled), [store]);
@@ -90,10 +93,12 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
   const scenarioId = welcome?.plant.scenarioId ?? '';
   const scenarioName = translateDynamic(t, `scenarios.names.${scenarioId}`, scenarioId);
   const saved = welcome?.plant.saved ?? false;
+  // Outra pessoa pode renomear a planta com esta página aberta: vale o último nome do log da sessão.
+  const renamed = view.log.filter((e) => e.kind === LogEventKinds.plantRenamed).at(-1);
   const plantName = !welcome
     ? t('plantBar.loadingName')
     : saved
-      ? (newName ?? welcome.plant.name ?? scenarioName)
+      ? ((renamed ? logArgument(renamed, 'name') : newName) ?? welcome.plant.name ?? scenarioName)
       : t('plantBar.temporaryName', { scenario: scenarioName });
   const previousPort = welcome?.previousPort ?? null;
   const connected = status === 'connected';
@@ -222,6 +227,7 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
           onPause={() => store.pause()}
           onResume={() => store.resume()}
           onRestart={() => store.restart()}
+          onShare={saved && account ? () => setSharing(true) : undefined}
         />
       </header>
 
@@ -286,6 +292,30 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
                 }
               >
                 {socketErrorText(t, view.errorCode)}
+              </Notice>
+            )}
+            {view.conflicts.length > 0 && (
+              <Notice
+                icon={ArrowLeftRight}
+                title={t('conflicts.title')}
+                data-testid="write-conflict"
+                actions={
+                  tabs.active !== 'monitor' && (
+                    <Button size="sm" onClick={() => tabs.select('monitor')}>
+                      {t('faceplate.viewInMonitor')}
+                    </Button>
+                  )
+                }
+              >
+                <ul className="plant-conflicts">
+                  {view.conflicts.map((conflict) => (
+                    <li key={`${conflict.area}-${conflict.address}`}>
+                      <strong>{signalLabel(t, scenarioId, conflict.signal)}</strong>:{' '}
+                      {new Intl.ListFormat(i18n.language).format(conflict.writers)}
+                    </li>
+                  ))}
+                </ul>
+                {t('conflicts.text')}
               </Notice>
             )}
             {paused && (
@@ -373,6 +403,7 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
                         layout={view.monitorLayout}
                         monitor={view.monitor}
                         writes={view.monitorWrites}
+                        conflicts={view.conflicts}
                         paused={paused}
                         disabled={!connected}
                         onSubscribe={subscribeMonitor}
@@ -390,7 +421,7 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
                       <h2 id="tool-log" className="ui-visually-hidden">
                         {t('plant.tabs.log')}
                       </h2>
-                      <LogTab scenarioId={scenarioId} log={view.log} limit={logLimit} />
+                      <LogTab plantId={plantId} scenarioId={scenarioId} log={view.log} />
                     </section>
                   )}
                 </>
@@ -410,6 +441,15 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
             setNewName(name);
           }}
           onClose={() => setRenaming(false)}
+        />
+      )}
+
+      {sharing && !gone && (
+        <ShareDialog
+          plantId={plantId}
+          plantName={plantName}
+          present={view.present.map((p) => p.accountId)}
+          onClose={() => setSharing(false)}
         />
       )}
 

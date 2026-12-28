@@ -273,6 +273,78 @@ public sealed class ModbusTcpServerTests : IDisposable
         Assert.Equal([0x03, 0x02, 0x00, 0x00], await second.RequestAsync(1, 0x03, 0x00, 0x00, 0x00, 0x01));
     }
 
+    /// <summary>D86: quem insiste sem ser aceito não ocupa as vagas dos mestres, nem as de espera de outros IPs.</summary>
+    [Fact]
+    public async Task AnUnknownAddress_CannotTakeTheMastersPlace()
+    {
+        var master = IPAddress.Parse("127.0.0.1");
+        var intruder = IPAddress.Parse("127.0.0.9");
+        var gate = new TestGate(GateMode.Hold) { Known = { master } };
+        ModbusTcpServer server = Start(new IoImage(0, 0, 1, 0), gate);
+        var flood = new List<RawModbusClient>();
+        for (int n = 0; n < 20; n++)
+        {
+            flood.Add(await ConnectRaw(server, intruder));
+        }
+
+        // Do mesmo IP, só duas esperam; as outras são fechadas na hora.
+        foreach (RawModbusClient refused in flood.Skip(2))
+        {
+            Assert.True(await refused.WasClosedByServerAsync());
+        }
+
+        Assert.Equal(2, server.Connections.Count);
+
+        // O mestre autorizado ocupa as 8 vagas dele, e um IP novo ainda consegue pedir para entrar.
+        for (int n = 0; n < 8; n++)
+        {
+            RawModbusClient client = await ConnectRaw(server, master);
+            Assert.Equal([0x03, 0x02, 0x00, 0x00], await client.RequestAsync(1, 0x03, 0x00, 0x00, 0x00, 0x01));
+        }
+
+        await ConnectRaw(server, IPAddress.Parse("127.0.0.2"));
+        await WaitUntil(() => server.Connections.Count == 11);
+        Assert.Equal(8, server.Connections.Count(c => c.Authorized));
+    }
+
+    /// <summary>As vagas de espera também têm um total, para muitos IPs não encherem o servidor de conexões.</summary>
+    [Fact]
+    public async Task PendingConnections_HaveATotalLimit_AndFreeTheirPlaceWhenTheyClose()
+    {
+        ModbusTcpServer server = Start(new IoImage(0, 0, 1, 0), new TestGate(GateMode.Hold), new ModbusServerOptions { MaxPendingConnections = 3 });
+        RawModbusClient first = await ConnectRaw(server, IPAddress.Parse("127.0.0.11"));
+        await ConnectRaw(server, IPAddress.Parse("127.0.0.12"));
+        await ConnectRaw(server, IPAddress.Parse("127.0.0.13"));
+        await WaitUntil(() => server.Connections.Count == 3);
+        Assert.True(await (await ConnectRaw(server, IPAddress.Parse("127.0.0.14"))).WasClosedByServerAsync());
+
+        first.Dispose();
+        await WaitUntil(() => server.Connections.Count == 2);
+        await ConnectRaw(server, IPAddress.Parse("127.0.0.14"));
+        await WaitUntil(() => server.Connections.Count == 3);
+    }
+
+    /// <summary>Uma conexão aceita com as vagas de mestre cheias é fechada: o limite de 8 vale também para ela.</summary>
+    [Fact]
+    public async Task AnAcceptedConnection_NeedsAFreeMasterPlace()
+    {
+        var gate = new TestGate(GateMode.Hold) { Known = { IPAddress.Loopback } };
+        ModbusTcpServer server = Start(new IoImage(0, 0, 1, 0), gate, new ModbusServerOptions { MaxConnections = 1 });
+        RawModbusClient master = await ConnectRaw(server);
+        await master.RequestAsync(1, 0x03, 0x00, 0x00, 0x00, 0x01);
+        RawModbusClient late = await ConnectRaw(server, IPAddress.Parse("127.0.0.2"));
+        (await gate.NextHeldAsync()).Allow();
+        Assert.True(await late.WasClosedByServerAsync());
+        await WaitUntil(() => gate.ActiveLeases == 1);
+
+        master.Dispose();
+        await WaitUntil(() => server.Connections.Count == 0);
+        RawModbusClient next = await ConnectRaw(server, IPAddress.Parse("127.0.0.2"));
+        (await gate.NextHeldAsync()).Allow();
+        await WaitUntil(() => server.Connections.Any(c => c.Authorized));
+        Assert.Equal([0x03, 0x02, 0x00, 0x00], await next.RequestAsync(1, 0x03, 0x00, 0x00, 0x00, 0x01));
+    }
+
     /// <summary>Encerrar o servidor fecha as conexões e libera a porta para outra planta.</summary>
     [Fact]
     public async Task Dispose_ClosesConnections_AndReleasesThePort()

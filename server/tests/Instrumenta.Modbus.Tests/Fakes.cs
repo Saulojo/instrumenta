@@ -47,6 +47,11 @@ internal sealed class TestGate(GateMode mode = GateMode.Allow) : IConnectionGate
 
     public List<IPAddress> Addresses { get; } = [];
 
+    /// <summary>IPs que o pareamento já conhece; com <see cref="GateMode.Allow"/>, todos.</summary>
+    public HashSet<IPAddress> Known { get; } = [];
+
+    public bool IsAuthorized(IPAddress remoteAddress) => mode == GateMode.Allow || Known.Contains(remoteAddress);
+
     public Task<IDisposable?> AuthorizeAsync(IPAddress remoteAddress, CancellationToken cancellationToken)
     {
         lock (Addresses)
@@ -54,7 +59,7 @@ internal sealed class TestGate(GateMode mode = GateMode.Allow) : IConnectionGate
             Addresses.Add(remoteAddress);
         }
 
-        switch (mode)
+        switch (Known.Contains(remoteAddress) ? GateMode.Allow : mode)
         {
             case GateMode.Allow:
                 return Task.FromResult<IDisposable?>(NewLease());

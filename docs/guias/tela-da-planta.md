@@ -29,10 +29,12 @@ Logo abaixo das abas, a barra de estado aparece em qualquer aba:
 | Situação | **Rodando** ou **PAUSADA** |
 | Tempo simulado | Segundos de processo desde o início (ou o último reinício) |
 | Visitante | Quanto falta para a planta de visitante terminar |
+| Na planta | Quem mais está com a planta aberta agora |
 | Alarmes | **Sem alarmes** ou **Alarmes ativos**, com o símbolo da prioridade mais alta |
 | **Pausar** / **Retomar** | Para e solta o tempo simulado; o mestre continua conectado |
 | **Reiniciar…** | Volta a planta ao estado inicial, depois de confirmar |
-| **Exportar** | Ensaio em CSV e mapa de I/O em CSV e PDF (veja [Exportar dados](exportar.md)) |
+| **Exportar** | Ensaio e log em CSV, mapa de I/O em CSV e PDF (veja [Exportar dados](exportar.md)) |
+| **Compartilhar** | Na planta salva, convida outras pessoas (veja [Compartilhar uma planta](compartilhar.md)) |
 
 Se a conexão da página com o servidor cair, um aviso diz desde quando os valores estão parados; a página reconecta sozinha, e a planta continua rodando no servidor.
 

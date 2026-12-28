@@ -24,7 +24,13 @@ public sealed record PlantSocketOptions
     public TimeSpan HelloTimeout { get; init; } = TimeSpan.FromSeconds(10);
 
     /// <summary>Intervalo dos pings do WebSocket, para notar conexões mortas.</summary>
-    public TimeSpan KeepAliveInterval { get; init; } = TimeSpan.FromSeconds(15);
+    public TimeSpan KeepAliveInterval { get; init; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// Sem resposta a um ping por este tempo, a conexão é dada como morta: é o que tira da presença quem perdeu a rede
+    /// sem fechar a página.
+    /// </summary>
+    public TimeSpan KeepAliveTimeout { get; init; } = TimeSpan.FromSeconds(10);
 }
 
 /// <summary>
@@ -49,10 +55,10 @@ internal static class PlantSocketEndpoint
         }
 
         using WebSocket socket = await context.WebSockets.AcceptWebSocketAsync(
-            new WebSocketAcceptContext { KeepAliveInterval = options.KeepAliveInterval });
+            new WebSocketAcceptContext { KeepAliveInterval = options.KeepAliveInterval, KeepAliveTimeout = options.KeepAliveTimeout });
 
         Caller caller = Caller.Of(context);
-        var session = new PlantSocketSession(socket, id, cancel => directory.OpenAsync(caller, id, fromStart: false, cancel), options, logger, caller.Author, time);
+        var session = new PlantSocketSession(socket, id, cancel => directory.OpenAsync(caller, id, fromStart: false, cancel), options, logger, caller, time);
         await session.RunAsync(context.RequestAborted);
     }
 }
@@ -79,7 +85,7 @@ internal sealed partial class PlantSocketSession(
     Func<CancellationToken, Task<PlantResult>> open,
     PlantSocketOptions options,
     ILogger<PlantSocketSession> logger,
-    string? author,
+    Caller caller,
     TimeProvider time)
 {
     /// <summary>Maior mensagem aceita do cliente.</summary>
@@ -98,6 +104,12 @@ internal sealed partial class PlantSocketSession(
     private int _monitorReset;
 
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { AllowOutOfOrderMetadataProperties = true };
+
+    /// <summary>Autor das ações desta conexão no log.</summary>
+    private readonly string? _author = caller.Author;
+
+    /// <summary>Quem está nesta página, para a presença: a conta, ou o visitante deste navegador.</summary>
+    private readonly string _person = caller.AccountId is Guid account ? Caller.AccountKey(account) : caller.VisitorKey ?? "";
 
     private readonly SemaphoreSlim _sendLock = new(1, 1);
     private readonly Stopwatch _elapsed = Stopwatch.StartNew();
@@ -129,6 +141,7 @@ internal sealed partial class PlantSocketSession(
         }
 
         using IDisposable client = plant.AttachClient();
+        using IDisposable page = plant.Presence.Enter(_person, caller.Name);
         using PlantSubscription subscription = plant.Subscribe();
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(aborted);
         LogOpened(logger, plantId);
@@ -139,7 +152,7 @@ internal sealed partial class PlantSocketSession(
         try
         {
             await SendStatesAsync(plant, subscription, stop.Token);
-            if (!stop.IsCancellationRequested)
+            if (!stop.IsCancellationRequested && socket.State == WebSocketState.Open)
             {
                 // A assinatura terminou: a planta foi encerrada.
                 if (plant.EndReason == EndReason.Shutdown && Caller.AccountOf(plant) is not null)
@@ -210,12 +223,21 @@ internal sealed partial class PlantSocketSession(
         byte[]? modbus = null;
         byte[]? settings = null;
         byte[]? forced = null;
+        byte[]? conflicts = null;
+        IReadOnlyList<PresentPerson>? present = null;
         long logSequence = -1;
         long count = 0;
         var monitor = new MonitorFeed(plant);
         var sinceMonitor = new Stopwatch();
         await foreach (PlantSnapshot snapshot in subscription.Reader.ReadAllAsync(cancel))
         {
+            // A pessoa pode ter saído ou sido removida da planta com a página aberta (D82).
+            if (!caller.CanUse(plant))
+            {
+                await SendFatalAsync(SocketErrorCodes.AccessRemoved, cancel);
+                return;
+            }
+
             count++;
             await SendAsync(State(snapshot), cancel);
 
@@ -231,6 +253,13 @@ internal sealed partial class PlantSocketSession(
             settings = await SendIfChangedAsync(
                 new SettingsMessage(ContractMapping.Settings(plant.Settings), PlantInstance.MaxWatchdogTimeoutSeconds), settings, cancel);
             forced = await SendIfChangedAsync(ContractMapping.Forced(plant.Io.GetForced()), forced, cancel);
+
+            conflicts = await SendIfChangedAsync(ContractMapping.Conflicts(plant), conflicts, cancel);
+            if (plant.Presence.People is { } people && !ReferenceEquals(people, present))
+            {
+                present = people;
+                await SendAsync(new PresenceMessage([.. people.Select(p => new PresentPersonInfo(Caller.AccountOf(p.Key), p.Name, p.Key == _person))]), cancel);
+            }
 
             if (logSequence < 0)
             {
@@ -305,6 +334,11 @@ internal sealed partial class PlantSocketSession(
                     break; // o cliente fechou
                 }
 
+                if (!caller.CanUse(plant))
+                {
+                    continue; // não executa; a tarefa que envia avisa e fecha
+                }
+
                 plant.Touch();
                 string? error = Execute(plant, message);
                 if (error is not null)
@@ -327,22 +361,22 @@ internal sealed partial class PlantSocketSession(
     {
         SetDisturbanceCommand c when plant.Scenario.Definition.Hmi?.Disturbances.Any(d => d.Input == c.Input) != true =>
             SocketErrorCodes.DisturbanceNotFound,
-        SetDisturbanceCommand c => plant.SetDisturbance(c.Input, c.Value) ? null : SocketErrorCodes.PlantNotRunning,
-        RestartCommand => plant.Restart(author) ? null : SocketErrorCodes.PlantNotRunning,
-        AcceptPairingCommand c => plant.Modbus.Pairing.Accept(c.RequestId, author) ? null : SocketErrorCodes.PairingRequestNotFound,
-        RefusePairingCommand c => plant.Modbus.Pairing.Refuse(c.RequestId, author) ? null : SocketErrorCodes.PairingRequestNotFound,
-        RevokeMasterCommand c => IPAddress.TryParse(c.Address, out IPAddress? address) && plant.Modbus.Pairing.Revoke(address, author)
+        SetDisturbanceCommand c => plant.SetDisturbance(c.Input, c.Value, _author) ? null : SocketErrorCodes.PlantNotRunning,
+        RestartCommand => plant.Restart(_author) ? null : SocketErrorCodes.PlantNotRunning,
+        AcceptPairingCommand c => plant.Modbus.Pairing.Accept(c.RequestId, _author) ? null : SocketErrorCodes.PairingRequestNotFound,
+        RefusePairingCommand c => plant.Modbus.Pairing.Refuse(c.RequestId, _author) ? null : SocketErrorCodes.PairingRequestNotFound,
+        RevokeMasterCommand c => IPAddress.TryParse(c.Address, out IPAddress? address) && plant.Modbus.Pairing.Revoke(address, _author)
             ? null
             : SocketErrorCodes.MasterNotFound,
         UpdateSettingsCommand c => UpdateSettings(plant, c),
-        ForceInputCommand c => SettingText.TryParseArea(c.Area, out ModbusArea area) && plant.Force(area, c.Signal, c.Value, author)
+        ForceInputCommand c => SettingText.TryParseArea(c.Area, out ModbusArea area) && plant.Force(area, c.Signal, c.Value, _author)
             ? null
             : SocketErrorCodes.InputNotFound,
-        ReleaseInputCommand c => SettingText.TryParseArea(c.Area, out ModbusArea area) && plant.Release(area, c.Signal, author)
+        ReleaseInputCommand c => SettingText.TryParseArea(c.Area, out ModbusArea area) && plant.Release(area, c.Signal, _author)
             ? null
             : SocketErrorCodes.InputNotFound,
-        PauseCommand => plant.Pause(author) ? null : SocketErrorCodes.PlantNotRunning,
-        ResumeCommand => plant.Resume(author) ? null : SocketErrorCodes.PlantNotPaused,
+        PauseCommand => plant.Pause(_author) ? null : SocketErrorCodes.PlantNotRunning,
+        ResumeCommand => plant.Resume(_author) ? null : SocketErrorCodes.PlantNotPaused,
         SubscribeMonitorCommand c => SubscribeMonitor(c.Enabled),
         _ => SocketErrorCodes.InvalidMessage,
     };
@@ -354,7 +388,7 @@ internal sealed partial class PlantSocketSession(
             return SocketErrorCodes.InvalidSettings;
         }
 
-        return plant.UpdateSettings(update, author) switch
+        return plant.UpdateSettings(update, _author) switch
         {
             SettingsUpdateResult.Applied => null,
             SettingsUpdateResult.SeveralMastersAuthorized => SocketErrorCodes.SeveralMastersAuthorized,
@@ -498,7 +532,7 @@ internal sealed partial class PlantSocketSession(
         return new WelcomeMessage(
             PlantSocketProtocol.Version,
             ServerVersion.Current,
-            SimulationApi.ToSummary(plant),
+            SimulationApi.ToSummary(plant, caller),
             definition.StepSeconds,
             plant.PublishPeriodSeconds,
             string.IsNullOrWhiteSpace(options.PublicAddress) ? null : options.PublicAddress,

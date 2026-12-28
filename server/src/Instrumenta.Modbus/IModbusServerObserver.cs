@@ -17,7 +17,7 @@ public interface IModbusServerObserver
     /// <summary>Uma conexão autorizada foi fechada (pelo mestre, pela retirada da autorização ou pelo servidor).</summary>
     void ConnectionClosed(long connectionId, IPEndPoint remote, long requests);
 
-    /// <summary>Uma conexão foi fechada na hora porque a planta já tinha o máximo de conexões.</summary>
+    /// <summary>Uma conexão foi fechada na hora porque não havia vaga: de mestre ou, sem autorização, de espera.</summary>
     void ConnectionLimitReached(IPEndPoint remote);
 
     /// <summary>O servidor respondeu com exceção.</summary>

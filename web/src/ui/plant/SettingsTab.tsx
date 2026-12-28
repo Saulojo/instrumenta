@@ -78,6 +78,18 @@ export function settingsChanges(
   return changes;
 }
 
+/** O rascunho sobre as configurações novas: fica o que a pessoa mudou em relação às de antes; o resto acompanha. */
+export function rebaseDraft(
+  draft: SettingsDraft,
+  before: SettingsDraft,
+  after: SettingsDraft,
+): SettingsDraft {
+  const edited = Object.entries(draft).filter(
+    ([key, value]) => value !== before[key as keyof SettingsDraft],
+  );
+  return { ...after, ...Object.fromEntries(edited) };
+}
+
 /** Se as configurações já valem o que foi pedido. */
 function applied(current: PlantSettingsInfo, changes: SettingsChanges): boolean {
   return Object.entries(changes).every(
@@ -139,10 +151,11 @@ export function SettingsTab({ welcome, settings, disabled, onApply }: SettingsTa
     }
   }, [notice, toast]);
 
-  // As configurações mudaram (por este navegador ou por outra pessoa): a tela volta a mostrar o que vale.
+  // As configurações mudaram (por este navegador ou por outra pessoa): a tela mostra o que passou a valer, sem perder
+  // os campos que a pessoa mexeu e ainda não aplicou.
   if (base !== current) {
     setBase(current);
-    setDraft(toDraft(current));
+    setDraft(rebaseDraft(draft, toDraft(base), toDraft(current)));
     if (sent && applied(current, sent)) {
       setSent(null);
       const entries = Object.entries(sent);

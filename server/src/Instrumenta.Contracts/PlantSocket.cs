@@ -21,11 +21,15 @@ namespace Instrumenta.Contracts;
 /// Versão 5 (Etapa 10): uma planta salva que estava hibernada é retomada ao conectar; o <see cref="WelcomeMessage"/>
 /// leva o tempo que resta à planta de visitante e a porta anterior, se mudou.
 /// </para>
+/// <para>
+/// Versão 6 (Etapa 11): quem está na planta (<see cref="PresenceMessage"/>), os conflitos entre mestres
+/// (<see cref="ConflictsMessage"/>) e o log com as ações de todos. Quem perde o acesso é desconectado.
+/// </para>
 /// </summary>
 public static class PlantSocketProtocol
 {
     /// <summary>Versão do protocolo; muda a cada alteração incompatível das mensagens.</summary>
-    public const int Version = 5;
+    public const int Version = 6;
 
     /// <summary>Caminho do WebSocket; <c>{id}</c> é o identificador da planta.</summary>
     public const string Path = "/api/plants/{id}/ws";
@@ -121,6 +125,8 @@ public sealed record SubscribeMonitorCommand(bool Enabled) : ClientMessage;
 [JsonDerivedType(typeof(MonitorLayoutMessage), "monitorLayout")]
 [JsonDerivedType(typeof(MonitorMessage), "monitor")]
 [JsonDerivedType(typeof(LogMessage), "log")]
+[JsonDerivedType(typeof(PresenceMessage), "presence")]
+[JsonDerivedType(typeof(ConflictsMessage), "conflicts")]
 public abstract record ServerMessage;
 
 /// <summary>Resposta ao <see cref="HelloMessage"/>: a planta e o que a IHM precisa para mostrá-la.</summary>
@@ -181,9 +187,13 @@ public static class SocketErrorCodes
     /// <summary>A planta de visitante chegou ao prazo.</summary>
     public const string VisitorTimeOver = "visitor-time-over";
 
+    /// <summary>A pessoa saiu da planta compartilhada ou foi removida dela.</summary>
+    public const string AccessRemoved = "access-removed";
+
     // Ao retomar uma planta salva; os mesmos códigos da API.
     public const string PlantStateMismatch = ApiErrorCodes.PlantStateMismatch;
     public const string AccountRunningLimit = ApiErrorCodes.AccountRunningLimit;
+    public const string OwnerRunningLimit = ApiErrorCodes.OwnerRunningLimit;
     public const string InstanceLimitReached = ApiErrorCodes.InstanceLimitReached;
     public const string ModbusPortsExhausted = ApiErrorCodes.ModbusPortsExhausted;
     public const string AccountsUnavailable = ApiErrorCodes.AccountsUnavailable;
@@ -416,7 +426,33 @@ public sealed record MonitorMessage(
     IReadOnlyList<int> Forced,
     IReadOnlyList<MonitorWriteInfo>? Writes) : ServerMessage;
 
-/// <summary>Tipos de evento do log de comunicação; os argumentos de cada um estão no log do servidor.</summary>
+/// <summary>Quem está com a planta aberta: enviado no início e sempre que alguém entra ou sai.</summary>
+/// <param name="People">Pessoas, na ordem em que chegaram; várias abas da mesma pessoa contam uma vez.</param>
+public sealed record PresenceMessage(IReadOnlyList<PresentPersonInfo> People) : ServerMessage;
+
+/// <summary>Uma pessoa na planta agora.</summary>
+/// <param name="AccountId">Conta, a mesma de <see cref="PlantPerson"/>; nula para um visitante.</param>
+/// <param name="Name">Nome de exibição; nulo para um visitante.</param>
+/// <param name="You">Se é quem recebe a mensagem.</param>
+public sealed record PresentPersonInfo(Guid? AccountId, string? Name, bool You);
+
+/// <summary>
+/// Pontos que mais de um mestre está escrevendo (D84): enviado no início e sempre que um conflito começa, termina ou
+/// ganha outro mestre. Um conflito termina 5 s depois da última escrita em disputa.
+/// </summary>
+public sealed record ConflictsMessage(IReadOnlyList<WriteConflictInfo> Conflicts) : ServerMessage;
+
+/// <summary>Um ponto em disputa.</summary>
+/// <param name="Area"><see cref="ModbusAreas.Coil"/> ou <see cref="ModbusAreas.HoldingRegister"/>.</param>
+/// <param name="Address">Primeiro registrador, em base 0, no formato atual.</param>
+/// <param name="ClassicAddress">O mesmo endereço na notação clássica.</param>
+/// <param name="Signal">Sinal.</param>
+/// <param name="Writers">Mestres que disputam: o IP, com a porta de origem se dois têm o mesmo.</param>
+/// <param name="SinceUtc">Início da disputa.</param>
+public sealed record WriteConflictInfo(
+    string Area, int Address, int ClassicAddress, string Signal, IReadOnlyList<string> Writers, DateTimeOffset SinceUtc);
+
+/// <summary>Tipos de evento do log da planta; os argumentos de cada um estão no log do servidor.</summary>
 public static class LogEventKinds
 {
     public const string ConnectionAuthorized = "connection-authorized";
@@ -437,12 +473,21 @@ public static class LogEventKinds
     public const string Paused = "paused";
     public const string Resumed = "resumed";
     public const string Restarted = "restarted";
+    public const string StartedOver = "started-over";
+    public const string DisturbanceChanged = "disturbance-changed";
+    public const string WriteConflict = "write-conflict";
+    public const string PlantRenamed = "plant-renamed";
+    public const string InviteCreated = "invite-created";
+    public const string InviteRevoked = "invite-revoked";
+    public const string PersonJoined = "person-joined";
+    public const string PersonLeft = "person-left";
+    public const string PersonRemoved = "person-removed";
 }
 
 /// <summary>Um argumento de um evento do log (texto estável, traduzido pela interface).</summary>
 public sealed record LogArgumentInfo(string Name, string Value);
 
-/// <summary>Um evento do log de comunicação.</summary>
+/// <summary>Um evento do log da planta.</summary>
 /// <param name="Id">Identificador; um evento agrupado mantém o mesmo.</param>
 /// <param name="Sequence">Ordem no log; cresce a cada ocorrência agrupada.</param>
 /// <param name="Kind">Tipo (<see cref="LogEventKinds"/>).</param>
@@ -460,7 +505,7 @@ public sealed record LogEntryInfo(
     IReadOnlyList<LogArgumentInfo> Arguments);
 
 /// <summary>
-/// Log de comunicação: no início, todos os eventos guardados (<paramref name="Reset"/>); depois, os novos e os
+/// Log da planta: no início, todos os eventos guardados (<paramref name="Reset"/>); depois, os novos e os
 /// agrupados de novo (um evento com o mesmo <see cref="LogEntryInfo.Id"/> substitui o anterior).
 /// </summary>
 public sealed record LogMessage(IReadOnlyList<LogEntryInfo> Entries, bool Reset) : ServerMessage;

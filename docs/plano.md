@@ -538,26 +538,30 @@ Ao fim da Fase 2, qualquer pessoa, de qualquer lugar, cria conta (ou entra como 
 
 ### Etapa 11 — Compartilhamento e operação colaborativa
 
+*(Texto corrigido em 28/12/2026, antes de começar: os papéis dono, operador e observador saíram, pela D46, e o critério de "um mestre por vez" passou a dizer o que a D42 faz.)*
+
 **Objetivo:** várias pessoas e vários mestres Modbus operam a mesma planta, com cada ação registrada com seu autor.
 
 **Depende de:** Etapa 10.
 
 **Escopo**
 
-- Papéis por planta: dono, operador e observador, aplicados na API e na IHM.
-- Convite por link (com papel e validade) e pelo e-mail de usuário cadastrado; revogação de acesso.
+- Acesso sem papéis (D46), aplicado na API e na IHM: quem recebeu acesso faz tudo, menos excluir a planta e remover pessoas, que são só de quem a criou.
+- Convite pelo e-mail de quem tem conta e por código de 1 uso ou de vários usos, com validade (24 h, 7 dias ou até revogar), digitado em Minhas plantas ou aberto como link; revogação do convite e do acesso.
 - Presença: quem está na planta agora.
 - Comandos simultâneos: vale a última escrita; log da planta com autor, ação e horário, exportável em CSV.
-- Vários mestres Modbus autorizados na mesma planta; aviso quando dois mestres escrevem o mesmo registrador em menos de 1 s; opção “um mestre por vez”.
+- Vários mestres Modbus autorizados na mesma planta (o padrão desde a Etapa 6); aviso quando dois mestres escrevem o mesmo registrador em menos de 1 s, exceto o heartbeat; opção “um mestre por vez” (D42).
+
+**Fora do escopo:** ver sem comandar (observador), que só existe para o professor e vem na Etapa 12.
 
 **Validação**
 
-- [ ] Teste com três navegadores (dono, operador, observador): permissões respeitadas na API e na IHM; o observador recebe erro ao tentar comandar.
-- [ ] Convite expirado ou revogado não dá acesso.
-- [ ] Dois clientes Modbus autorizados escrevem: o monitor mostra o autor de cada escrita e o aviso de conflito aparece.
-- [ ] No modo “um mestre por vez”, o segundo mestre é recusado.
-- [ ] O log lista todas as ações com autor e exporta em CSV.
-- [ ] A presença atualiza em menos de 2 s quando alguém entra ou sai.
+- [x] Teste com três navegadores (quem criou a planta, quem recebeu acesso e quem não tem acesso): direitos respeitados na API e na IHM; quem recebeu acesso opera tudo, mas recebe erro ao tentar excluir a planta ou remover alguém; quem não tem acesso não entra. *(Playwright com três navegadores e `SharingTests`, em cada rota da API e no WebSocket.)*
+- [x] Convite expirado, revogado ou já usado não dá acesso. *(`SharingTests`, com o relógio adiantado e dois usos ao mesmo tempo do código de 1 uso.)*
+- [x] Dois clientes Modbus autorizados escrevem: o monitor mostra o autor de cada escrita e o aviso de conflito aparece. *(Playwright, testes .NET e `pymodbus`.)*
+- [x] No modo “um mestre por vez”, o segundo mestre não comanda a planta sem ser aceito; se for aceito, o primeiro é desconectado. *(Playwright e `CollaborationTests`.)*
+- [x] O log lista todas as ações com autor e exporta em CSV. *(Um teste percorre todos os comandos do protocolo e as ações da API.)*
+- [x] A presença atualiza em menos de 2 s quando alguém entra ou sai. *(Até 187 ms ao entrar e 81 ms ao sair; com a rede caída sem fechar a página, cerca de 17 s.)*
 
 ### Etapa 12 — Turmas e painel do professor
 
@@ -592,6 +596,7 @@ Ao fim da Fase 2, qualquer pessoa, de qualquer lugar, cria conta (ou entra como 
 - Idiomas pt-BR, en e es: detecção pelo navegador e seletor manual; traduções geradas com IA e revisadas; números e datas formatados pelo idioma; termos técnicos mantidos.
 - Verificação no CI de que nenhuma chave de tradução está faltando.
 - Limites: plantas em execução por conta e por IP, total de instâncias no servidor, fila com aviso quando lotar, requisições por IP, bloqueio temporário após abuso.
+- Pareamento Modbus (acrescentado em 28/12/2026, a pedido do autor): continua uma porta por planta (D07), e o IP que insiste depois de recusado fica bloqueado por mais tempo a cada nova recusa, em vez de sempre 60 s (D38).
 - Proteção contra robôs no cadastro.
 - Termos de uso, política de privacidade (LGPD), página “sobre” e contato; aviso de que o Modbus (e o HART-IP, se adotado) não tem criptografia.
 - Painel mínimo de administração: uso, plantas ativas e bloqueios.

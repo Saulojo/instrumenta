@@ -24,7 +24,7 @@ public sealed class MailTests
     [Fact]
     public void EveryMail_HasItsTexts_WithTheLinkAndNoLeftovers()
     {
-        foreach (AccountMailKind kind in Enum.GetValues<AccountMailKind>())
+        foreach (AccountMailKind kind in Enum.GetValues<AccountMailKind>().Where(k => k != AccountMailKind.PlantInvite))
         {
             AccountMail mail = MailTexts.Create(kind, "ana@exemplo.org", "https://site/x#code=1", TimeSpan.FromHours(6), CultureInfo.GetCultureInfo("pt-BR"));
             Assert.Contains("Instrumenta", mail.Subject, StringComparison.Ordinal);
@@ -33,6 +33,24 @@ public sealed class MailTests
             Assert.DoesNotContain("{0}", mail.Html, StringComparison.Ordinal);
             Assert.Equal(kind != AccountMailKind.AlreadyRegistered, mail.Body.Contains("por 6 horas", StringComparison.Ordinal));
         }
+    }
+
+    /// <summary>Quem convida escreve os nomes: um que pareça um endereço não vai no e-mail do site (D80).</summary>
+    [Theory]
+    [InlineData("Ana Souza", "Bancada 3", true)]
+    [InlineData("J. Silva", "Ensaio 2.", true)]
+    [InlineData("Entre em golpe.example", "Bancada 3", false)]
+    [InlineData("Ana", "https://golpe", false)]
+    [InlineData("Ana", "fale com x@y", false)]
+    public void TheInvite_NamesPeople_ButNeverCarriesAnotherAddress(string invitedBy, string plant, bool named)
+    {
+        AccountMail mail = MailTexts.CreateInvite(
+            "bia@exemplo.org", invitedBy, plant, "https://site/plants", TimeSpan.FromDays(7), CultureInfo.GetCultureInfo("pt-BR"));
+        Assert.Equal(named, mail.Body.Contains(invitedBy, StringComparison.Ordinal) && mail.Body.Contains(plant, StringComparison.Ordinal));
+        Assert.Equal(named, !mail.Body.Contains("Alguém convidou", StringComparison.Ordinal));
+        Assert.Contains("por 7 dias", mail.Body, StringComparison.Ordinal);
+        Assert.Contains("\nhttps://site/plants\n", mail.Body, StringComparison.Ordinal);
+        Assert.DoesNotContain("{", mail.Body, StringComparison.Ordinal);
     }
 
     /// <summary>O botão e o endereço por extenso levam ao mesmo lugar, e nada além deles leva para fora.</summary>

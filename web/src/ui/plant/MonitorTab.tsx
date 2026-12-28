@@ -23,6 +23,7 @@ import {
   type MonitorMessage,
   type MonitorPointInfo,
   type MonitorWriteInfo,
+  type WriteConflictInfo,
 } from '../../net/contracts.generated';
 import { formatNumber, signalLabel, translateDynamic } from '../format';
 import { parseDecimal } from './InstrumentFaceplate';
@@ -47,6 +48,8 @@ export interface MonitorTabProps {
   layout: MonitorLayoutMessage | null;
   monitor: MonitorMessage | null;
   writes: readonly MonitorWriteInfo[];
+  /** Pontos que mais de um mestre está escrevendo (D84). */
+  conflicts?: readonly WriteConflictInfo[] | undefined;
   paused: boolean;
   disabled: boolean;
   /** Liga o monitor ao montar e desliga ao desmontar. */
@@ -79,7 +82,16 @@ interface ForceTarget {
  * recentes. Forçar e liberar ficam no menu de ações da linha.
  */
 export function MonitorTab(props: MonitorTabProps) {
-  const { scenarioId, layout, monitor, writes, paused, disabled, onSubscribe } = props;
+  const {
+    scenarioId,
+    layout,
+    monitor,
+    writes,
+    conflicts = [],
+    paused,
+    disabled,
+    onSubscribe,
+  } = props;
   const { t, i18n } = useTranslation();
   const [notation, setNotation] = useState<AddressNotation>(loadNotation);
   const [query, setQuery] = useState('');
@@ -236,6 +248,9 @@ export function MonitorTab(props: MonitorTabProps) {
                   const value = monitor.values[index] ?? 0;
                   const forced = monitor.forced.includes(index);
                   const write = writes.find((w) => w.point === index);
+                  const conflict = conflicts.find(
+                    (c) => c.area === point.area && c.signal === point.signal,
+                  );
                   const recent =
                     highlight &&
                     write !== undefined &&
@@ -259,6 +274,7 @@ export function MonitorTab(props: MonitorTabProps) {
                       data-forced={forced}
                       data-author={write?.author ?? ''}
                       data-recent={recent}
+                      data-conflict={conflict !== undefined}
                     >
                       <td className="ui-table__mono">
                         {address}
@@ -281,6 +297,13 @@ export function MonitorTab(props: MonitorTabProps) {
                         {point.unit && !digital && ` ${point.unit}`}
                       </td>
                       <td className="monitor-tab__write">
+                        {conflict && (
+                          <>
+                            <Mark kind="exception" title={conflict.writers.join(', ')}>
+                              {t('conflicts.mark')}
+                            </Mark>{' '}
+                          </>
+                        )}
                         {write &&
                           t('monitor.writtenBy', {
                             author: write.author,

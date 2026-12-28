@@ -1,6 +1,7 @@
 import i18n from 'i18next';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { initI18n } from '../locales';
+import { LogEventKinds } from '../net/contracts.generated';
 import { logEntry } from '../net/testData';
 import { describeLogEntry } from './logText';
 
@@ -53,5 +54,46 @@ describe('describeLogEntry', () => {
       ),
     ).toBe('LT-101 · Nível do tubulão (input register) forçado em 0,9.');
     expect(describe_(logEntry(7, 'paused', { step: '300' }))).toBe('Planta pausada no passo 300.');
+  });
+
+  it('todo tipo de evento do servidor tem um texto, sem lacunas', () => {
+    const args = {
+      ...{
+        address: '10.0.0.5',
+        port: '1',
+        requests: '2',
+        connections: '1',
+        replacement: '10.0.0.6',
+      },
+      ...{
+        function: '3',
+        code: '2',
+        setting: 'unitId',
+        old: '1',
+        new: '2',
+        area: 'input-register',
+      },
+      ...{ signal: 'LT-101', value: '1', unit: 'm', step: '1', run: '1', name: 'Bancada' },
+      ...{ first: '10.0.0.5', second: '10.0.0.6', person: 'Bia', author: 'Ana', by: 'email' },
+    };
+    for (const kind of Object.values(LogEventKinds)) {
+      const text = describe_(logEntry(1, kind, args));
+      expect(text, kind).not.toBe(kind);
+      expect(text, kind).not.toMatch(/\{\{|\}\}|undefined/);
+    }
+  });
+
+  it('diz o que cada pessoa fez', () => {
+    expect(
+      describe_(
+        logEntry(8, 'disturbance-changed', { signal: 'FV-103_command', value: '62.5', unit: '%' }),
+      ),
+    ).toBe('FV-103 · Válvula de saída de vapor (carga) mudado para 62,5 %.');
+    expect(describe_(logEntry(9, 'invite-created', { by: 'code' }))).toBe(
+      'Código de convite criado.',
+    );
+    expect(describe_(logEntry(10, 'person-removed', { person: 'Bia', author: 'Ana' }))).toBe(
+      'Bia perdeu o acesso à planta.',
+    );
   });
 });

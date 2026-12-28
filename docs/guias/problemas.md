@@ -9,7 +9,7 @@ O mestre conecta, mas nenhum **Pedido de conexão Modbus** surge na página.
 - Confira o **Servidor** e a **Porta** no mestre: precisam ser os da faixa **Conecte seu mestre Modbus** ou da aba **Conexão**. Cada planta tem a sua porta.
 - Confira se a rede entre o mestre e o servidor libera a porta da planta (firewall do Windows, da rede do laboratório ou do roteador).
 - Se você recusou esse IP há menos de 60 s, a conexão é fechada sem pedido novo. Espere e tente de novo.
-- A planta aceita até 8 conexões ao mesmo tempo. Se o mestre abre uma conexão nova a cada tentativa sem fechar as antigas, o log mostra **limite de conexões**: reinicie o mestre.
+- A planta aceita até 8 conexões de mestres autorizados ao mesmo tempo e, antes de você aceitar, até 2 de cada IP. Se o mestre abre uma conexão nova a cada tentativa sem fechar as antigas, o log mostra **limite de conexões**: reinicie o mestre.
 
 ## Toda requisição dá time-out
 
@@ -42,7 +42,7 @@ A barra de estado mostra **Mestre com exceções Modbus**, e o log (filtro **Exc
 
 ## A página diz que a planta não existe mais
 
-- Se a planta é da sua conta, entre: sem isso, a página não a mostra. Ela também não abre para outra pessoa que receba o endereço.
+- Se a planta é da sua conta, entre: sem isso, a página não a mostra. Ela também não abre para outra pessoa que receba só o endereço: mande um convite (veja [Compartilhar uma planta](compartilhar.md)).
 - A planta de visitante dura até 60 minutos, ou 30 minutos sem ninguém nem mestre conectado, e só abre no navegador em que foi criada. Abra outra em **Cenários**; a porta pode mudar, então confira no mestre.
 
 Para as plantas durarem mais, veja [Contas e plantas salvas](contas.md).

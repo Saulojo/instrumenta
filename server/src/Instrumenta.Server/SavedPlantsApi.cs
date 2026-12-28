@@ -17,7 +17,7 @@ internal static class SavedPlantsApi
                 await saved.HibernateAsync(id, account, context.RequestAborted) ? Results.NoContent() : SimulationApi.PlantNotFound()));
         plants.MapPut("/{id:guid}", (Guid id, PlantNameRequest request, HttpContext context, PlantDirectory directory) =>
             WithSaved(id, context, directory, async (saved, account) =>
-                await saved.RenameAsync(id, account, request.Name, context.RequestAborted) is string error ? SimulationApi.ToError(error) : Results.NoContent()));
+                await saved.RenameAsync(id, account, request.Name, Caller.Of(context).Author, context.RequestAborted) is string error ? SimulationApi.ToError(error) : Results.NoContent()));
         plants.MapPost("/{id:guid}/duplicate", (Guid id, PlantNameRequest request, HttpContext context, PlantDirectory directory) =>
             WithSaved(id, context, directory, async (saved, account) =>
             {
@@ -37,10 +37,10 @@ internal static class SavedPlantsApi
     private static async Task<IResult> Open(Guid id, PlantOpenRequest? request, HttpContext context, PlantDirectory directory)
     {
         PlantResult result = await directory.OpenAsync(Caller.Of(context), id, request?.FromStart == true, context.RequestAborted);
-        return result.Plant is { } plant ? Results.Ok(SimulationApi.ToSummary(plant)) : SimulationApi.ToError(result.Error!);
+        return result.Plant is { } plant ? Results.Ok(SimulationApi.ToSummary(plant, Caller.Of(context))) : SimulationApi.ToError(result.Error!);
     }
 
-    private static async Task<IResult> WithSaved(
+    internal static async Task<IResult> WithSaved(
         Guid id, HttpContext context, PlantDirectory directory, Func<SavedPlants, Guid, Task<IResult>> action) =>
         directory.Saved(Caller.Of(context), id, out string error) is var (saved, account)
             ? await action(saved, account)

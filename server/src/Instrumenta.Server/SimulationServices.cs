@@ -22,10 +22,12 @@ internal static class SimulationServices
             sp.GetRequiredService<InstanceManager>(),
             sp.GetRequiredService<PlantOptions>(),
             sp.GetRequiredService<ILogger<PlantDirectory>>(),
-            sp.GetService<SavedPlants>()));
+            sp.GetService<SavedPlants>(),
+            sp.GetService<PlantSharing>()));
         if (accounts.Enabled)
         {
             services.AddSingleton<SavedPlants>();
+            services.AddSingleton<PlantSharing>();
             services.AddHostedService(sp => sp.GetRequiredService<SavedPlants>());
         }
 

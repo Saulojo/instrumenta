@@ -188,11 +188,17 @@ internal static class AccountApi
     private static async Task<IResult> Unlink(string provider, HttpContext context, AccountService accounts) =>
         ToResult(await accounts.UnlinkAsync(Current(context), provider));
 
-    private static async Task<IResult> Export(HttpContext context, AccountService accounts, SavedPlants plants, TimeProvider time)
+    private static async Task<IResult> Export(HttpContext context, AccountService accounts, SavedPlants plants, PlantSharing sharing, TimeProvider time)
     {
         Account account = Current(context);
+        var (shared, sent, received) = await sharing.ExportAsync(account.Id, context.RequestAborted);
         var export = new AccountExport(
-            time.GetUtcNow(), await ToDetailsAsync(account, accounts), await plants.ExportAsync(account.Id, context.RequestAborted));
+            time.GetUtcNow(),
+            await ToDetailsAsync(account, accounts),
+            await plants.ExportAsync(account.Id, context.RequestAborted),
+            shared,
+            sent,
+            received);
         return Results.File(JsonSerializer.SerializeToUtf8Bytes(export, ExportJson), "application/json", "instrumenta-conta.json");
     }
 
@@ -254,7 +260,7 @@ internal static class AccountApi
     private static Account Current(HttpContext context) => (Account)context.Items[AccountKey]!;
 
     /// <summary>Endereço do site para os links dos e-mails.</summary>
-    private static string SiteUrl(HttpContext context, AccountsOptions options) =>
+    internal static string SiteUrl(HttpContext context, AccountsOptions options) =>
         string.IsNullOrWhiteSpace(options.PublicUrl)
             ? $"{context.Request.Scheme}://{context.Request.Host}"
             : options.PublicUrl.TrimEnd('/');

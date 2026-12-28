@@ -101,6 +101,7 @@ public sealed record PlantLimits(int PerOwner, string? Address = null, int PerAd
 /// <param name="Name">Nome dado pelo dono; nulo numa planta sem nome.</param>
 /// <param name="Limits">Limites do dono; nulo para valer só o limite geral.</param>
 /// <param name="Saved">Se a planta é salva: encerrar só a hiberna, então ela sai de execução mais cedo.</param>
+/// <param name="Participants">Contas com acesso, além do dono; nulo se ninguém mais tem.</param>
 public sealed record CreatePlantRequest(
     string ScenarioId,
     ulong? NoiseSeed = null,
@@ -111,7 +112,8 @@ public sealed record CreatePlantRequest(
     PlantSavedState? Resume = null,
     string? Name = null,
     PlantLimits? Limits = null,
-    bool Saved = false);
+    bool Saved = false,
+    IReadOnlyList<string>? Participants = null);
 
 /// <summary>Resultado de <see cref="InstanceManager.Create"/>: a planta, se criada ou se já estava rodando.</summary>
 public sealed record CreatePlantResult(CreatePlantStatus Status, PlantInstance? Instance);
@@ -266,6 +268,11 @@ public sealed class InstanceManager : IDisposable
             {
                 SessionsLog.StateMismatch(_logger, id, scenario.Id, ex.Message);
                 return new CreatePlantResult(CreatePlantStatus.StateMismatch, null);
+            }
+
+            foreach (string participant in request.Participants ?? [])
+            {
+                instance.AddParticipant(participant);
             }
 
             instance.AttachToLoop(_loop.Add(instance));
@@ -448,5 +455,5 @@ public sealed class InstanceManager : IDisposable
     }
 
     private PlantModbus? StartModbus(PlantInstance instance, int? preferredPort) =>
-        PlantModbus.Start(instance.Id, instance.Io.Image, instance.AttachMaster, instance.Events, Options.Modbus, _ports, _time, _logger, preferredPort);
+        PlantModbus.Start(instance.Id, instance.Io, instance.AttachMaster, instance.Events, Options.Modbus, _ports, _time, _logger, preferredPort);
 }

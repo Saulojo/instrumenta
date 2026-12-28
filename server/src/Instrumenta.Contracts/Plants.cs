@@ -84,6 +84,9 @@ public static class PlantStatuses
 /// <param name="Saved">Se a planta é salva: hiberna e retoma, em vez de encerrar.</param>
 /// <param name="ExpiresUtc">Quando a planta de visitante encerra, mesmo em uso; nulo numa planta salva.</param>
 /// <param name="Masters">Mestres Modbus autorizados.</param>
+/// <param name="Mine">Se quem pergunta criou a planta; falso se ela foi compartilhada com ele (D46).</param>
+/// <param name="People">Pessoas com acesso, contando quem criou.</param>
+/// <param name="OwnerName">Na lista de plantas, quem criou uma planta compartilhada; nulo nas outras respostas.</param>
 public sealed record PlantSummary(
     Guid Id,
     string ScenarioId,
@@ -97,7 +100,10 @@ public sealed record PlantSummary(
     string? Name,
     bool Saved,
     DateTimeOffset? ExpiresUtc,
-    IReadOnlyList<string> Masters);
+    IReadOnlyList<string> Masters,
+    bool Mine,
+    int People,
+    string? OwnerName = null);
 
 /// <summary>Um ensaio gravado de uma planta salva (<c>GET /api/plants/{id}/trials</c>).</summary>
 /// <param name="Id">Identificador.</param>
@@ -224,6 +230,9 @@ public static class ApiErrorCodes
     /// <summary>A conta já tem o máximo de plantas em execução, e todas estão em uso.</summary>
     public const string AccountRunningLimit = "account-running-limit";
 
+    /// <summary>Quem criou a planta compartilhada já tem o máximo em execução, e todas estão em uso.</summary>
+    public const string OwnerRunningLimit = "owner-running-limit";
+
     public const string InvalidPlantName = "invalid-plant-name";
 
     /// <summary>A planta é de visitante: não pode ser salva, renomeada, duplicada nem ter histórico.</summary>
@@ -233,6 +242,25 @@ public static class ApiErrorCodes
     /// O cenário mudou desde que o estado foi salvo, e a planta não pode continuar de onde parou; só recomeçar.
     /// </summary>
     public const string PlantStateMismatch = "plant-state-mismatch";
+
+    // Compartilhamento (Etapa 11).
+
+    /// <summary>Só quem criou a planta a exclui e remove pessoas (D46).</summary>
+    public const string NotPlantOwner = "not-plant-owner";
+
+    /// <summary>Convite que não existe, já foi usado, venceu ou foi revogado; a resposta não diz qual.</summary>
+    public const string InviteNotFound = "invite-not-found";
+
+    /// <summary>A planta já tem o máximo de pessoas.</summary>
+    public const string PlantFull = "plant-full";
+
+    /// <summary>A planta já tem o máximo de convites ativos.</summary>
+    public const string InviteLimit = "invite-limit";
+
+    /// <summary>O e-mail convidado é o da própria conta.</summary>
+    public const string InviteOwnEmail = "invite-own-email";
+
+    public const string PersonNotFound = "person-not-found";
 
     // Contas (Etapa 10).
 

@@ -19,6 +19,9 @@ export interface AccountExport {
   exportedUtc: string;
   account: AccountDetails;
   plants: ExportedPlant[];
+  sharedPlants: ExportedSharedPlant[];
+  sentInvites: PlantInviteInfo[];
+  receivedInvites: ReceivedInvite[];
 }
 
 export interface AccountSummary {
@@ -74,9 +77,16 @@ export const ApiErrorCodes = {
   visitorAddressLimit: 'visitor-address-limit',
   accountPlantLimit: 'account-plant-limit',
   accountRunningLimit: 'account-running-limit',
+  ownerRunningLimit: 'owner-running-limit',
   invalidPlantName: 'invalid-plant-name',
   plantNotSaved: 'plant-not-saved',
   plantStateMismatch: 'plant-state-mismatch',
+  notPlantOwner: 'not-plant-owner',
+  inviteNotFound: 'invite-not-found',
+  plantFull: 'plant-full',
+  inviteLimit: 'invite-limit',
+  inviteOwnEmail: 'invite-own-email',
+  personNotFound: 'person-not-found',
   accountsUnavailable: 'accounts-unavailable',
   emailUnavailable: 'email-unavailable',
   notSignedIn: 'not-signed-in',
@@ -120,6 +130,16 @@ export interface ConfirmEmailRequest {
   code: string | null;
 }
 
+export interface ConflictsMessage {
+  type: 'conflicts';
+  conflicts: WriteConflictInfo[];
+}
+
+export interface CreateCodeRequest {
+  singleUse: boolean;
+  validity: string | null;
+}
+
 export interface DeleteAccountRequest {
   confirmation: string | null;
 }
@@ -152,6 +172,12 @@ export interface ExportedPlant {
   lastActivityUtc: string;
   state: string | null;
   trials: TrialSummary[];
+}
+
+export interface ExportedSharedPlant {
+  id: string;
+  name: string;
+  joinedUtc: string;
 }
 
 export interface ForceInputCommand {
@@ -207,6 +233,12 @@ export interface IncompatibleMessage {
   clientProtocolVersion: number;
 }
 
+export const InviteValidities = {
+  day: '24h',
+  week: '7d',
+  untilRevoked: 'revoked',
+} as const;
+
 export interface IoMapResponse {
   plantId: string;
   scenarioId: string;
@@ -231,6 +263,11 @@ export interface IoMapRow {
   unit: string;
   lrv: number | null;
   urv: number | null;
+}
+
+export interface JoinedPlant {
+  plantId: string;
+  name: string;
 }
 
 export interface LogArgumentInfo {
@@ -267,6 +304,15 @@ export const LogEventKinds = {
   paused: 'paused',
   resumed: 'resumed',
   restarted: 'restarted',
+  startedOver: 'started-over',
+  disturbanceChanged: 'disturbance-changed',
+  writeConflict: 'write-conflict',
+  plantRenamed: 'plant-renamed',
+  inviteCreated: 'invite-created',
+  inviteRevoked: 'invite-revoked',
+  personJoined: 'person-joined',
+  personLeft: 'person-left',
+  personRemoved: 'person-removed',
 } as const;
 
 export interface LogMessage {
@@ -424,12 +470,29 @@ export interface PlantCreateRequest {
   name: string | null;
 }
 
+export interface PlantInviteInfo {
+  id: string;
+  code: string | null;
+  email: string | null;
+  singleUse: boolean;
+  createdBy: string;
+  createdUtc: string;
+  expiresUtc: string | null;
+}
+
 export interface PlantNameRequest {
   name: string | null;
 }
 
 export interface PlantOpenRequest {
   fromStart: boolean;
+}
+
+export interface PlantPerson {
+  accountId: string;
+  name: string;
+  owner: boolean;
+  you: boolean;
 }
 
 export interface PlantSettingsInfo {
@@ -443,7 +506,7 @@ export interface PlantSettingsInfo {
 }
 
 export const PlantSocketProtocol = {
-  version: 5,
+  version: 6,
   path: '/api/plants/{id}/ws',
 } as const;
 
@@ -480,6 +543,20 @@ export interface PlantSummary {
   saved: boolean;
   expiresUtc: string | null;
   masters: string[];
+  mine: boolean;
+  people: number;
+  ownerName: string | null;
+}
+
+export interface PresenceMessage {
+  type: 'presence';
+  people: PresentPersonInfo[];
+}
+
+export interface PresentPersonInfo {
+  accountId: string | null;
+  name: string | null;
+  you: boolean;
 }
 
 export interface RealTimeStats {
@@ -487,6 +564,17 @@ export interface RealTimeStats {
   wallSeconds: number;
   simulatedSeconds: number;
   drift: number;
+}
+
+export interface ReceivedInvite {
+  id: string;
+  plantName: string;
+  invitedBy: string;
+  expiresUtc: string | null;
+}
+
+export interface RedeemCodeRequest {
+  code: string | null;
 }
 
 export interface RefusePairingCommand {
@@ -554,7 +642,9 @@ export type ServerMessage =
   | ForcedMessage
   | MonitorLayoutMessage
   | MonitorMessage
-  | LogMessage;
+  | LogMessage
+  | PresenceMessage
+  | ConflictsMessage;
 
 export interface SessionResponse {
   accounts: string;
@@ -573,6 +663,13 @@ export interface SettingsMessage {
   type: 'settings';
   settings: PlantSettingsInfo;
   maxWatchdogTimeoutSeconds: number;
+}
+
+export interface SharingResponse {
+  mine: boolean;
+  people: PlantPerson[];
+  invites: PlantInviteInfo[];
+  maxPeople: number;
 }
 
 export interface SignalInfo {
@@ -609,8 +706,10 @@ export const SocketErrorCodes = {
   inputNotFound: 'input-not-found',
   masterNotFound: 'master-not-found',
   visitorTimeOver: 'visitor-time-over',
+  accessRemoved: 'access-removed',
   plantStateMismatch: 'plant-state-mismatch',
   accountRunningLimit: 'account-running-limit',
+  ownerRunningLimit: 'owner-running-limit',
   instanceLimitReached: 'instance-limit-reached',
   modbusPortsExhausted: 'modbus-ports-exhausted',
   accountsUnavailable: 'accounts-unavailable',
@@ -686,3 +785,12 @@ export const WordOrders = {
   highWordFirst: 'highWordFirst',
   lowWordFirst: 'lowWordFirst',
 } as const;
+
+export interface WriteConflictInfo {
+  area: string;
+  address: number;
+  classicAddress: number;
+  signal: string;
+  writers: string[];
+  sinceUtc: string;
+}
