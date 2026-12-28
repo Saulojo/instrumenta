@@ -15,8 +15,15 @@ banco="${BACKUP_BANCO:-instrumenta}"
 dias="${BACKUP_DIAS:-6}"
 url="${BACKUP_AZURE_URL:-}"
 
-nome="instrumenta-$(date -u +%Y%m%dT%H%M%SZ).dump"
-arquivo="$pasta/$nome"
+# Um nome por segundo. Se já há uma cópia deste segundo, espera o próximo: gravar por cima trocaria a cópia que alguém
+# talvez esteja restaurando (restaurar.sh guarda o banco atual antes), e o Azure só aceita nomes novos.
+while
+  nome="instrumenta-$(date -u +%Y%m%dT%H%M%SZ).dump"
+  arquivo="$pasta/$nome"
+  [ -e "$arquivo" ]
+do
+  sleep 0.1
+done
 trap 'rm -f "$arquivo.parcial"' EXIT
 
 pg_dump --format=custom --no-owner --no-privileges --dbname="$banco" --file="$arquivo.parcial"

@@ -166,7 +166,6 @@ def main():
     run("install", "-o", "instrumenta", "-m", "600", "/dev/null", old)
     run("touch", "-d", "8 days ago", old)
     known = set(glob.glob("/var/backups/instrumenta/*.dump"))
-    time.sleep(1.1)  # o nome do arquivo tem segundos
     run("systemctl", "start", "instrumenta-backup")
     assert not os.path.exists(old)
     (backup,) = set(glob.glob("/var/backups/instrumenta/*.dump")) - known
