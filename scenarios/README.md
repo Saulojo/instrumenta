@@ -1,6 +1,6 @@
 # Cenários
 
-Cada subpasta é um pacote de cenário (D04): `scenario.json` e, a partir da Etapa 14, `model.glb`.
+Cada subpasta é um pacote de cenário (D04): `scenario.json` e `model.glb`, a planta em 3D (opcional; sem ele, a planta só abre em 2D). O `model.glb` é gerado: a fonte e o roteiro estão em [`tools/models`](../tools/models/README.md).
 
 - `scenario.schema.json`: esquema JSON do `scenario.json` (versão 1). É gerado a partir do registro de tipos de componente; não edite à mão. Para regerar: `dotnet run --project server/src/Instrumenta.SimRun -- --esquema scenarios/scenario.schema.json`.
 - `caldeira/`: caldeira v1 (Fase 1). Parâmetros e fontes em `caldeira/README.md`.
@@ -21,7 +21,7 @@ Cada subpasta é um pacote de cenário (D04): `scenario.json` e, a partir da Eta
 | `io` | Mapa Modbus (opcional): ver abaixo. |
 | `hmi` | Distúrbios e alarmes da IHM web (opcional, D39): ver abaixo. |
 
-As seções de instrumentos HART e `visual` entram nas Etapas 16 e 14.
+As seções de instrumentos HART e `visual` entram nas Etapas 16 e 14C.
 
 ## Seção `io` (mapa Modbus)
 

@@ -1,0 +1,37 @@
+# Modelos 3D dos cenários
+
+Do Blender ao `scenarios/<cenário>/model.glb` (D12, D107). Precisa do Blender 5.3 e do Node 24 ou mais novo.
+
+```text
+cd tools/models
+npm ci
+npm run export -- caldeira              # caldeira.blend → scenarios/caldeira/model.glb
+npm run export -- caldeira --rebuild    # refaz antes o .blend pelo build.py
+```
+
+O mesmo `.blend` gera sempre o mesmo arquivo, byte a byte. Se o Blender não for achado, diga o caminho do programa na variável `BLENDER`.
+
+| Arquivo | O que faz |
+| --- | --- |
+| `geometry.py` | Peças básicas (caixa, tubo, flange, volante) para montar plantas por script. |
+| `caldeira/build.py` | Maquete da casa de caldeira (Etapa 14A), nas medidas do cenário. |
+| `caldeira/caldeira.blend` | Fonte do modelo, no Git LFS (`git lfs install` antes de clonar). |
+| `export_glb.py`, `export.mjs` | Exportação e compressão: malhas em Meshopt, texturas em KTX2 (UASTC). |
+| `environment.py` | Panorama HDR do interior, para a luz ambiente e os reflexos (`web/src/scene/assets`). |
+
+## Nomes dos objetos
+
+`TAG_parte`, sem repetir, em metros:
+
+| Nome | O que é |
+| --- | --- |
+| `FV-101_corpo`, `FV-101_disco` | Peça de um equipamento. A que se move é um objeto à parte, com a origem no eixo de giro. |
+| `PREDIO_…`, `PLATAFORMA_…`, `L-101_…` | Prédio, acessos e linhas de tubulação. O que começa com `PREDIO_` não faz sombra. |
+| `COL_…` | Só colisão: não aparece. As peças visíveis não param ninguém, então todo obstáculo precisa de um `COL_`. |
+| `VISTA_x`, `ALVO_x` | Onde a pessoa fica (nos pés) e para onde olha. Viram a lista “Ir para”; `VISTA_inicio` é onde se começa. O nome de cada lugar fica em `scene.places` nos arquivos de idioma. |
+
+Texturas em PNG dentro do `.blend`. Os testes `web/src/scene/model.test.ts` e `walker.test.ts` conferem nomes, orçamento e se alguém consegue atravessar ou cair.
+
+## Licenças
+
+As dependências são só da ferramenta, não vão para o site: MIT, Apache-2.0, ISC e 0BSD, além do `sharp`, opcional do glTF Transform, que usa a `libvips` (LGPL-3.0, ligada dinamicamente e sem alteração).
