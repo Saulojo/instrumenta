@@ -332,23 +332,31 @@ Se o certificado não sair, veja o motivo com `journalctl -u caddy -n 50`; quase
 
 As senhas e os segredos vão só no `/etc/instrumenta/instrumenta.env`, digitados por você na VM (`sudo nano /etc/instrumenta/instrumenta.env`; Ctrl+O e Enter gravam, Ctrl+X sai). Depois de mudar o arquivo, reinicie: `sudo systemctl restart instrumenta`.
 
-**E-mail** (confirmar a conta e trocar a senha), pelo plano gratuito do [Brevo](https://www.brevo.com), de 300 e-mails por dia. Nomes do painel, que podem variar:
+**E-mail** (confirmar a conta e trocar a senha), pelo plano gratuito do [Resend](https://resend.com): 100 e-mails por dia e 3.000 por mês. Os registros da conta do Resend ficam nos EUA. Nomes do painel, que podem variar:
 
-1. Crie a conta com o seu e-mail. Se ele pedir, conte que são e-mails transacionais (confirmação de conta e senha nova) de um projeto de ensino. Não cadastre cartão.
-2. Em **Settings** → **Senders, domains, IPs** → **Domains**, acrescente `instrumentalab.com` e escolha a configuração manual. O Brevo mostra os registros a criar: um código (TXT no domínio), a assinatura DKIM (dois CNAME, `brevo1._domainkey` e `brevo2._domainkey`, ou um TXT) e o DMARC (TXT em `_dmarc`).
-3. Crie cada um na Porkbun (1.4), copiando o tipo e o valor. Em *Host* vai só o começo do nome (`brevo1._domainkey`), sem `.instrumentalab.com`; para o código, *Host* fica vazio. Volte ao Brevo e peça a verificação.
-4. Em **Senders**, acrescente o remetente `Instrumenta`, `nao-responda@instrumentalab.com`. Com o domínio verificado, essa caixa postal não precisa existir.
-5. Em **Settings** → **SMTP & API** → **SMTP**, copie o *login* (termina em `smtp-brevo.com`; não é o seu e-mail) e gere uma **SMTP key**, que não é a *API key*. Se a chave tiver restrição de IP, autorize o IP da VM. Variante *Standard*, validade de 1 ano. A chave também vence depois de 90 dias sem nenhum envio (férias longas): se os e-mails pararem, gere outra e troque a senha na VM.
-6. Na VM, preencha as três primeiras linhas; a do remetente já vem pronta:
+1. Crie a conta. Não cadastre cartão.
+2. Em **Domains** → **Add Domain**, digite `instrumentalab.com` e escolha a região São Paulo (`sa-east-1`). Não ligue o rastreamento de cliques nem o de aberturas: ele troca o endereço do botão, que leva o código da conta, e parece golpe para o Outlook.
+3. Crie na Porkbun (1.4) os registros que ele mostra, copiando os valores. Os do domínio já existentes ficam como estão:
+
+   | Type | Host | Answer | Priority |
+   | --- | --- | --- | --- |
+   | TXT | `resend._domainkey` | o valor que começa com `p=` | |
+   | MX | `send` | o valor que começa com `feedback-smtp` | 10 |
+   | TXT | `send` | o valor que começa com `v=spf1` | |
+
+4. Crie o DMARC, se ainda não houver: TXT, *Host* `_dmarc`, valor `v=DMARC1; p=none;`.
+5. No Resend, peça a verificação do domínio. Costuma levar até 15 minutos.
+6. Em **API Keys** → **Create API Key**, escolha **Sending access** e só o domínio `instrumentalab.com`. A chave aparece uma vez.
+7. Na VM, preencha as três primeiras linhas; a do remetente já vem pronta:
 
    ```bash
-   Accounts__Mail__Host=smtp-relay.brevo.com
-   Accounts__Mail__UserName=<login do Brevo>
-   Accounts__Mail__Password=<SMTP key>
+   Accounts__Mail__Host=smtp.resend.com
+   Accounts__Mail__UserName=resend
+   Accounts__Mail__Password=<chave do Resend>
    Accounts__Mail__From="Instrumenta <nao-responda@instrumentalab.com>"
    ```
 
-7. Reinicie, crie uma conta no site e confira três coisas: o e-mail chegou, não caiu no spam e o botão leva a `https://instrumentalab.com/` (pare o mouse em cima dele para ver). Se for outro endereço, o rastreamento de cliques do Brevo está ligado: desligue-o, porque o link leva o código da conta. Se nada chegar, `journalctl -u instrumenta -n 50` mostra a recusa do Brevo.
+8. Reinicie, crie uma conta no site e confira três coisas: o e-mail chegou, não caiu no spam e o botão leva a `https://instrumentalab.com/` (pare o mouse em cima dele para ver). Se nada chegar, `journalctl -u instrumenta -n 50` mostra a recusa.
 
 **GitHub.** Em **Settings** → **Developer settings** → **OAuth apps** → **New OAuth App**:
 
@@ -404,7 +412,7 @@ Quem excluiu a conta depois da cópia volta a existir no banco: numa restauraç�
 - Caddy, [Install](https://caddyserver.com/docs/install) e [Automatic HTTPS](https://caddyserver.com/docs/automatic-https).
 - Oracle Developers, [Enabling network traffic to Ubuntu images in OCI](https://blogs.oracle.com/developers/post/enabling-network-traffic-to-ubuntu-images-in-oracle-cloud-infrastructure) (regras de iptables da imagem, para o modo `oracle` do `firewall.sh`).
 - Porkbun, [How to add DNS records](https://kb.porkbun.com/article/231-how-to-add-dns-records-on-porkbun).
-- Brevo, [SMTP relay](https://www.brevo.com/ai/smtp-relay/), [plano gratuito](https://www.brevo.com/free-smtp-server/) e [Authenticate your domain](https://help.brevo.com/hc/en-us/articles/12163873383186-Authenticate-your-domain-with-Brevo-Brevo-code-DKIM-DMARC).
+- Resend, [Send emails with SMTP](https://resend.com/docs/send-with-smtp), [Porkbun](https://resend.com/docs/knowledge-base/porkbun), [Open and click tracking](https://resend.com/docs/dashboard/domains/tracking) e [preços](https://resend.com/pricing).
 - GitHub, [Creating an OAuth app](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app).
 - PostgreSQL, [pg_dump](https://www.postgresql.org/docs/16/app-pgdump.html), [pg_restore](https://www.postgresql.org/docs/16/app-pgrestore.html) e [Peer Authentication](https://www.postgresql.org/docs/16/auth-peer.html).
 - Microsoft, [Put Blob](https://learn.microsoft.com/en-us/rest/api/storageservices/put-blob) e [Create a service SAS](https://learn.microsoft.com/en-us/rest/api/storageservices/create-service-sas) (criar um blob novo pede só a permissão *Create*), e [Estimate the cost of using Azure Blob Storage](https://learn.microsoft.com/en-us/azure/storage/blobs/blob-storage-estimate-costs).
