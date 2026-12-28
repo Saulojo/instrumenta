@@ -54,6 +54,7 @@ CI: [rodada 52021518962](https://github.com/Saulojo/instrumenta/actions/runs/520
 - **Portas disputadas entre testes.** No CI do Windows, um teste de contas pegava a porta que outro acabara de liberar; cada servidor de teste tem agora a sua faixa.
 - **Erro depois de reiniciar o banco.** Quando o PostgreSQL reiniciava, as conexões guardadas morriam e o próximo pedido respondia "contas fora do ar", enquanto a sessão de quem não entrou ainda dizia que estava tudo bem. Visto no ensaio da implantação no CI. O servidor agora repete o que falhou por conexão, a sessão confere o banco de verdade, e o `postgresql.sh` só reinicia o banco se os ajustes mudaram. Dois testes novos, que falhavam antes da correção.
 - **Porta recusada logo depois de fechada.** Uma vez, no CI em Linux ARM, a planta reabriu 94 ms depois de hibernar e o sistema ainda dava a porta como ocupada, então ela voltou em outra. Não descobri o que segurava a porta: nenhum outro servidor de teste a usou, e a falha não se repetiu no PC. A reabertura agora insiste na porta anterior por até 1 s (`Simulation:Modbus:PreferredPortWait`).
+- **Dois backups no mesmo segundo.** Tinham o mesmo nome: o segundo gravava por cima do primeiro e o Azure o recusava. Numa restauração logo depois de uma cópia, o arquivo a restaurar seria trocado pelo banco atual. O CI pegou em 28/12/2026; agora o backup espera o segundo seguinte (3 seguidos dão 3 arquivos; antes, 1).
 - **Ponta a ponta em paralelo.** `npm run e2e` roda cada arquivo com o seu servidor e o seu banco: 1 min 8 s para os 17 testes.
 
 ## Limites conhecidos
@@ -74,5 +75,6 @@ CI: [rodada 52021518962](https://github.com/Saulojo/instrumenta/actions/runs/520
 9. Protocolo do WebSocket versão 5.
 10. PostgreSQL na própria VM, só pelo socket local e sem senha (autenticação *peer*).
 11. Domínio próprio `instrumentalab.com`, escolhido pelo autor em 26/12/2026; `www` e o nome do Azure levam a ele.
-12. Muda a D60: o site não cita mais a UFU nem o projeto de iniciação científica, a pedido do autor em 28/12/2026. A menção continua no README e no material de divulgação (edital do PIVIC). No rodapé entrou o código-fonte, e a versão só aparece ao parar o mouse no estado do servidor.
+12. Muda a D60: a UFU e a FEELT são citadas na página Sobre (`/about`, T27), e não no rodapé, a pedido do autor em 28/12/2026. No rodapé ficam a documentação, a Sobre e o código-fonte; a versão curta fica no fim da Sobre.
 13. E-mails em texto e HTML, com botão e o endereço por extenso, sem imagens, com as cores dos tokens (28/12/2026).
+14. Amplia a D59: na página Sobre, fora das telas de processo, há entradas suaves ao rolar e um sinal que percorre a malha (tokens `duration-reveal`, 600 ms, e `duration-travel`, 1200 ms). Toca uma volta e para, tem botão de pausar, e nada se mexe com "reduzir movimento". É ilustração, sem calcular a planta (D01).

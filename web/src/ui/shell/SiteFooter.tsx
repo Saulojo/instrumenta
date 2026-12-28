@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fetchHealth, type HealthResponse } from '../../net/health';
 import { AppLink } from '../AppLink';
-import { docsPath, repoUrl } from '../links';
+import { aboutPath, docsPath, repoUrl } from '../links';
 
 type HealthState = { kind: 'loading' } | { kind: 'ok'; health: HealthResponse } | { kind: 'error' };
 
@@ -12,8 +12,9 @@ export interface SiteFooterProps {
 }
 
 /**
- * Rodapé fora da planta: guias, código-fonte e o estado do servidor, vindo de /api/health. A versão (critério da
- * Etapa 0) serve a quem mantém o site, então só aparece ao parar o mouse no estado.
+ * Rodapé fora da planta: guias, sobre, código-fonte e o estado do servidor, vindo de /api/health. A versão (critério da
+ * Etapa 0) serve a quem mantém o site, então só aparece ao parar o mouse no estado e no
+ * fim da página Sobre.
  */
 export function SiteFooter({ load = fetchHealth }: SiteFooterProps) {
   const { t } = useTranslation();
@@ -36,6 +37,7 @@ export function SiteFooter({ load = fetchHealth }: SiteFooterProps) {
     <footer className="site-footer">
       <div className="site-footer__inner">
         <AppLink to={docsPath}>{t('home.footer.guides')}</AppLink>
+        <AppLink to={aboutPath}>{t('home.footer.about')}</AppLink>
         <a href={repoUrl} target="_blank" rel="noopener">
           {t('home.footer.source')}
         </a>

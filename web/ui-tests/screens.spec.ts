@@ -166,6 +166,21 @@ const screens: readonly Screen[] = [
   { name: 't01-inicio', path: '/', themes: ['light', 'dark'] },
   { name: 't03-cenarios', path: '/scenarios' },
   {
+    name: 't27-sobre',
+    path: '/about',
+    themes: ['light', 'dark'],
+    act: async (page) => {
+      // Para a volta automática num passo certo e traz à vista os blocos que entram ao rolar.
+      await page.getByRole('button', { name: 'A válvula age' }).click();
+      for (const block of await page.locator('.about__reveal').all()) {
+        await block.scrollIntoViewIfNeeded();
+        await expect(block).toHaveClass(/about__reveal--seen/);
+      }
+      await expect(page.getByTestId('about-version')).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, 0));
+    },
+  },
+  {
     name: 't26-documentacao',
     path: '/docs',
     act: async (page) => {

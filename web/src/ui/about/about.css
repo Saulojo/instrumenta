@@ -1,0 +1,327 @@
+/*
+ * Sobre (T27). Fora das telas de processo, então o movimento é mais livre que na D59: entradas suaves ao rolar e o
+ * sinal que percorre a malha. Toca uma vez e para; nada pisca nem fica repetindo. Com "reduzir movimento" no
+ * sistema, base.css zera as durações (WCAG 2.3.3).
+ */
+@keyframes about-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-6));
+  }
+}
+
+@keyframes about-travel {
+  0% {
+    opacity: 1;
+    offset-distance: 0%;
+  }
+
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    offset-distance: 100%;
+  }
+}
+
+.about__hero {
+  border-bottom: var(--line-width-border) solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.about__hero-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 75rem;
+  margin: 0 auto;
+  padding: var(--space-12) var(--space-6);
+}
+
+.about__enter {
+  animation-name: about-rise;
+  animation-duration: var(--motion-duration-reveal);
+  animation-timing-function: var(--motion-easing-enter);
+  animation-fill-mode: backwards;
+}
+
+.about__enter:nth-child(2) {
+  animation-delay: var(--motion-duration-fast);
+}
+
+.about__enter:nth-child(3) {
+  animation-delay: var(--motion-duration-slow);
+}
+
+.about__title {
+  max-width: 44rem;
+  margin: 0;
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--font-line-height-tight);
+}
+
+.about__intro,
+.about__lead {
+  max-width: 44rem;
+  margin: 0;
+  font-size: var(--font-size-md);
+  color: var(--color-text-muted);
+}
+
+.about__lead a {
+  color: var(--color-accent);
+}
+
+.about__section {
+  max-width: 75rem;
+  margin: 0 auto;
+  padding: var(--space-12) var(--space-6) 0;
+}
+
+.about__section:last-child {
+  padding-bottom: var(--space-12);
+}
+
+.about__heading {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+}
+
+.about__reveal {
+  opacity: 0;
+  transform: translateY(var(--space-6));
+  transition-property: opacity, transform, border-color, box-shadow;
+  transition-duration: var(--motion-duration-reveal);
+  transition-timing-function: var(--motion-easing-enter);
+}
+
+.about__reveal--seen {
+  opacity: 1;
+  transform: none;
+}
+
+.about__cards,
+.about__columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--space-4);
+}
+
+.about__columns {
+  gap: var(--space-8);
+}
+
+.about__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  border: var(--line-width-border) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.about__card-title,
+.about__card-text {
+  margin: 0;
+}
+
+.about__card-title {
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+}
+
+.about__card-text {
+  color: var(--color-text-muted);
+}
+
+.about__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-8);
+}
+
+.about__version {
+  margin: var(--space-8) 0 0;
+  color: var(--color-text-muted);
+}
+
+/* O caminho do sinal */
+.about-loop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  align-items: center;
+  margin-top: var(--space-6);
+  padding: var(--space-6);
+  border: var(--line-width-border) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.about-loop__drawing {
+  flex: 1 1 18rem;
+  min-width: 0;
+  max-width: 32rem;
+  height: auto;
+}
+
+.about-loop__side {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-direction: column;
+  gap: var(--space-4);
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.about-loop__trail {
+  opacity: 0;
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: var(--line-width-pipe);
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition-property: stroke-dashoffset, opacity;
+  transition-duration: var(--motion-duration-travel);
+  transition-timing-function: var(--motion-easing-standard);
+}
+
+.about-loop__trail--on {
+  opacity: 1;
+  stroke-dashoffset: 0;
+}
+
+.about-loop__signal {
+  fill: var(--color-accent);
+  animation-name: about-travel;
+  animation-duration: var(--motion-duration-travel);
+  animation-timing-function: var(--motion-easing-standard);
+  animation-fill-mode: forwards;
+}
+
+.about-loop__node,
+.about-loop__outline {
+  fill: var(--color-surface);
+  stroke: var(--color-equipment);
+  stroke-width: var(--line-width-pipe);
+  stroke-linejoin: round;
+  transition-property: fill, stroke;
+  transition-duration: var(--motion-duration-reveal);
+  transition-timing-function: var(--motion-easing-standard);
+}
+
+.about-loop__outline {
+  fill: none;
+}
+
+.about-loop__node--on {
+  fill: var(--color-water);
+  stroke: var(--color-accent);
+}
+
+.about-loop__drum {
+  fill: var(--color-surface);
+}
+
+.about-loop__water {
+  transition-property: transform;
+  transition-duration: var(--motion-duration-travel);
+  transition-timing-function: var(--motion-easing-standard);
+}
+
+.about-loop__water--high {
+  transform: translateY(calc(-1 * var(--space-4)));
+}
+
+.about-loop__tag {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  text-anchor: middle;
+  fill: var(--color-text);
+  stroke: none;
+}
+
+.about-loop__steps {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.about-loop__step {
+  border-left: var(--line-width-pipe) solid var(--color-border);
+  transition-property: border-color;
+  transition-duration: var(--motion-duration-reveal);
+  transition-timing-function: var(--motion-easing-standard);
+}
+
+.about-loop__step--open {
+  border-color: var(--color-accent);
+}
+
+.about-loop__button {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+  min-height: var(--size-target-comfortable);
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  text-align: left;
+  color: var(--color-text);
+  background: none;
+  cursor: pointer;
+  transition-property: background-color;
+  transition-duration: var(--motion-duration-fast);
+  transition-timing-function: var(--motion-easing-standard);
+}
+
+.about-loop__button:hover {
+  background: var(--color-surface-sunken);
+}
+
+.about-loop__button:focus-visible {
+  outline: var(--line-width-focus) solid var(--color-focus);
+  outline-offset: 0;
+}
+
+.about-loop__number {
+  font-family: var(--font-family-mono);
+  color: var(--color-text-muted);
+}
+
+/* Abre e fecha pela altura do próprio texto. */
+.about-loop__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+  transition-property: grid-template-rows, opacity, visibility;
+  transition-duration: var(--motion-duration-slow);
+  transition-timing-function: var(--motion-easing-standard);
+}
+
+.about-loop__step--open .about-loop__panel {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  opacity: 1;
+}
+
+.about-loop__text {
+  overflow: hidden;
+  margin: 0;
+  padding: 0 var(--space-4);
+  color: var(--color-text-muted);
+}

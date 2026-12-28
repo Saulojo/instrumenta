@@ -9,6 +9,9 @@ export function docPath(slug: string, section?: string): string {
   return `${docsPath}/${slug}${section ? `#${section}` : ''}`;
 }
 
+/** Sobre (T27). */
+export const aboutPath = '/about';
+
 /** Minhas plantas (T14). */
 export const plantsPath = '/plants';
 

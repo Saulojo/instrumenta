@@ -611,6 +611,7 @@
     "guidesLink": "Guias de conexão passo a passo",
     "footer": {
       "guides": "Documentação",
+      "about": "Sobre",
       "source": "Código-fonte",
       "status": "Servidor no ar",
       "version": "Versão {{version}}",
@@ -619,6 +620,62 @@
     },
     "signInOrSignUp": "Entrar ou criar conta",
     "visitorLimit": "Sem conta, a planta dura até 60 minutos e não é salva."
+  },
+  "about": {
+    "eyebrow": "Sobre o Instrumenta",
+    "heading": "Aprenda controle de processos com uma planta que responde a você",
+    "intro": "O Instrumenta simula plantas industriais de processo contínuo. A planta roda no servidor, a cada 10 ms, e quem a controla é o seu CLP, SCADA ou script, por Modbus TCP, como numa planta de verdade.",
+    "loop": {
+      "heading": "O caminho de um sinal",
+      "intro": "É assim que o seu controlador e a planta conversam. Escolha um passo ou veja a volta completa.",
+      "transmitter": "LT",
+      "bus": "Modbus",
+      "controller": "CLP",
+      "measure": {
+        "title": "O transmissor mede",
+        "text": "O transmissor de nível lê a água no tubulão da caldeira, com o amortecimento e o ruído de um instrumento de campo."
+      },
+      "carry": {
+        "title": "O Modbus leva o valor",
+        "text": "A medição vira um número num registrador Modbus, na porta que só a sua planta usa. O seu mestre lê esse registrador."
+      },
+      "decide": {
+        "title": "O seu controlador decide",
+        "text": "O programa que você escreveu compara o nível com o valor desejado e calcula quanto abrir a válvula."
+      },
+      "act": {
+        "title": "A válvula age",
+        "text": "O comando volta pelo Modbus, a válvula se move e a água entra. O nível muda, e o ciclo recomeça."
+      },
+      "play": "Ver a volta completa",
+      "pause": "Pausar"
+    },
+    "audience": {
+      "heading": "Para quem é",
+      "students": {
+        "title": "Estudantes",
+        "text": "Feche malhas, sintonize um PID e veja o que acontece quando algo dá errado, sem risco para ninguém."
+      },
+      "teachers": {
+        "title": "Professores",
+        "text": "Leve para a aula uma caldeira com alarmes e distúrbios, sem depender de bancada ou laboratório."
+      },
+      "researchers": {
+        "title": "Pesquisadores",
+        "text": "Repita um ensaio com os mesmos comandos, obtenha o mesmo resultado e baixe os dados em CSV."
+      }
+    },
+    "makers": {
+      "heading": "Quem faz",
+      "text": "Desenvolvido na Faculdade de Engenharia Elétrica (FEELT) da Universidade Federal de Uberlândia (UFU)."
+    },
+    "code": {
+      "heading": "Código e contato",
+      "text": "O código é público. Dúvidas, erros e sugestões são bem-vindos",
+      "contact": "no GitHub."
+    },
+    "open": "Abrir uma planta",
+    "docs": "Ver a documentação"
   },
   "createPlant": {
     "communication": "Comunicação com o mestre (pode mudar depois)",

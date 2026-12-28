@@ -7,6 +7,7 @@ import './design/components.css';
 import './design/process.css';
 import './design/motion.css';
 import './ui/site.css';
+import './ui/about/about.css';
 import './ui/account/account.css';
 import './ui/plant/plant.css';
 import './ui/docs/docs.css';
