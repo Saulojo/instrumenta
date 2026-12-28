@@ -441,16 +441,18 @@ internal sealed partial class SavedPlants : BackgroundService
     /// Arquivo de um ensaio e o nome para baixar, ou o código do erro: não existe, não é da conta ou a atividade ainda
     /// não o libera para o aluno (D90).
     /// </summary>
-    public async Task<(string Path, string DownloadName, string? Error)> FindTrialAsync(Guid id, Guid trialId, Guid accountId, CancellationToken cancellationToken)
+    public async Task<(string Path, string DownloadName, bool HideFaults, string? Error)> FindTrialAsync(Guid id, Guid trialId, Guid accountId, CancellationToken cancellationToken)
     {
         await using AsyncServiceScope scope = _scopes.CreateAsyncScope();
         AccountsDbContext database = Database(scope);
         DateTimeOffset now = _time.GetUtcNow();
-        if (await Usable(database, accountId).AnyAsync(
-            p => p.Id == id && database.Activities.Any(a => a.Id == p.ActivityId && !a.DiagnosticsEnabled && (a.ClosesUtc == null || a.ClosesUtc > now)),
-            cancellationToken))
+        ClassActivity? open = await Usable(database, accountId)
+            .Where(p => p.Id == id)
+            .Join(database.Activities, p => p.ActivityId, a => a.Id, (p, a) => a)
+            .SingleOrDefaultAsync(a => a.ClosesUtc == null || a.ClosesUtc > now, cancellationToken);
+        if (open is { DiagnosticsEnabled: false })
         {
-            return ("", "", ApiErrorCodes.TrialsLocked);
+            return ("", "", false, ApiErrorCodes.TrialsLocked);
         }
 
         var trial = await Usable(database, accountId).Union(TaughtBy(database, accountId))
@@ -459,10 +461,10 @@ internal sealed partial class SavedPlants : BackgroundService
             .SingleOrDefaultAsync(t => t.Id == trialId, cancellationToken);
         if (trial is null || !File.Exists(TrialPath(trial.FileName)))
         {
-            return ("", "", ApiErrorCodes.RecordingNotFound);
+            return ("", "", false, ApiErrorCodes.RecordingNotFound);
         }
 
-        return (TrialPath(trial.FileName), string.Create(CultureInfo.InvariantCulture, $"{trial.ScenarioId}-{trial.StartedUtc:yyyyMMdd-HHmmss}.csv"), null);
+        return (TrialPath(trial.FileName), string.Create(CultureInfo.InvariantCulture, $"{trial.ScenarioId}-{trial.StartedUtc:yyyyMMdd-HHmmss}.csv"), open is not null, null);
     }
 
     /// <summary>Plantas da conta para a exportação de dados.</summary>

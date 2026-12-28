@@ -38,6 +38,13 @@ public sealed record PlantSavedState(
 
     public string ToJson() => CheckpointJson.Serialize(this);
 
+    /// <summary>O ponto de retomada de uma gravação (<c>#initial_state</c>), em JSON, como se nenhum transmissor falhasse.</summary>
+    public static string WithoutFaults(string checkpointJson)
+    {
+        PlantIoCheckpoint checkpoint = CheckpointJson.Deserialize<PlantIoCheckpoint>(checkpointJson);
+        return CheckpointJson.Serialize(checkpoint with { Faults = [.. checkpoint.Faults.Select(_ => TransmitterFault.None)], FaultStates = null });
+    }
+
     /// <summary>
     /// O estado de uma planta hibernada reiniciada (D41): volta ao início do cenário e mantém os comandos, as
     /// configurações e os valores forçados. As falhas injetadas saem, porque quem reinicia assim é a atividade.

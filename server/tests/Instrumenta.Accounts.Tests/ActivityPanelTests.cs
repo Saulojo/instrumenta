@@ -368,6 +368,55 @@ public sealed class ActivityPanelTests(PostgresServer postgres)
         }
     }
 
+    /// <summary>D89: com a atividade aberta, nem o CSV do aluno diz que há uma falha, e mesmo assim ele se reproduz.</summary>
+    [Fact]
+    public async Task TheStudentsCsv_DoesNotRevealAHiddenFault_UntilTheActivityCloses()
+    {
+        await using var factory = new AccountsFactory(postgres.NewDatabase());
+        HttpClient prof = await factory.SignedInAsync("prof@exemplo.org", name: "Prof. Rita");
+        HttpClient ana = await factory.SignedInAsync("ana@exemplo.org", name: "Ana");
+        ClassDetails school = await prof.CreateClassAsync();
+        await ana.JoinClassAsync(school);
+        Guid activity = await prof.CreateActivityAsync(school.Id, SchoolClient.Simple with { InitialFault = new("FT-102", InstrumentFaults.Drift, false) });
+        string url = Url(school, activity);
+        Guid id = (await ana.OpenAsync(school.Id, activity)).Id;
+        await WaitAsync(() => factory.Running(id).GetState().StepCount > 50, "a planta anda");
+        await ana.HibernateAsync(id);
+
+        // O segundo ensaio parte de um estado que já tem a falha, e ganha outra no meio.
+        await ana.OpenAsync(school.Id, activity);
+        await WaitAsync(() => factory.Running(id).GetState().StepCount > 130, "a planta anda");
+        await InjectAsync(prof, url, Fault("LT-101", InstrumentFaults.Stuck));
+        await WaitAsync(() => factory.Running(id).GetState().StepCount > 260, "a planta anda");
+        string running = await ana.GetStringAsync($"/api/plants/{id}/recording", Cancel);
+        await ana.HibernateAsync(id);
+
+        TrialSummary[] trials = (await ana.GetFromJsonAsync<TrialSummary[]>($"/api/plants/{id}/trials", Cancel))!;
+        Assert.Equal(2, trials.Length);
+        Assert.True(factory.Services.GetRequiredService<InstanceManager>().Catalog.TryGet("caldeira", out ScenarioEntry? scenario));
+        foreach (string csv in new[]
+        {
+            running,
+            await ana.GetStringAsync($"/api/plants/{id}/trials/{trials[0].Id}", Cancel),
+            await ana.GetStringAsync($"/api/plants/{id}/trials/{trials[1].Id}", Cancel),
+        })
+        {
+            foreach (string word in new[] { "_fault", "faultStates", "Stuck", "stuck", "Drift", "drift" })
+            {
+                Assert.DoesNotContain(word, csv, StringComparison.Ordinal);
+            }
+
+            var replayed = new StringWriter { NewLine = "\n" };
+            Replayer.Replay(new StringReader(csv), scenario.Definition, replayed);
+            Assert.Equal(csv, replayed.ToString());
+        }
+
+        string full = await prof.GetStringAsync($"/api/plants/{id}/trials/{trials[0].Id}", Cancel);
+        Assert.Contains("LT-101_fault", full, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.NoContent, (await prof.PostAsync(url + "/close", null, Cancel)).StatusCode);
+        Assert.Equal(full, await ana.GetStringAsync($"/api/plants/{id}/trials/{trials[0].Id}", Cancel));
+    }
+
     [Theory]
     [InlineData("Dupla 03", "Dupla 03")]
     [InlineData("a/b\\c:d*e?f\"g<h>i|j", "a-b-c-d-e-f-g-h-i-j")]

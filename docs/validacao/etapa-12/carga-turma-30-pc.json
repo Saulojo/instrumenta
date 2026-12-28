@@ -1,0 +1,54 @@
+{
+  "StartedAt": "2026-12-28T14:43:52.8296004-03:00",
+  "Server": "http://127.0.0.1:5300/",
+  "Os": "Microsoft Windows 10.0.26300",
+  "Architecture": "X64",
+  "ProcessorCount": 24,
+  "Students": 30,
+  "WallSeconds": 45.780443,
+  "OpenAllMs": 424.7642,
+  "PanelDelay": {
+    "Count": 42,
+    "P50Ms": 766,
+    "P95Ms": 955.6,
+    "MaxMs": 988.6
+  },
+  "PanelMessages": 45,
+  "PanelMaxIntervalMs": 1017.7596,
+  "PanelMeanBytes": 9595.155555555555,
+  "Injection": {
+    "Count": 150,
+    "P50Ms": 31.5,
+    "P95Ms": 108.3,
+    "MaxMs": 123.9
+  },
+  "Removal": {
+    "Count": 150,
+    "P50Ms": 32.9,
+    "P95Ms": 62.5,
+    "MaxMs": 77.1
+  },
+  "InjectionRounds": 5,
+  "CpuOfOneCore": 0.26752294625112844,
+  "ProcessWorkingSetMb": 211.453125,
+  "Lateness": {
+    "Count": 138422,
+    "MeanMs": 0.40417569389259206,
+    "P50Ms": 0.42,
+    "P99Ms": 0.71,
+    "MaxMs": 15.4233
+  },
+  "DroppedCycles": 0,
+  "MasterScans": 27614,
+  "MasterErrors": 0,
+  "ExportFiles": 30,
+  "ExportFilesMatch": true,
+  "ExportMb": 2.6856021881103516,
+  "ExportMs": 103.2107,
+  "RecordingMbPerHour": 17.42034483531503,
+  "PanelMet": true,
+  "CpuMet": true,
+  "InjectionMet": true,
+  "ExportMet": true,
+  "AllMet": true
+}

@@ -11,7 +11,7 @@ namespace Instrumenta.Sessions;
 public sealed record InstanceManagerOptions
 {
     /// <summary>Plantas em execução ao mesmo tempo, no máximo (RF06 pede pelo menos 30).</summary>
-    public int MaxInstances { get; init; } = 40;
+    public int MaxInstances { get; init; } = 100;
 
     /// <summary>
     /// Tempo sem atividade até a planta expirar: a que não é salva, sem cliente; a salva, com a página aberta e

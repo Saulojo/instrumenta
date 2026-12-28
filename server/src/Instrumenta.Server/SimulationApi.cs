@@ -88,19 +88,25 @@ internal static class SimulationApi
             return PlantNotFound();
         }
 
-        if (instance.Activity?.DiagnosticsLocked == true && Caller.Of(context).CanUse(instance))
+        bool student = instance.Activity is not null && Caller.Of(context).CanUse(instance);
+        if (student && instance.Activity!.DiagnosticsLocked)
         {
             return ToError(ApiErrorCodes.TrialsLocked);
         }
 
         instance.Touch();
         return instance.RecordingPath is string path
-            ? RecordingFile(path, $"{instance.ScenarioId}-{instance.Id:N}.csv")
+            ? RecordingFile(path, $"{instance.ScenarioId}-{instance.Id:N}.csv", hideFaults: student)
             : Results.NotFound(new ApiError(ApiErrorCodes.RecordingNotFound));
     }
 
     /// <summary>Um CSV de gravação; se ainda está sendo escrita, o que já foi descarregado no disco.</summary>
-    internal static IResult RecordingFile(string path, string downloadName) => Results.File(
+    /// <param name="path">Arquivo no servidor.</param>
+    /// <param name="downloadName">Nome para quem baixa.</param>
+    /// <param name="hideFaults">Se quem baixa é um aluno com a atividade aberta (<see cref="StudentRecording"/>).</param>
+    internal static IResult RecordingFile(string path, string downloadName, bool hideFaults) => hideFaults
+        ? Results.Stream(stream => StudentRecording.WriteAsync(path, stream, CancellationToken.None), "text/csv", downloadName)
+        : Results.File(
         new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete), "text/csv", downloadName);
 
     /// <summary>Com o banco fora do ar, as rotas que precisam dele respondem que as contas estão indisponíveis.</summary>

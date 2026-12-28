@@ -10,7 +10,7 @@ Na barra de estado, **Exportar → Baixar ensaio (CSV)** baixa o registro da pla
 
 - uma linha a cada mudança de comando e, no mínimo, a cada 100 ms de tempo simulado;
 - o tempo simulado, o que o mestre escreveu (coils e holding registers, como chegaram), as configurações de comunicação, as entradas e as saídas da planta em unidades do SI e o estado do watchdog;
-- a falha em vigor em cada transmissor (`LT-101_fault` e as outras colunas `_fault`), se o professor injetou alguma. As saídas são as do processo, sem o efeito da falha.
+- a falha em vigor em cada transmissor (`LT-101_fault` e as outras colunas `_fault`), se o professor injetou alguma. As saídas são as do processo, sem o efeito da falha. O aluno só recebe essas colunas depois que a atividade encerra.
 
 Numa atividade de turma com o bloco de diagnóstico desligado, o ensaio só pode ser baixado depois que ela encerra. Veja [Turmas](turmas.md).
 
