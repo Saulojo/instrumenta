@@ -30,8 +30,42 @@ public sealed class MailTests
             Assert.Contains("Instrumenta", mail.Subject, StringComparison.Ordinal);
             Assert.Contains("\nhttps://site/x#code=1\n", mail.Body, StringComparison.Ordinal);
             Assert.DoesNotContain("{", mail.Body, StringComparison.Ordinal);
+            Assert.DoesNotContain("{0}", mail.Html, StringComparison.Ordinal);
             Assert.Equal(kind != AccountMailKind.AlreadyRegistered, mail.Body.Contains("por 6 horas", StringComparison.Ordinal));
         }
+    }
+
+    /// <summary>O botão e o endereço por extenso levam ao mesmo lugar, e nada além deles leva para fora.</summary>
+    [Fact]
+    public void TheHtml_HasAButton_AndTheSameLinkWrittenOut()
+    {
+        const string link = "https://site/x#id=1&code=a-b_c";
+        AccountMail mail = MailTexts.Create(
+            AccountMailKind.ConfirmEmail, "ana@exemplo.org", link, TimeSpan.FromHours(6), CultureInfo.GetCultureInfo("pt-BR"));
+
+        const string encoded = "https://site/x#id=1&amp;code=a-b_c";
+        Assert.Contains($"<a href=\"{encoded}\"", mail.Html, StringComparison.Ordinal);
+        Assert.Contains($">{encoded}</p>", mail.Html, StringComparison.Ordinal);
+        Assert.Contains(">Confirmar e-mail</a>", mail.Html, StringComparison.Ordinal);
+        Assert.Contains("<html lang=\"pt-BR\">", mail.Html, StringComparison.Ordinal);
+        Assert.Equal(2, mail.Html!.Split("http").Length - 1); // o botão e o endereço por extenso
+        Assert.DoesNotContain("<img", mail.Html, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheMessage_GoesInTextAndHtml_IdentifiedByTheSendersDomain()
+    {
+        AccountMail mail = MailTexts.Create(
+            AccountMailKind.ResetPassword, "ana@exemplo.org", "https://site/x#code=1", TimeSpan.FromHours(6), CultureInfo.GetCultureInfo("pt-BR"));
+
+        using MimeKit.MimeMessage message = MailMessages.Create(mail, "Instrumenta <nao-responda@exemplo.org>");
+
+        MimeKit.MultipartAlternative body = Assert.IsType<MimeKit.MultipartAlternative>(message.Body);
+        Assert.Equal(["text/plain", "text/html"], body.Select(p => p.ContentType.MimeType));
+        Assert.Equal(mail.Body, message.TextBody!.ReplaceLineEndings("\n"));
+        Assert.Equal(mail.Html, message.HtmlBody!.ReplaceLineEndings("\n"));
+        Assert.EndsWith("@exemplo.org", message.MessageId, StringComparison.Ordinal);
+        Assert.Equal("auto-generated", message.Headers[MimeKit.HeaderId.AutoSubmitted]);
     }
 
     [Fact]

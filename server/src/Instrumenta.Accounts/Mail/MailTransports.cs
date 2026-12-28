@@ -1,6 +1,7 @@
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using MimeKit;
+using MimeKit.Utils;
 
 namespace Instrumenta.Accounts.Mail;
 
@@ -51,9 +52,22 @@ internal static class MailMessages
 {
     public static MimeMessage Create(AccountMail mail, string from)
     {
-        var message = new MimeMessage { Subject = mail.Subject, Body = new TextPart("plain") { Text = mail.Body } };
-        message.From.Add(MailboxAddress.Parse(from));
+        MimeEntity body = new TextPart("plain") { Text = mail.Body };
+        if (mail.Html is not null)
+        {
+            // Do mais simples para o mais rico: o programa de e-mail mostra o último que souber abrir.
+            body = new MultipartAlternative(body, new TextPart("html") { Text = mail.Html });
+        }
+
+        var sender = MailboxAddress.Parse(from);
+        var message = new MimeMessage { Subject = mail.Subject, Body = body };
+        message.From.Add(sender);
         message.To.Add(MailboxAddress.Parse(mail.To));
+
+        // O identificador leva o domínio do remetente, e não o nome da máquina. Mensagem automática (RFC 3834): evita
+        // respostas de ausência.
+        message.MessageId = MimeUtils.GenerateMessageId(sender.Domain);
+        message.Headers.Add(HeaderId.AutoSubmitted, "auto-generated");
         return message;
     }
 }

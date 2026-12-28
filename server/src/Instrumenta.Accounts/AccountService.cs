@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Security.Claims;
-using System.Text;
 using Instrumenta.Accounts.Data;
 using Instrumenta.Accounts.Mail;
 using Microsoft.AspNetCore.Identity;
@@ -464,13 +463,15 @@ public sealed class AccountService(
     private static string? Shorten(string? name) =>
         name is { Length: > Account.MaxDisplayNameLength } ? name[..Account.MaxDisplayNameLength].Trim() : name;
 
-    private static string Encode(string token) => WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+    // O código do Identity já vem em base64: só troca para a variante de URL, sem codificar de novo, para o link do
+    // e-mail não ficar maior do que precisa.
+    private static string Encode(string token) => WebEncoders.Base64UrlEncode(Convert.FromBase64String(token));
 
     private static string? Decode(string? code)
     {
         try
         {
-            return string.IsNullOrEmpty(code) || code.Length > 4096 ? null : Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(code));
+            return string.IsNullOrEmpty(code) || code.Length > 4096 ? null : Convert.ToBase64String(WebEncoders.Base64UrlDecode(code));
         }
         catch (FormatException)
         {

@@ -86,7 +86,7 @@ class Browser:
             for file in glob.glob(MAILS + "/*.eml"):
                 with open(file, "rb") as source:
                     message = email.message_from_binary_file(source, policy=email.policy.default)
-                link = re.search(r"#id=([^&\s]+)&code=(\S+)", message.get_content())
+                link = re.search(r"#id=([^&\s]+)&code=(\S+)", message.get_body(("plain",)).get_content())
                 if message["To"] == address and link:
                     code = urllib.request.unquote(link[2])
                     self.ok("POST", "/api/account/confirm-email", {"accountId": link[1], "code": code})

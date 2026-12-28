@@ -11,6 +11,10 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Cores, fontes e medidas dos e-mails: as mesmas do site (D46). -->
+    <EmbeddedResource Include="..\..\..\docs\design\tokens.json" LogicalName="tokens.json" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Instrumenta.Accounts.Tests" />
   </ItemGroup>
 </Project>

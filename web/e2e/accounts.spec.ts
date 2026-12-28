@@ -19,8 +19,17 @@ import { ModbusMaster } from './modbusMaster';
 
 const password = 'uma frase de teste';
 
-/** Texto de um e-mail gravado pelo servidor (.eml), já decodificado. */
+/** Texto de um e-mail gravado pelo servidor (.eml), já decodificado; de um com HTML, só a parte em texto. */
 function mailBody(source: string): string {
+  const boundary = /^Content-Type:\s*multipart\/alternative;\s*boundary="([^"]+)"/im.exec(
+    source,
+  )?.[1];
+  if (boundary) {
+    const parts = source.split(`--${boundary}`).slice(1);
+    return mailBody(
+      (parts.find((part) => /^Content-Type:\s*text\/plain/im.test(part)) ?? '').trimStart(),
+    );
+  }
   const [head = '', ...rest] = source.split(/\r?\n\r?\n/);
   const body = rest.join('\n\n');
   const encoding = /^Content-Transfer-Encoding:\s*(\S+)/im.exec(head)?.[1]?.toLowerCase();
