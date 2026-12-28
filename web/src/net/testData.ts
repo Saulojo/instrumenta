@@ -33,7 +33,9 @@ export const welcome: WelcomeMessage = {
     mine: true,
     people: 1,
     ownerName: null,
+    activity: null,
   },
+  observer: false,
   remainingSeconds: null,
   previousPort: null,
   stepSeconds: 0.01,
@@ -154,6 +156,7 @@ export function settings(changes: Partial<PlantSettingsInfo> = {}): SettingsMess
       ...changes,
     },
     maxWatchdogTimeoutSeconds: 600,
+    diagnosticsLocked: false,
   };
 }
 

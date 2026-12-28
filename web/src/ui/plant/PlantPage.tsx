@@ -1,4 +1,4 @@
-import { ArrowLeftRight, House, Pause, Plug, RefreshCw, X } from 'lucide-react';
+import { ArrowLeftRight, Eye, House, Pause, Plug, RefreshCw, X } from 'lucide-react';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -16,8 +16,9 @@ import { PlantStore, type PlantStoreOptions } from '../../net/plantStore';
 import { useSession } from '../../net/session';
 import { PlantNameDialog } from '../account/PlantNameDialog';
 import { AppLink } from '../AppLink';
-import { plantsPath } from '../links';
+import { activityLivePath, classPath, plantsPath } from '../links';
 import { ShareDialog } from '../share/ShareDialog';
+import { faultLabel } from '../faults';
 import { formatNumber, signalLabel, socketErrorText, translateDynamic } from '../format';
 import { logArgument } from '../logText';
 import { chartPresets, chartSignals } from './charts';
@@ -93,16 +94,21 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
   const scenarioId = welcome?.plant.scenarioId ?? '';
   const scenarioName = translateDynamic(t, `scenarios.names.${scenarioId}`, scenarioId);
   const saved = welcome?.plant.saved ?? false;
+  const activity = welcome?.plant.activity ?? null;
+  const observer = welcome?.observer ?? false;
   // Outra pessoa pode renomear a planta com esta página aberta: vale o último nome do log da sessão.
   const renamed = view.log.filter((e) => e.kind === LogEventKinds.plantRenamed).at(-1);
   const plantName = !welcome
     ? t('plantBar.loadingName')
-    : saved
-      ? ((renamed ? logArgument(renamed, 'name') : newName) ?? welcome.plant.name ?? scenarioName)
-      : t('plantBar.temporaryName', { scenario: scenarioName });
+    : activity
+      ? t('plantBar.activityName', { activity: welcome.plant.name, group: activity.group })
+      : saved
+        ? ((renamed ? logArgument(renamed, 'name') : newName) ?? welcome.plant.name ?? scenarioName)
+        : t('plantBar.temporaryName', { scenario: scenarioName });
   const previousPort = welcome?.previousPort ?? null;
   const connected = status === 'connected';
-  const canCommand = connected && state !== null;
+  // Quem só observa vê tudo e não comanda (D91); o servidor recusa de qualquer modo.
+  const canCommand = connected && state !== null && !observer;
   const paused = state?.status === 'paused';
 
   const recentExceptions = useRecentExceptions(view.modbus?.exceptionResponses);
@@ -114,7 +120,7 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
   if (!reconnecting && frozenSince !== null) setFrozenSince(null);
 
   const pending = view.modbus?.pendingRequests[0] ?? null;
-  const pairingOpen = pending !== null && connected && dismissedPairing !== pending.id;
+  const pairingOpen = pending !== null && connected && !observer && dismissedPairing !== pending.id;
   const replaces =
     view.settings?.settings.masterPolicy === 'single' ? (view.modbus?.authorizedMasters ?? []) : [];
 
@@ -162,8 +168,20 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
 
   const gone = status === 'incompatible' || status === 'failed';
 
-  const leavePath = account ? plantsPath : '/';
-  const leaveLabel = account ? t('plantBar.leaveMyPlants') : t('plantBar.leaveHome');
+  const leavePath = activity
+    ? observer
+      ? activityLivePath(activity.classId, activity.activityId)
+      : classPath(activity.classId)
+    : account
+      ? plantsPath
+      : '/';
+  const leaveLabel = activity
+    ? observer
+      ? t('plantBar.leavePanel')
+      : t('plantBar.leaveClass')
+    : account
+      ? t('plantBar.leaveMyPlants')
+      : t('plantBar.leaveHome');
 
   const stripTabs: StripTab[] = tabs.tabs.map((id) => ({
     id,
@@ -199,7 +217,8 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
                 scenarioName={scenarioName}
                 port={view.modbus?.port ?? welcome?.plant.modbusPort ?? null}
                 account={account}
-                onRename={saved ? () => setRenaming(true) : undefined}
+                saved={saved}
+                onRename={saved && !activity ? () => setRenaming(true) : undefined}
               />
             </>
           }
@@ -222,12 +241,14 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
           canCommand={canCommand}
           showSocket={showSocket}
           onAnswerPairing={
-            pending && dismissedPairing === pending.id ? () => setDismissedPairing(null) : undefined
+            pending && !observer && dismissedPairing === pending.id
+              ? () => setDismissedPairing(null)
+              : undefined
           }
           onPause={() => store.pause()}
           onResume={() => store.resume()}
           onRestart={() => store.restart()}
-          onShare={saved && account ? () => setSharing(true) : undefined}
+          onShare={saved && account && !activity ? () => setSharing(true) : undefined}
         />
       </header>
 
@@ -239,6 +260,8 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
             errorCode={view.errorCode}
             incompatible={view.incompatible}
             saved={saved}
+            observer={observer}
+            classId={activity?.classId}
           />
         ) : (
           <>
@@ -249,6 +272,28 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
                     frozenSince,
                   ),
                 })}
+              </Notice>
+            )}
+            {observer && (
+              <Notice
+                icon={Eye}
+                live="none"
+                title={t('hmi.observing.title')}
+                data-testid="observer-notice"
+              >
+                {t('hmi.observing.text')}
+                {view.faults.length > 0 && (
+                  <>
+                    {' '}
+                    <strong>
+                      {t('hmi.observing.faults', {
+                        faults: new Intl.ListFormat(i18n.language).format(
+                          view.faults.map((f) => `${f.signal} (${faultLabel(t, f.fault)})`),
+                        ),
+                      })}
+                    </strong>
+                  </>
+                )}
               </Notice>
             )}
             {view.expiresAt !== null && <VisitorNotice expiresAt={view.expiresAt} />}
@@ -372,7 +417,7 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
                       welcome={welcome}
                       modbus={view.modbus}
                       settings={view.settings}
-                      disabled={!connected}
+                      disabled={!connected || observer}
                       onRevoke={(address) => store.revokeMaster(address)}
                       onOpenSettings={() => tabs.select('settings')}
                       onOpenLog={() => tabs.select('log')}
@@ -387,7 +432,7 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
                       <SettingsTab
                         welcome={welcome}
                         settings={view.settings}
-                        disabled={!connected}
+                        disabled={!connected || observer}
                         onApply={(changes) => store.updateSettings(changes)}
                       />
                     </section>
@@ -405,7 +450,7 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
                         writes={view.monitorWrites}
                         conflicts={view.conflicts}
                         paused={paused}
-                        disabled={!connected}
+                        disabled={!connected || observer}
                         onSubscribe={subscribeMonitor}
                         onForce={(area, signal, value) => store.forceInput(area, signal, value)}
                         onRelease={release}

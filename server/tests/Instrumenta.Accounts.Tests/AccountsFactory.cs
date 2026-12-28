@@ -136,6 +136,14 @@ internal sealed partial class AccountsFactory : WebApplicationFactory<Program>
     public Task<PlantSocketClient> SocketAsync(HttpClient browser, Guid plantId) =>
         PlantSocketClient.ConnectAsync(this, plantId, _cookies.GetValueOrDefault(browser, "sem=sessao"));
 
+    /// <summary>Abre outro WebSocket do servidor com a sessão de um navegador.</summary>
+    public Task<System.Net.WebSockets.WebSocket> WebSocketAsync(HttpClient browser, string path)
+    {
+        Microsoft.AspNetCore.TestHost.WebSocketClient client = Server.CreateWebSocketClient();
+        client.ConfigureRequest = request => request.Headers.Cookie = _cookies[browser];
+        return client.ConnectAsync(new Uri(Server.BaseAddress, path.TrimStart('/')), Cancel);
+    }
+
     /// <summary>Conta e código do link de um e-mail.</summary>
     public static (Guid AccountId, string Code) ReadLink(AccountMail mail)
     {

@@ -22,6 +22,8 @@ export interface AccountExport {
   sharedPlants: ExportedSharedPlant[];
   sentInvites: PlantInviteInfo[];
   receivedInvites: ReceivedInvite[];
+  classes: ExportedClass[];
+  activityPlants: ExportedSharedPlant[];
 }
 
 export interface AccountSummary {
@@ -43,8 +45,63 @@ export interface ActiveAlarm {
   priority: number;
 }
 
+export interface ActivityInfo {
+  id: string;
+  name: string;
+  scenarioId: string;
+  perTeam: boolean;
+  format: string;
+  watchdogEnabled: boolean;
+  diagnosticsEnabled: boolean;
+  initialFault: FaultSpec | null;
+  opensUtc: string | null;
+  closesUtc: string | null;
+  status: string;
+  groups: number;
+  plants: number;
+  live: ActivityLiveCounts | null;
+  plantId: string | null;
+}
+
+export interface ActivityLiveCounts {
+  running: number;
+  withMaster: number;
+  withAlarm: number;
+}
+
+export interface ActivityLiveMessage {
+  protocolVersion: number;
+  className: string;
+  activityName: string;
+  scenarioId: string;
+  perTeam: boolean;
+  status: string;
+  closesUtc: string | null;
+  signals: LiveSignal[];
+  groups: LiveGroup[];
+}
+
+export interface ActivityRequest {
+  name: string | null;
+  scenarioId: string | null;
+  perTeam: boolean;
+  format: string | null;
+  watchdogEnabled: boolean;
+  diagnosticsEnabled: boolean;
+  initialFault: FaultSpec | null;
+  opensUtc: string | null;
+  closesUtc: string | null;
+}
+
+export const ActivityStatuses = {
+  scheduled: 'scheduled',
+  open: 'open',
+  closed: 'closed',
+} as const;
+
 export const AlarmSignals = {
   watchdog: 'watchdog',
+  faultPrefix: 'fault:',
 } as const;
 
 export interface AlarmsMessage {
@@ -87,6 +144,23 @@ export const ApiErrorCodes = {
   inviteLimit: 'invite-limit',
   inviteOwnEmail: 'invite-own-email',
   personNotFound: 'person-not-found',
+  classNotFound: 'class-not-found',
+  activityNotFound: 'activity-not-found',
+  notTeacher: 'not-teacher',
+  activityPlant: 'activity-plant',
+  invalidClass: 'invalid-class',
+  invalidActivity: 'invalid-activity',
+  invalidTeams: 'invalid-teams',
+  classLimit: 'class-limit',
+  classFull: 'class-full',
+  activityLimit: 'activity-limit',
+  teamHasPlants: 'team-has-plants',
+  activityStarted: 'activity-started',
+  activityScheduled: 'activity-scheduled',
+  activityClosed: 'activity-closed',
+  noTeam: 'no-team',
+  invalidInjection: 'invalid-injection',
+  trialsLocked: 'trials-locked',
   accountsUnavailable: 'accounts-unavailable',
   emailUnavailable: 'email-unavailable',
   notSignedIn: 'not-signed-in',
@@ -109,6 +183,53 @@ export const ApiErrorCodes = {
 export interface ChangePasswordRequest {
   currentPassword: string | null;
   newPassword: string | null;
+}
+
+export interface ClassDetails {
+  id: string;
+  name: string;
+  term: string;
+  teaching: boolean;
+  teacherName: string;
+  code: string | null;
+  students: ClassStudentInfo[];
+  teams: ClassTeamInfo[];
+  activities: ActivityInfo[];
+  maxStudents: number;
+}
+
+export interface ClassRequest {
+  name: string | null;
+  term: string | null;
+}
+
+export interface ClassStudentInfo {
+  accountId: string;
+  name: string;
+  teamId: string | null;
+  joinedUtc: string;
+  you: boolean;
+}
+
+export interface ClassSummary {
+  id: string;
+  name: string;
+  term: string;
+  teacherName: string;
+  students: number;
+  activities: number;
+  live: ActivityLiveCounts | null;
+}
+
+export interface ClassTeamInfo {
+  id: string;
+  name: string;
+  hasPlants: boolean;
+}
+
+export interface ClassesResponse {
+  teaching: ClassSummary[];
+  learning: ClassSummary[];
 }
 
 export type ClientMessage =
@@ -164,6 +285,14 @@ export interface EmailRequest {
   email: string | null;
 }
 
+export interface ExportedClass {
+  id: string;
+  name: string;
+  teaching: boolean;
+  team: string | null;
+  joinedUtc: string;
+}
+
 export interface ExportedPlant {
   id: string;
   name: string;
@@ -178,6 +307,17 @@ export interface ExportedSharedPlant {
   id: string;
   name: string;
   joinedUtc: string;
+}
+
+export interface FaultSpec {
+  signal: string;
+  fault: string;
+  announced: boolean;
+}
+
+export interface FaultsMessage {
+  type: 'faults';
+  faults: InstrumentFaultInfo[];
 }
 
 export interface ForceInputCommand {
@@ -233,6 +373,36 @@ export interface IncompatibleMessage {
   clientProtocolVersion: number;
 }
 
+export interface InjectionRequest {
+  plantId: string | null;
+  signal: string | null;
+  fault: string | null;
+  durationSeconds: number | null;
+  announced: boolean;
+  input: string | null;
+  value: number | null;
+}
+
+export interface InjectionResult {
+  applied: number;
+  waiting: number;
+}
+
+export interface InstrumentFaultInfo {
+  signal: string;
+  fault: string;
+  announced: boolean;
+  sinceUtc: string;
+  author: string | null;
+}
+
+export const InstrumentFaults = {
+  openSensor: 'openSensor',
+  drift: 'drift',
+  stuck: 'stuck',
+  electronics: 'electronics',
+} as const;
+
 export const InviteValidities = {
   day: '24h',
   week: '7d',
@@ -269,6 +439,36 @@ export interface JoinedPlant {
   plantId: string;
   name: string;
 }
+
+export interface LiveAlarm {
+  signal: string;
+  priority: number;
+}
+
+export interface LiveGroup {
+  key: string;
+  name: string;
+  members: string[];
+  plantId: string | null;
+  status: string;
+  masters: string[];
+  alarms: LiveAlarm[];
+  values: number[];
+  faults: InstrumentFaultInfo[];
+  waiting: number;
+  lastActivityUtc: string | null;
+}
+
+export interface LiveSignal {
+  name: string;
+  unit: string;
+  lrv: number;
+  urv: number;
+}
+
+export const LiveStatuses = {
+  notOpened: 'not-opened',
+} as const;
 
 export interface LogArgumentInfo {
   name: string;
@@ -313,6 +513,9 @@ export const LogEventKinds = {
   personJoined: 'person-joined',
   personLeft: 'person-left',
   personRemoved: 'person-removed',
+  faultInjected: 'fault-injected',
+  faultRemoved: 'fault-removed',
+  faultEnded: 'fault-ended',
 } as const;
 
 export interface LogMessage {
@@ -461,6 +664,14 @@ export interface PauseCommand {
   type: 'pause';
 }
 
+export interface PlantActivityInfo {
+  classId: string;
+  className: string;
+  activityId: string;
+  group: string;
+  trialsLocked: boolean;
+}
+
 export interface PlantCreateRequest {
   scenarioId: string;
   noiseSeed: number | null;
@@ -506,7 +717,7 @@ export interface PlantSettingsInfo {
 }
 
 export const PlantSocketProtocol = {
-  version: 6,
+  version: 7,
   path: '/api/plants/{id}/ws',
 } as const;
 
@@ -546,6 +757,7 @@ export interface PlantSummary {
   mine: boolean;
   people: number;
   ownerName: string | null;
+  activity: PlantActivityInfo | null;
 }
 
 export interface PresenceMessage {
@@ -557,6 +769,7 @@ export interface PresentPersonInfo {
   accountId: string | null;
   name: string | null;
   you: boolean;
+  observing: boolean;
 }
 
 export interface RealTimeStats {
@@ -576,6 +789,17 @@ export interface ReceivedInvite {
 export interface RedeemCodeRequest {
   code: string | null;
 }
+
+export interface RedeemedCode {
+  kind: string;
+  id: string;
+  name: string;
+}
+
+export const RedeemedKinds = {
+  plant: 'plant',
+  class: 'class',
+} as const;
 
 export interface RefusePairingCommand {
   type: 'refusePairing';
@@ -628,6 +852,8 @@ export interface ScenarioSummary {
   inputs: string[];
   outputs: string[];
   io: ScenarioIoSummary | null;
+  transmitters: string[];
+  disturbances: DisturbanceInfo[];
 }
 
 export type ServerMessage =
@@ -644,7 +870,8 @@ export type ServerMessage =
   | MonitorMessage
   | LogMessage
   | PresenceMessage
-  | ConflictsMessage;
+  | ConflictsMessage
+  | FaultsMessage;
 
 export interface SessionResponse {
   accounts: string;
@@ -663,6 +890,7 @@ export interface SettingsMessage {
   type: 'settings';
   settings: PlantSettingsInfo;
   maxWatchdogTimeoutSeconds: number;
+  diagnosticsLocked: boolean;
 }
 
 export interface SharingResponse {
@@ -713,6 +941,11 @@ export const SocketErrorCodes = {
   instanceLimitReached: 'instance-limit-reached',
   modbusPortsExhausted: 'modbus-ports-exhausted',
   accountsUnavailable: 'accounts-unavailable',
+  activityScheduled: 'activity-scheduled',
+  activityClosed: 'activity-closed',
+  diagnosticsLocked: 'diagnostics-locked',
+  observing: 'observing',
+  plantAsleep: 'plant-asleep',
 } as const;
 
 export interface SocketErrorMessage {
@@ -735,6 +968,16 @@ export interface StateMessage {
 export interface SubscribeMonitorCommand {
   type: 'subscribeMonitor';
   enabled: boolean;
+}
+
+export interface TeamAssignment {
+  id: string | null;
+  name: string | null;
+  members: string[] | null;
+}
+
+export interface TeamsRequest {
+  teams: TeamAssignment[] | null;
 }
 
 export interface TrialSummary {
@@ -779,6 +1022,7 @@ export interface WelcomeMessage {
   alarms: string[];
   remainingSeconds: number | null;
   previousPort: number | null;
+  observer: boolean;
 }
 
 export const WordOrders = {

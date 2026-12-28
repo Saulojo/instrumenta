@@ -48,7 +48,10 @@ internal static class SharingApi
                 Results.Ok(await sharing.ReceivedAsync(caller.AccountId!.Value, context.RequestAborted))));
         invites.MapPost("/redeem", (RedeemCodeRequest request, HttpContext context, PlantDirectory directory) =>
             WithAccount(context, directory, async (sharing, caller) =>
-                ToResult(await sharing.RedeemAsync(caller, request.Code, context.RequestAborted))));
+            {
+                (RedeemedCode? opened, string? error) = await sharing.RedeemAsync(caller, request.Code, context.RequestAborted);
+                return opened is null ? SimulationApi.ToError(error!) : Results.Ok(opened);
+            }));
         invites.MapPost("/{inviteId:guid}/accept", (Guid inviteId, HttpContext context, PlantDirectory directory) =>
             WithAccount(context, directory, async (sharing, caller) =>
                 ToResult(await sharing.AcceptAsync(caller, inviteId, context.RequestAborted))));

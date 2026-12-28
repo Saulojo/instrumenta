@@ -87,7 +87,24 @@
       "plant-full": "Esta planta já tem o máximo de pessoas.",
       "invite-limit": "Esta planta já tem o máximo de convites ativos. Revogue um para criar outro.",
       "invite-own-email": "Este é o seu próprio e-mail.",
-      "person-not-found": "Esta pessoa não tem mais acesso à planta."
+      "person-not-found": "Esta pessoa não tem mais acesso.",
+      "class-not-found": "Turma não encontrada. Ela pode ter sido excluída, ou você saiu dela.",
+      "activity-not-found": "Atividade não encontrada. Ela pode ter sido excluída.",
+      "not-teacher": "Só o professor da turma pode fazer isso.",
+      "activity-plant": "Esta planta é de uma atividade da turma: ela não pode ser excluída, renomeada, duplicada nem compartilhada.",
+      "invalid-class": "Dê à turma um nome de até 80 caracteres e um período de até 20.",
+      "invalid-activity": "Confira a atividade: ela precisa de um nome, e o fim deve vir depois do começo.",
+      "invalid-teams": "Confira as equipes: cada uma precisa de um nome diferente, e cada aluno fica em uma só.",
+      "class-limit": "Você chegou ao máximo de turmas. Exclua uma para criar outra.",
+      "class-full": "Esta turma já tem o máximo de alunos.",
+      "activity-limit": "Esta turma já tem o máximo de atividades. Exclua uma para criar outra.",
+      "team-has-plants": "Uma equipe que já abriu uma planta não pode ser desfeita. Você pode trocar os alunos dela.",
+      "activity-started": "Já há plantas abertas nesta atividade: só o nome e as datas podem mudar.",
+      "activity-scheduled": "Esta atividade ainda não começou.",
+      "activity-closed": "Esta atividade já encerrou.",
+      "no-team": "Esta atividade é por equipe, e você ainda não está em nenhuma. Peça ao professor.",
+      "invalid-injection": "Confira a falha ou o distúrbio escolhido.",
+      "trials-locked": "Os ensaios desta atividade ficam disponíveis quando ela encerrar."
     },
     "socket": {
       "plant-not-found": "Planta não encontrada. Ela pode ter expirado ou sido encerrada.",
@@ -109,7 +126,12 @@
       "modbus-ports-exhausted": "Não há porta Modbus livre no servidor. Tente de novo em alguns minutos.",
       "accounts-unavailable": "As contas estão fora do ar no momento. Tente de novo em alguns minutos.",
       "owner-running-limit": "Quem criou esta planta já tem o máximo de plantas em uso ao mesmo tempo. Peça a essa pessoa para fechar uma das outras.",
-      "access-removed": "Você não tem mais acesso a esta planta."
+      "access-removed": "Você não tem mais acesso a esta planta.",
+      "activity-scheduled": "Esta atividade ainda não começou.",
+      "activity-closed": "Esta atividade já encerrou.",
+      "diagnostics-locked": "O professor desligou o bloco de diagnóstico nesta atividade.",
+      "observing": "Você está observando esta planta e não pode comandá-la.",
+      "plant-asleep": "Esta planta não está em execução. Ela só pode ser observada enquanto o aluno a usa."
     }
   },
   "connection": {
@@ -238,6 +260,17 @@
       }
     }
   },
+  "faults": {
+    "kinds": {
+      "openSensor": "sensor aberto",
+      "drift": "deriva",
+      "stuck": "travamento do valor",
+      "electronics": "falha de eletrônica"
+    },
+    "alarm": "Falha de instrumento · {{tag}}",
+    "label": "Falha",
+    "detail": "{{fault}}, injetada por {{author}} às {{time}}"
+  },
   "disturbances": {
     "heading": "Distúrbios"
   },
@@ -341,7 +374,8 @@
     "timeoutError": "Use um número maior que 0 e até {{max}}.",
     "noPending": "Sem alterações pendentes.",
     "invalidPending": "Corrija os campos marcados antes de aplicar.",
-    "appliedMany": "{{count}} configurações aplicadas."
+    "appliedMany": "{{count}} configurações aplicadas.",
+    "diagnosticsLocked": "O professor desligou este bloco na atividade, e ele não pode ser religado."
   },
   "masters": {
     "revoke": "Retirar…",
@@ -439,7 +473,11 @@
       "invite-revoked-email": "Convite por e-mail cancelado.",
       "person-joined": "{{author}} entrou no grupo da planta.",
       "person-left": "{{author}} saiu do grupo da planta.",
-      "person-removed": "{{person}} perdeu o acesso à planta."
+      "person-removed": "{{person}} perdeu o acesso à planta.",
+      "fault-injected": "Falha em {{signal}}: {{fault}}, até ser retirada.",
+      "fault-injected-timed": "Falha em {{signal}}: {{fault}}, por {{seconds}} de tempo simulado.",
+      "fault-removed": "Falha em {{signal}} retirada: {{fault}}.",
+      "fault-ended": "Falha em {{signal}} terminou: {{fault}}."
     },
     "settings": {
       "format": "Formato analógico",
@@ -551,7 +589,12 @@
     "present": "Na planta",
     "presentYou": "você",
     "presentVisitor": "visitante",
-    "presentMore": "mais {{count}}"
+    "presentMore": "mais {{count}}",
+    "observing": "Observando",
+    "presentObserver": "{{name}} (observando)",
+    "activityName": "{{activity}} · {{group}}",
+    "leaveClass": "Sair da planta para a turma",
+    "leavePanel": "Voltar ao painel da turma"
   },
   "faceplate": {
     "close": "Fechar detalhe",
@@ -589,7 +632,12 @@
     "disturbancesHint": "Vale no passo seguinte da simulação. Veja a resposta em Gráficos.",
     "copiedAddress": "Endereço do servidor copiado",
     "copiedPort": "Porta copiada",
-    "openTrendsTab": "Abrir na aba Gráficos"
+    "openTrendsTab": "Abrir na aba Gráficos",
+    "observing": {
+      "title": "Você está observando esta planta",
+      "text": "Você vê tudo o que o aluno vê, sem comandar. Para injetar falhas e distúrbios, use o painel da turma.",
+      "faults": "Falhas injetadas: {{faults}}."
+    }
   },
   "nav": {
     "label": "Menu principal",
@@ -600,7 +648,8 @@
     "signIn": "Entrar",
     "accountMenu": "Conta de {{name}}",
     "account": "Conta",
-    "signOut": "Sair"
+    "signOut": "Sair",
+    "classes": "Turmas"
   },
   "home": {
     "eyebrow": "Simulador de processo contínuo · ensino e pesquisa",
@@ -777,7 +826,9 @@
     "restartFromStart": "Recomeçar do início",
     "mismatchText": "Você pode recomeçar do estado inicial do cenário. O nome e os ensaios gravados continuam, mas o estado salvo é perdido.",
     "removedTitle": "Você não tem mais acesso a esta planta",
-    "removedText": "Você saiu dela ou quem a criou retirou o seu acesso. Para voltar, peça outro convite."
+    "removedText": "Você saiu dela ou quem a criou retirou o seu acesso. Para voltar, peça outro convite.",
+    "asleepTitle": "Esta planta não está em execução",
+    "activityTitle": "A atividade não está aberta"
   },
   "charts": {
     "controls": "Controles dos gráficos",
@@ -960,7 +1011,8 @@
     "filtersLabel": "Filtrar plantas",
     "tabs": {
       "mine": "Minhas · {{count}}",
-      "shared": "Compartilhadas comigo · {{count}}"
+      "shared": "Compartilhadas comigo · {{count}}",
+      "classes": "De turmas · {{count}}"
     },
     "from": "de {{name}}",
     "people": {
@@ -975,7 +1027,8 @@
     "leaveTitle": "Sair desta planta?",
     "leaveText": "Ela some da sua lista e continua com as outras pessoas. Para voltar, você precisa de outro convite.",
     "leaveYes": "Sair",
-    "deleteShared": "As outras pessoas também perdem a planta."
+    "deleteShared": "As outras pessoas também perdem a planta.",
+    "fromClass": "{{name}} · {{group}}"
   },
   "account": {
     "heading": "Conta",
@@ -1055,9 +1108,207 @@
     "removePerson": "Remover {{name}}"
   },
   "join": {
-    "title": "Entrar numa planta compartilhada",
-    "text": "Com o código, você opera a planta junto com quem a compartilhou. Ela passa a aparecer em Minhas plantas.",
-    "codeLabel": "Código do convite",
-    "submit": "Entrar na planta"
+    "title": "Entrar com um código",
+    "text": "O código leva à planta que alguém compartilhou com você ou à turma do seu professor. Numa turma, o professor vê o seu nome e as plantas das atividades dela, e nenhuma das suas outras plantas.",
+    "codeLabel": "Código",
+    "submit": "Entrar"
+  },
+  "classes": {
+    "heading": "Turmas",
+    "create": "Criar turma",
+    "createHint": "Depois de criar, você recebe um código e um link para os alunos.",
+    "teaching": "Turmas que leciono",
+    "learning": "Turmas em que estou",
+    "notStudent": "Você ainda não está em nenhuma turma como aluno. Digite o código ou abra o link que o professor mandou.",
+    "notTeacher": "Crie uma turma para distribuir plantas aos alunos, acompanhar todas ao vivo e injetar falhas.",
+    "name": "Nome da turma",
+    "namePlaceholder": "ex.: Controle de Processos · turma A",
+    "term": "Período",
+    "termHint": "Opcional. Por exemplo, 2026/2.",
+    "teacher": "Prof.: {{name}}",
+    "students_one": "{{count}} aluno",
+    "students_other": "{{count}} alunos",
+    "activities_one": "{{count}} atividade",
+    "activities_other": "{{count}} atividades",
+    "runningNow_one": "Agora: {{count}} planta em execução",
+    "runningNow_other": "Agora: {{count}} plantas em execução",
+    "withMaster": "{{count}} com mestre",
+    "withAlarm": "{{count}} com alarme",
+    "noneRunning": "Nenhuma planta em execução",
+    "code": "Código da turma",
+    "copyLink": "Copiar link",
+    "linkCopied": "Link de entrada copiado.",
+    "menu": "Ações da turma",
+    "backToClass": "Voltar à turma",
+    "sectionsLabel": "Seções da turma",
+    "sections": {
+      "activities": "Atividades · {{count}}",
+      "students": "Alunos · {{count}}"
+    },
+    "activitiesHeading": "Atividades",
+    "noActivities": "Nenhuma atividade ainda.",
+    "noStudents": "Nenhum aluno ainda. Passe o código da turma ou o link de entrada.",
+    "columns": {
+      "student": "Aluno",
+      "team": "Equipe",
+      "joined": "Entrou em"
+    },
+    "teams": {
+      "defaultName": "Equipe {{number}}",
+      "size": "Alunos por equipe",
+      "form": "Formar equipes",
+      "allPlaced": "Todos os alunos têm equipe.",
+      "free_one": "{{count}} aluno sem equipe.",
+      "free_other": "{{count}} alunos sem equipe.",
+      "of": "Equipe de {{name}}",
+      "none": "Sem equipe",
+      "new": "Nova equipe"
+    },
+    "remove": "Remover",
+    "removeStudent": "Remover {{name}} da turma",
+    "removeTitle": "Remover da turma?",
+    "removeText": "<strong>{{name}}</strong> perde o acesso às plantas da turma na hora. As plantas e os ensaios ficam com a turma, e voltam a abrir se a pessoa entrar de novo.",
+    "edit": "Editar…",
+    "editTitle": "Editar a turma",
+    "changeCode": "Trocar o código…",
+    "changeCodeTitle": "Trocar o código da turma?",
+    "changeCodeText": "O código e o link de agora deixam de valer. Quem já entrou continua na turma.",
+    "changeCodeYes": "Trocar o código",
+    "delete": "Excluir…",
+    "deleteTitle": "Excluir a turma?",
+    "deleteText": "<strong>{{name}}</strong>, as atividades, as plantas dos alunos e os ensaios delas são apagados. Não dá para desfazer.",
+    "deleteYes": "Excluir",
+    "leave": "Sair da turma…",
+    "leaveTitle": "Sair da turma?",
+    "leaveText": "Você perde o acesso às plantas das atividades. Para voltar, é preciso o código da turma.",
+    "leaveYes": "Sair",
+    "activity": {
+      "newTitle": "Nova atividade",
+      "editTitle": "Editar a atividade",
+      "create": "Criar atividade",
+      "name": "Nome da atividade",
+      "scenario": "Cenário",
+      "opens": "Disponível de",
+      "opensHint": "Vazio: já começa aberta.",
+      "closes": "Até",
+      "closesHint": "Vazio: até você encerrar.",
+      "startedHint": "Já há plantas abertas nesta atividade: só o nome e as datas podem mudar.",
+      "onePlantFor": "Uma planta para",
+      "eachStudent": "Cada aluno",
+      "eachTeam": "Cada equipe",
+      "eachTeamHint": "Monte as equipes em Alunos.",
+      "watchdog": "Watchdog ligado",
+      "diagnostics": "Publicar o bloco de diagnóstico",
+      "diagnosticsHint": "Desligado, o aluno não o religa e só baixa os ensaios quando a atividade encerrar. Use em avaliações.",
+      "initialFault": "Falha inicial",
+      "noFault": "Nenhuma",
+      "perStudent_one": "uma planta por aluno ({{count}})",
+      "perStudent_other": "uma planta por aluno ({{count}})",
+      "perTeam_one": "uma planta por equipe ({{count}})",
+      "perTeam_other": "uma planta por equipe ({{count}})",
+      "diagnosticsOff": "diagnóstico desligado",
+      "startsWithFault": "começa com {{fault}} em {{tag}}",
+      "startsAt": "Começa em {{date}}",
+      "closedAt": "Encerrada em {{date}}",
+      "until": "Até {{date}}",
+      "noEnd": "Sem prazo",
+      "noTeam": "Você ainda não está em nenhuma equipe. Peça ao professor.",
+      "yourTeam": "{{team}}, com {{partners}}",
+      "yourTeamAlone": "{{team}}",
+      "follow": "Acompanhar ao vivo",
+      "menu": "Ações de {{name}}",
+      "openMine": "Abrir minha planta",
+      "openTeam": "Abrir a planta da equipe",
+      "notOpened": "A planta não abriu.",
+      "deleteTitle": "Excluir a atividade?",
+      "deleteText": "<strong>{{name}}</strong>, as plantas dos alunos nesta atividade e os ensaios delas são apagados. Não dá para desfazer."
+    }
+  },
+  "classPanel": {
+    "title": "{{activity}} · ao vivo",
+    "connecting": "Abrindo o painel…",
+    "menu": "Ações da atividade",
+    "plants_one": "{{count}} planta",
+    "plants_other": "{{count}} plantas",
+    "running": "{{count}} em execução",
+    "closed": "atividade encerrada",
+    "injectAll": "Injetar em todas…",
+    "removeAllFaults": "Remover todas as falhas",
+    "export": "Exportar ensaios",
+    "exportLast": "Último ensaio de cada planta (ZIP)",
+    "exportAll": "Todos os ensaios (ZIP)",
+    "restart": "Reiniciar a atividade…",
+    "restartTitle": "Reiniciar todas as plantas?",
+    "restartText": "Todas as plantas voltam ao estado inicial, inclusive as fechadas, e as falhas injetadas saem (a falha inicial da atividade volta). Os mestres continuam conectados, e os ensaios já gravados ficam.",
+    "restartYes": "Reiniciar todas",
+    "close": "Encerrar a atividade…",
+    "closeTitle": "Encerrar a atividade?",
+    "closeText": "As plantas param agora, e os alunos não podem mais abri-las. Os ensaios ficam guardados. Para reabrir, edite a atividade e mude o fim.",
+    "closeYes": "Encerrar",
+    "order": "Anormais primeiro. Atualiza a cada segundo.",
+    "noTeams": "Nenhuma equipe ainda. Monte as equipes em Alunos, na página da turma.",
+    "noneInFilter": "Nenhuma planta neste filtro.",
+    "filters": {
+      "all": "Todas · {{count}}",
+      "alarm": "Com alarme · {{count}}",
+      "noMaster": "Sem mestre · {{count}}",
+      "paused": "Pausadas · {{count}}",
+      "fault": "Com falha · {{count}}",
+      "closed": "Fechadas · {{count}}"
+    },
+    "tile": {
+      "notOpened": "Ainda não aberta",
+      "hibernated": "Hibernando",
+      "master": "Mestre {{address}}",
+      "fault": "FALHA · {{tag}}: {{fault}}",
+      "removeFault": "Remover falha",
+      "waiting_one": "Vai receber {{count}} injeção ao abrir.",
+      "waiting_other": "Vai receber {{count}} injeções ao abrir.",
+      "observe": "Observar",
+      "observeName": "Observar a planta de {{name}}",
+      "inject": "Injetar…",
+      "injectName": "Injetar… na planta de {{name}}"
+    }
+  },
+  "inject": {
+    "title": "Injetar falha ou distúrbio",
+    "scope": "Em quais plantas",
+    "onlyOne": "Só na planta de {{name}}",
+    "all": "Em todas as plantas da atividade ({{count}})",
+    "what": "O quê",
+    "kindFault": "Falha de instrumento",
+    "kindDisturbance": "Distúrbio no processo",
+    "instrument": "Instrumento",
+    "help": {
+      "openSensor": "A corrente vai a 3,6 mA (NAMUR NE43), abaixo da faixa.",
+      "drift": "A medição se afasta do valor real 1% da faixa por minuto e continua entre 4 e 20 mA.",
+      "stuck": "A medição fica no último valor, mesmo com o processo mudando.",
+      "electronics": "A corrente vai a 21 mA (NAMUR NE43), acima da faixa."
+    },
+    "duration": "Duração",
+    "untilRemoved": "Até eu remover",
+    "minutes_one": "{{count}} min de tempo simulado",
+    "minutes_other": "{{count}} min de tempo simulado",
+    "announce": "Avisar o aluno com um alarme",
+    "announceHint": "Desligado, o aluno vê o mesmo valor errado que o mestre lê e precisa descobrir a falha.",
+    "input": "Entrada",
+    "value": "Novo valor",
+    "valueRange": "De {{min}} a {{max}}.",
+    "valueError": "Digite um número dentro da faixa.",
+    "submitOne": "Injetar",
+    "submitAll": "Injetar em todas…",
+    "back": "Voltar",
+    "whatFault": "{{tag}}: {{fault}}",
+    "whatDisturbance": "{{input}}: {{value}}",
+    "confirmTitle": "Injetar em todas as plantas?",
+    "confirmNow_one": "{{count}} planta em execução recebe agora.",
+    "confirmNow_other": "{{count}} plantas em execução recebem agora.",
+    "confirmLater_one": "{{count}} planta fechada recebe quando o aluno a abrir.",
+    "confirmLater_other": "{{count}} plantas fechadas recebem quando os alunos as abrirem.",
+    "confirmYes": "Injetar em todas",
+    "applied_one": "Aplicado em {{count}} planta.",
+    "applied_other": "Aplicado em {{count}} plantas.",
+    "waiting_one": "{{count}} recebe quando abrir.",
+    "waiting_other": "{{count}} recebem quando abrirem."
   }
 }

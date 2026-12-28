@@ -69,7 +69,9 @@ export interface MockOptions {
   /** Muda as mensagens antes de mandar (alarmes, forçados, pedido de pareamento…). */
   edit?: (messages: Messages) => void;
   /** Responde ao hello com `incompatible` ou com um erro fatal, em vez do welcome. */
-  refuse?: 'incompatible' | 'ended' | 'visitor-time-over' | 'access-removed';
+  refuse?: 'incompatible' | 'ended' | 'visitor-time-over' | 'access-removed' | 'activity-closed';
+  /** Mensagem do painel do professor (T18), repetida a cada segundo. */
+  live?: { groups: { values: number[] }[] };
 }
 
 /** Troca a API e o WebSocket da planta por dados fixos. */
@@ -85,8 +87,29 @@ export async function mockServer(page: Page, options: MockOptions = {}): Promise
   for (const [path, json] of Object.entries(options.api ?? {})) {
     await page.route(`**${path}`, (route) => route.fulfill({ json }));
   }
-  await page.route('**/api/scenarios', (route) => route.fulfill({ json: fixture.scenarios }));
+  // Campos da Etapa 12, que as mensagens gravadas antes dela não têm.
+  const scenarios = fixture.scenarios.map((s) => ({
+    ...s,
+    transmitters: ['LT-101', 'PT-101', 'FT-101', 'FT-102'],
+    disturbances: fixture.messages.welcome.disturbances,
+  }));
+  await page.route('**/api/scenarios', (route) => route.fulfill({ json: scenarios }));
   await page.route('**/api/plants/*/io-map', (route) => route.fulfill({ json: fixture.ioMap }));
+  await page.routeWebSocket(/\/activities\/.+\/live$/, (ws) => {
+    // Um pouco de tendência, sempre a mesma, para os cartões não ficarem com a linha vazia.
+    const { live } = options;
+    if (!live) return;
+    for (let n = 119; n >= 0; n--) {
+      const wave = Math.sin(n / 7) * 0.02 * Math.min(1, n / 20);
+      const groups = live.groups.map((g) => ({
+        ...g,
+        values: g.values.map((v) => v * (1 + wave)),
+      }));
+      ws.send(JSON.stringify({ ...live, groups }));
+    }
+    const timer = setInterval(() => ws.send(JSON.stringify(live)), 1000);
+    ws.onClose(() => clearInterval(timer));
+  });
   await page.routeWebSocket(/\/api\/plants\/.+\/ws$/, (ws) => {
     const send = (message: Message) => ws.send(JSON.stringify(message));
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -94,7 +117,7 @@ export async function mockServer(page: Page, options: MockOptions = {}): Promise
       const message = JSON.parse(String(raw)) as { type: string; enabled?: boolean };
       if (message.type === 'hello') {
         if (options.refuse === 'incompatible') {
-          send({ type: 'incompatible', serverProtocolVersion: 7, clientProtocolVersion: 6 });
+          send({ type: 'incompatible', serverProtocolVersion: 8, clientProtocolVersion: 7 });
           ws.close();
           return;
         }

@@ -9,7 +9,7 @@ import { useSession } from '../../net/session';
 import { useAction } from '../account/useAction';
 import { AppLink } from '../AppLink';
 import { apiErrorText, socketErrorText } from '../format';
-import { loginLink, plantsPath, scenariosPath } from '../links';
+import { classPath, loginLink, plantsPath, scenariosPath } from '../links';
 import { plantPath } from '../navigation';
 
 export interface PlantGoneProps {
@@ -19,53 +19,78 @@ export interface PlantGoneProps {
   incompatible: IncompatibleMessage | null;
   /** A planta é salva: encerrada, ela está hibernando, e recarregar a página a retoma. */
   saved: boolean;
+  /** Quem via a planta só observava (D91): ela não é retomada por ele. */
+  observer?: boolean | undefined;
+  /** Turma da planta, se é de uma atividade. */
+  classId?: string | undefined;
 }
 
 /**
  * A planta não pode ser mostrada (E06). Em vez dos painéis, o motivo e a ação certa: recarregar a página, retomar
  * a planta salva, recomeçar do início, entrar na conta ou abrir outra planta.
  */
-export function PlantGone({ plantId, status, errorCode, incompatible, saved }: PlantGoneProps) {
+export function PlantGone({
+  plantId,
+  status,
+  errorCode,
+  incompatible,
+  saved,
+  observer = false,
+  classId,
+}: PlantGoneProps) {
   const { t } = useTranslation();
   const session = useSession();
   const restart = useAction();
 
   const updated = status === 'incompatible';
-  const hibernated = errorCode === SocketErrorCodes.plantEnded && saved;
+  const asleep =
+    errorCode === SocketErrorCodes.plantAsleep ||
+    (observer && errorCode === SocketErrorCodes.plantEnded);
+  const activity =
+    errorCode === SocketErrorCodes.activityClosed ||
+    errorCode === SocketErrorCodes.activityScheduled;
+  const hibernated = errorCode === SocketErrorCodes.plantEnded && saved && !observer;
   const timeOver = errorCode === SocketErrorCodes.visitorTimeOver;
   const mismatch = errorCode === SocketErrorCodes.plantStateMismatch;
   const ended =
     !hibernated &&
+    !asleep &&
     (errorCode === SocketErrorCodes.plantNotFound || errorCode === SocketErrorCodes.plantEnded);
   // Sem conta, a planta de uma conta "não existe": oferece entrar e voltar para cá.
   const signIn =
     (ended || timeOver) && session?.accounts === AccountsStatuses.enabled && !session.account;
   const removed = errorCode === SocketErrorCodes.accessRemoved;
-  const final = ended || timeOver || removed;
+  const final = ended || timeOver || removed || asleep || activity;
 
   const title = updated
     ? t('notices.updatedTitle')
-    : hibernated
-      ? t('notices.hibernatedTitle')
-      : timeOver
-        ? t('notices.timeOverTitle')
-        : ended
-          ? t('notices.endedTitle')
-          : removed
-            ? t('notices.removedTitle')
-            : t('notices.failedTitle');
+    : asleep
+      ? t('notices.asleepTitle')
+      : activity
+        ? t('notices.activityTitle')
+        : hibernated
+          ? t('notices.hibernatedTitle')
+          : timeOver
+            ? t('notices.timeOverTitle')
+            : ended
+              ? t('notices.endedTitle')
+              : removed
+                ? t('notices.removedTitle')
+                : t('notices.failedTitle');
 
-  const text = hibernated
-    ? t('notices.hibernatedText')
-    : timeOver
-      ? t('notices.timeOverText')
-      : ended
-        ? t('notices.endedText')
-        : removed
-          ? t('notices.removedText')
-          : errorCode
-            ? socketErrorText(t, errorCode)
-            : t('connection.status.failed');
+  const text = asleep
+    ? socketErrorText(t, SocketErrorCodes.plantAsleep)
+    : hibernated
+      ? t('notices.hibernatedText')
+      : timeOver
+        ? t('notices.timeOverText')
+        : ended
+          ? t('notices.endedText')
+          : removed
+            ? t('notices.removedText')
+            : errorCode
+              ? socketErrorText(t, errorCode)
+              : t('connection.status.failed');
 
   async function startOver() {
     if (await restart.run(async () => void (await openPlant(plantId, true)))) {
@@ -105,10 +130,14 @@ export function PlantGone({ plantId, status, errorCode, incompatible, saved }: P
             )
           )}
           <AppLink
-            to={session?.account ? plantsPath : scenariosPath}
+            to={classId ? classPath(classId) : session?.account ? plantsPath : scenariosPath}
             className={final ? 'ui-button ui-button--primary' : 'ui-button ui-button--secondary'}
           >
-            {session?.account ? t('nav.myPlants') : t('connection.backHome')}
+            {classId
+              ? t('classes.backToClass')
+              : session?.account
+                ? t('nav.myPlants')
+                : t('connection.backHome')}
           </AppLink>
           {signIn && (
             <AppLink

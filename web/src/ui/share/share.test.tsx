@@ -146,7 +146,7 @@ describe('link de convite (/join)', () => {
     setSession(memberSession);
     window.history.replaceState(null, '', '/join#4K9T-TQ2H');
     const calls = fakeApi({
-      'POST /api/invites/redeem': { json: { plantId: 'p-9', name: 'Bancada 3' } },
+      'POST /api/invites/redeem': { json: { kind: 'plant', id: 'p-9', name: 'Bancada 3' } },
     });
     render(<JoinPage />, { wrapper: StrictMode });
     expect(window.location.href).not.toContain('4K9T');
@@ -256,7 +256,12 @@ describe('na planta com outras pessoas', () => {
     });
     return socket;
   }
-  const person = (name: string | null, you = false) => ({ accountId: name, name, you });
+  const person = (name: string | null, you = false) => ({
+    accountId: name,
+    name,
+    you,
+    observing: false,
+  });
 
   it('diz quem está na planta quando há mais alguém', () => {
     act(() => setSession(memberSession));

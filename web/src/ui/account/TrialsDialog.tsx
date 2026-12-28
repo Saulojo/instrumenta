@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, ButtonLink, Dialog, Notice, Table } from '../../design/components';
 import { errorCode, fetchTrials, trialUrl } from '../../net/api';
-import type { TrialSummary } from '../../net/contracts.generated';
+import { ApiErrorCodes, type TrialSummary } from '../../net/contracts.generated';
 import { apiErrorText, formatNumber } from '../format';
 
 /** Ensaios que o servidor guarda por planta (Plants:TrialsPerPlant). */
@@ -13,10 +13,13 @@ const trialsPerPlant = 20;
 export function TrialsDialog({
   plantId,
   name,
+  locked = false,
   onClose,
 }: {
   plantId: string;
   name: string;
+  /** Os ensaios só saem quando a atividade encerrar (D90). */
+  locked?: boolean | undefined;
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -44,6 +47,7 @@ export function TrialsDialog({
       footer={<Button onClick={onClose}>{t('common.close')}</Button>}
     >
       {error && <Notice live="alert">{apiErrorText(t, error)}</Notice>}
+      {locked && <Notice live="none">{apiErrorText(t, ApiErrorCodes.trialsLocked)}</Notice>}
       {!error && !trials && <p role="status">{t('common.loading')}</p>}
       {trials?.length === 0 && <p>{t('myPlants.trialsEmpty')}</p>}
       {trials && trials.length > 0 && (
@@ -73,9 +77,16 @@ export function TrialsDialog({
                   })}
                 </td>
                 <td>
-                  <ButtonLink size="sm" icon={Download} href={trialUrl(plantId, trial.id)} download>
-                    {t('myPlants.download')}
-                  </ButtonLink>
+                  {!locked && (
+                    <ButtonLink
+                      size="sm"
+                      icon={Download}
+                      href={trialUrl(plantId, trial.id)}
+                      download
+                    >
+                      {t('myPlants.download')}
+                    </ButtonLink>
+                  )}
                 </td>
               </tr>
             ))}

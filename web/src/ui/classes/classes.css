@@ -1,0 +1,216 @@
+/* Turmas (T16), turma e atividades (T17) e painel do professor (T18, T19), da Etapa 12. Só tokens. */
+.class-header {
+  flex-flow: row wrap;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.class-header p,
+.class-section p {
+  margin: 0;
+}
+
+/* Um cabeçalho dentro de uma seção não é o da página, que já é flex. */
+.class-section .class-header {
+  display: flex;
+}
+
+.class-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.class-section__title {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+}
+
+.class-muted {
+  color: var(--color-text-muted);
+}
+
+.class-link {
+  border-radius: var(--radius-sm);
+  color: var(--color-accent);
+}
+
+.class-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.class-row--end {
+  align-items: flex-end;
+}
+
+.class-header .class-row--end {
+  align-items: center;
+}
+
+.class-size {
+  width: 5rem;
+}
+
+.class-cards,
+.class-tiles {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.class-cards {
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+}
+
+.class-card,
+.class-activity {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: var(--line-width-border) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.class-card {
+  flex-direction: column;
+  height: 100%;
+  box-sizing: border-box;
+  color: var(--color-text);
+  text-decoration: none;
+  transition-property: border-color, box-shadow;
+  transition-duration: var(--motion-duration-base);
+  transition-timing-function: var(--motion-easing-standard);
+}
+
+.class-card:hover {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-raised);
+}
+
+.class-card__name {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.class-activity {
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.class-activity__text {
+  display: flex;
+  flex: 1 1 22rem;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.class-live,
+.class-live__alarm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.class-code strong {
+  font-size: var(--font-size-md);
+}
+
+.activity-dialog {
+  width: min(44rem, 100%);
+}
+
+/* Painel: usa a largura toda, para caber a turma num projetor. */
+.class-panel {
+  max-width: none;
+  gap: var(--space-4);
+}
+
+.class-panel .class-row:has(.ui-segmented) {
+  align-items: center;
+}
+
+.class-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+  gap: var(--space-3);
+}
+
+.class-tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  height: 100%;
+  box-sizing: border-box;
+  padding: var(--space-3);
+  border: var(--line-width-border) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.class-tile--abnormal {
+  border: var(--line-width-emphasis) solid var(--color-text);
+}
+
+.class-tile--closed {
+  background: var(--color-surface-sunken);
+}
+
+.class-tile__header,
+.class-tile__flag {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.class-tile__flag {
+  justify-content: flex-start;
+  font-weight: var(--font-weight-medium);
+}
+
+.class-tile__name {
+  font-size: var(--font-size-md);
+  overflow-wrap: anywhere;
+}
+
+.class-tile__values {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.class-tile__actions {
+  margin-top: auto;
+}
+
+.class-spark {
+  display: block;
+  width: 100%;
+  height: var(--space-8);
+  background: var(--color-surface-sunken);
+}
+
+.class-spark polyline {
+  fill: none;
+  stroke: var(--color-trend-1);
+  stroke-width: var(--line-width-trend);
+  vector-effect: non-scaling-stroke;
+}
+
+.class-card:focus-visible,
+.class-link:focus-visible {
+  outline: var(--line-width-focus) solid var(--color-focus);
+  outline-offset: var(--line-width-focus);
+}

@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import type { SignalInfo } from '../net/contracts.generated';
+import { AlarmSignals, type SignalInfo } from '../net/contracts.generated';
 
 /**
  * `t` sem a checagem de chaves em tempo de compilação, para chaves montadas com dados do servidor (tag de
@@ -19,6 +19,9 @@ export function translateDynamic(
 export function signalLabel(t: TFunction, scenarioId: string, name: string): string {
   if (name === 'watchdog') return t('signals.watchdog');
   if (name === 'heartbeat') return t('signals.heartbeat');
+  if (name.startsWith(AlarmSignals.faultPrefix)) {
+    return t('faults.alarm', { tag: name.slice(AlarmSignals.faultPrefix.length) });
+  }
   return translateDynamic(t, `signals.${scenarioId}.${name}`, name);
 }
 

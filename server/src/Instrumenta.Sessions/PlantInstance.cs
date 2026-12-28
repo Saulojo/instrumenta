@@ -107,6 +107,10 @@ public sealed class PlantInstance : IRealTimeStepper
     private PlantSavedState? _finalState;
     private int _nextRecording;
     private readonly List<RecordingInfo> _recordings = [];
+    private readonly List<PlantFault> _faults = [];
+    private long _faultVersion;
+    private long _injectionCursor;
+    private DateTimeOffset? _expiresUtc;
 
     /// <param name="recording">Onde gravar o ensaio e de quanto em quanto amostrar; nulo para não gravar.</param>
     /// <param name="publishEverySteps">Um <see cref="PlantSnapshot"/> para os assinantes a cada tantos passos.</param>
@@ -141,7 +145,7 @@ public sealed class PlantInstance : IRealTimeStepper
         Events = new PlantEventLog(time);
         Presence = new PlantPresence(time);
         Io = new PlantIo(ScenarioPlant.Create(scenario.Definition, noiseSeed: noiseSeed));
-        _alarms = new PlantAlarms(Io.Plant);
+        _alarms = new PlantAlarms(Io.Plant, Io.Map.InputRegisters.Where(p => p.IsTransmitter).Select(p => p.Signal));
         if (resume is not null)
         {
             RestoreState(resume);
@@ -239,11 +243,65 @@ public sealed class PlantInstance : IRealTimeStepper
     /// <summary>Se a planta é salva: ao encerrar, hiberna.</summary>
     public bool Saved { get; init; }
 
+    /// <summary>Atividade de turma a que a planta pertence; nula numa planta de conta ou de visitante (D87).</summary>
+    public PlantActivity? Activity { get; init; }
+
+    /// <summary>Última ação do professor que a planta já recebeu (D92).</summary>
+    public long InjectionCursor
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _injectionCursor;
+            }
+        }
+
+        set
+        {
+            lock (_sync)
+            {
+                _injectionCursor = value;
+            }
+        }
+    }
+
+    /// <summary>Alarmes ativos agora.</summary>
+    public AlarmSet Alarms
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _alarms.Current;
+            }
+        }
+    }
+
     /// <summary>Endereço de onde a planta foi criada, se há limite por endereço.</summary>
     public string? CreatorAddress { get; init; }
 
-    /// <summary>Quando a planta encerra, mesmo em uso (visitantes); nulo se não tem prazo.</summary>
-    public DateTimeOffset? ExpiresUtc { get; init; }
+    /// <summary>
+    /// Quando a planta encerra, mesmo em uso: o prazo do visitante ou o fim da atividade; nulo se não tem prazo.
+    /// </summary>
+    public DateTimeOffset? ExpiresUtc
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _expiresUtc;
+            }
+        }
+
+        set
+        {
+            lock (_sync)
+            {
+                _expiresUtc = value;
+            }
+        }
+    }
 
     /// <summary>Porta que a planta tinha antes, se não estava livre ao retomar (D14).</summary>
     public int? PreviousPort { get; internal set; }
@@ -469,10 +527,12 @@ public sealed class PlantInstance : IRealTimeStepper
                 inputs[i] = new SignalValue(plant.InputNames[i], plant.GetInput(i));
             }
 
-            var outputs = new SignalValue[plant.OutputNames.Count];
+            var readings = new double[plant.OutputNames.Count];
+            Io.CopyReadings(readings);
+            var outputs = new SignalValue[readings.Length];
             for (int i = 0; i < outputs.Length; i++)
             {
-                outputs[i] = new SignalValue(plant.OutputNames[i], plant.GetOutput(i));
+                outputs[i] = new SignalValue(plant.OutputNames[i], readings[i]);
             }
 
             return new PlantState(_status, plant.Clock.StepCount, plant.Clock.TimeSeconds, Io.WatchdogTripped, inputs, outputs);
@@ -501,6 +561,7 @@ public sealed class PlantInstance : IRealTimeStepper
 
             Io.Step();
             _recorder?.OnStepCompleted();
+            SyncFaultsLocked();
             _alarms.Evaluate(Io.Plant, Io.WatchdogTripped, _time);
             if (Io.Plant.Clock.StepCount % _publishEverySteps == 0)
             {
@@ -587,6 +648,118 @@ public sealed class PlantInstance : IRealTimeStepper
         return true;
     }
 
+    /// <summary>Falhas injetadas em vigor (D89).</summary>
+    public IReadOnlyList<PlantFault> Faults
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return [.. _faults];
+            }
+        }
+    }
+
+    /// <summary>
+    /// Injeta uma falha num transmissor (D89), no lugar da que ele tiver. Vale no passo seguinte e, com a planta
+    /// pausada, já na imagem. Falso se o sinal não for de um transmissor do mapa, se a duração não servir ou se a planta
+    /// não estiver rodando nem pausada.
+    /// </summary>
+    /// <param name="signal">Sinal do transmissor.</param>
+    /// <param name="fault">Falha.</param>
+    /// <param name="durationSeconds">Duração em tempo simulado; nula para durar até ser retirada.</param>
+    /// <param name="announced">Se quem opera a planta é avisado, com um alarme.</param>
+    /// <param name="author">Quem injeta, para o log.</param>
+    public bool InjectFault(string signal, TransmitterFault fault, double? durationSeconds, bool announced, string? author = null)
+    {
+        if (fault == TransmitterFault.None
+            || !Enum.IsDefined(fault)
+            || (durationSeconds is double seconds && (!double.IsFinite(seconds) || seconds <= 0.0))
+            || Transmitter(signal) is not AnalogPoint point)
+        {
+            return false;
+        }
+
+        lock (_sync)
+        {
+            if (_status is not (InstanceStatus.Running or InstanceStatus.Paused))
+            {
+                return false;
+            }
+
+            Io.SetFault(point.Address, fault, durationSeconds);
+            _faults.RemoveAll(f => f.Signal == signal);
+            _faults.Add(new PlantFault(signal, fault, announced, _time.GetUtcNow(), author));
+            OnFaultsChangedLocked();
+        }
+
+        PlantEventArgument[] arguments = [new("signal", signal), new("fault", SettingText.Of(fault))];
+        Events.Record(
+            PlantEventKinds.FaultInjected,
+            restricted: !announced,
+            WithAuthor(author, durationSeconds is double s ? [.. arguments, new("seconds", SettingText.Of(s))] : arguments));
+        return true;
+    }
+
+    /// <summary>Retira a falha de um transmissor. Falso se ele não tem nenhuma.</summary>
+    public bool RemoveFault(string signal, string? author = null)
+    {
+        PlantFault? removed;
+        lock (_sync)
+        {
+            removed = _faults.Find(f => f.Signal == signal);
+            if (removed is null || _status is not (InstanceStatus.Running or InstanceStatus.Paused))
+            {
+                return false;
+            }
+
+            Io.SetFault(Transmitter(signal)!.Address, TransmitterFault.None);
+            _faults.Remove(removed);
+            OnFaultsChangedLocked();
+        }
+
+        Events.Record(
+            PlantEventKinds.FaultRemoved,
+            restricted: !removed.Announced,
+            WithAuthor(author, new("signal", signal), new("fault", SettingText.Of(removed.Fault))));
+        return true;
+    }
+
+    private AnalogPoint? Transmitter(string signal) => Io.Map.InputRegisters.FirstOrDefault(p => p.IsTransmitter && p.Signal == signal);
+
+    private void OnFaultsChangedLocked()
+    {
+        _alarms.SetAnnouncedFaults(_faults.Where(f => f.Announced).Select(f => f.Signal));
+        if (_status == InstanceStatus.Paused)
+        {
+            Io.RepublishInputs();
+            _faultVersion = Io.FaultVersion;
+            _alarms.Evaluate(Io.Plant, Io.WatchdogTripped, _time);
+            PublishLocked();
+        }
+    }
+
+    /// <summary>Depois de um passo: esquece as falhas que chegaram ao fim do prazo.</summary>
+    private void SyncFaultsLocked()
+    {
+        long version = Io.FaultVersion;
+        if (version == _faultVersion)
+        {
+            return;
+        }
+
+        _faultVersion = version;
+        IReadOnlyList<ActiveTransmitterFault> active = Io.GetFaults();
+        foreach (PlantFault ended in _faults.Where(f => !active.Any(a => a.Signal == f.Signal)).ToList())
+        {
+            _faults.Remove(ended);
+            Events.Record(
+                PlantEventKinds.FaultEnded, restricted: !ended.Announced, new("signal", ended.Signal), new("fault", SettingText.Of(ended.Fault)));
+        }
+
+        _alarms.SetAnnouncedFaults(_faults.Where(f => f.Announced).Select(f => f.Signal));
+    }
+
     /// <summary>
     /// Reinicia a planta no estado inicial do cenário, com a mesma semente (D41): a imagem de I/O, o Modbus e os
     /// mestres continuam como estão, e os comandos do mestre valem já no primeiro passo. Os distúrbios voltam
@@ -648,7 +821,8 @@ public sealed class PlantInstance : IRealTimeStepper
     /// </summary>
     /// <param name="update">Campos a mudar.</param>
     /// <param name="author">Quem mudou (até as contas, o IP do navegador).</param>
-    public SettingsUpdateResult UpdateSettings(PlantSettingsUpdate update, string? author = null)
+    /// <param name="byActivity">Se quem muda é a atividade, que não está sujeita à trava do bloco de diagnóstico (D90).</param>
+    public SettingsUpdateResult UpdateSettings(PlantSettingsUpdate update, string? author = null, bool byActivity = false)
     {
         ArgumentNullException.ThrowIfNull(update);
         if ((update.Format is { } format && !Enum.IsDefined(format))
@@ -670,6 +844,12 @@ public sealed class PlantInstance : IRealTimeStepper
             }
 
             PlantSettings before = Settings;
+            if (!byActivity && Activity?.DiagnosticsLocked == true
+                && update.DiagnosticsEnabled is bool diagnostics && diagnostics != before.Io.DiagnosticsEnabled)
+            {
+                return SettingsUpdateResult.DiagnosticsLocked;
+            }
+
             if (update.MasterPolicy is { } newPolicy && newPolicy != before.MasterPolicy)
             {
                 if (!Modbus.Pairing.TrySetPolicy(newPolicy))
@@ -890,7 +1070,9 @@ public sealed class PlantInstance : IRealTimeStepper
             Modbus.UnitId,
             policy,
             Io.Plant.StateHash().ToString("x16", System.Globalization.CultureInfo.InvariantCulture),
-            Io.Capture());
+            Io.Capture(),
+            _faults.Count > 0 ? [.. _faults] : null,
+            _injectionCursor);
     }
 
     private void RestoreState(PlantSavedState state)
@@ -909,6 +1091,11 @@ public sealed class PlantInstance : IRealTimeStepper
 
         _run = state.Run;
         _status = state.Paused ? InstanceStatus.Paused : InstanceStatus.Running;
+
+        _injectionCursor = state.InjectionCursor;
+        _faults.AddRange(state.Faults ?? []);
+        _faultVersion = Io.FaultVersion;
+        _alarms.SetAnnouncedFaults(_faults.Where(f => f.Announced).Select(f => f.Signal));
 
         // Pausada, a planta não dá passo: os alarmes que estavam ativos aparecem já.
         _alarms.Evaluate(Io.Plant, Io.WatchdogTripped, _time);
@@ -967,10 +1154,7 @@ public sealed class PlantInstance : IRealTimeStepper
         }
 
         var outputs = new double[plant.OutputNames.Count];
-        for (int i = 0; i < outputs.Length; i++)
-        {
-            outputs[i] = plant.GetOutput(i);
-        }
+        Io.CopyReadings(outputs);
 
         return new PlantSnapshot(plant.Clock.StepCount, plant.Clock.TimeSeconds, _run, _status, Io.WatchdogTripped, inputs, outputs, _alarms.Current);
     }

@@ -140,7 +140,7 @@ public class PlantIoTests(ITestOutputHelper output)
         Assert.True(levelNow < levelAtStart - 0.005, "a planta deveria ter continuado a evoluir por baixo do valor forçado");
 
         // Forçado também ignora a falha do transmissor.
-        io.SetFault(Caldeira.Level, TransmitterFault.Low);
+        io.SetFault(Caldeira.Level, TransmitterFault.OpenSensor);
         io.Step();
         Assert.Equal(20736, io.Image.Snapshot().Counts(Caldeira.Level));
         io.SetFault(Caldeira.Level, TransmitterFault.None);
@@ -340,8 +340,8 @@ public class PlantIoTests(ITestOutputHelper output)
     {
         PlantIo io = Caldeira.Create();
 
-        io.SetFault(Caldeira.Level, TransmitterFault.Low);
-        io.SetFault(Caldeira.Pressure, TransmitterFault.High);
+        io.SetFault(Caldeira.Level, TransmitterFault.OpenSensor);
+        io.SetFault(Caldeira.Pressure, TransmitterFault.Electronics);
         io.Step();
         IoSnapshot snapshot = io.Image.Snapshot();
         Assert.Equal(-691, snapshot.Counts(Caldeira.Level));

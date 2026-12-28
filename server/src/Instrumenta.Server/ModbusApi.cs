@@ -26,10 +26,12 @@ internal static class ModbusApi
     }
 
     private static IResult GetInfo(Guid id, PlantDirectory directory, HttpContext context) =>
-        WithPlant(id, directory, context, plant => Results.Ok(ToResponse(plant.Modbus)));
+        directory.View(Caller.Of(context), id) is { } plant ? Results.Ok(ToResponse(plant.Modbus)) : SimulationApi.PlantNotFound();
 
     private static IResult GetWrites(Guid id, PlantDirectory directory, HttpContext context) =>
-        WithPlant(id, directory, context, plant => Results.Ok(plant.Modbus.Device.Writes.Entries().Select(ToResponse).ToArray()));
+        directory.View(Caller.Of(context), id) is { } plant
+            ? Results.Ok(plant.Modbus.Device.Writes.Entries().Select(ToResponse).ToArray())
+            : SimulationApi.PlantNotFound();
 
     private static IResult Accept(Guid id, Guid requestId, PlantDirectory directory, HttpContext context) =>
         WithPlant(id, directory, context, plant => plant.Modbus.Pairing.Accept(requestId, Author(context)) ? Results.NoContent() : PairingRequestNotFound());

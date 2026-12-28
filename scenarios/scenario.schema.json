@@ -358,6 +358,15 @@
             "$ref": "#/$defs/alarm"
           },
           "description": "Saídas externas que, ativas (≥ 0,5), aparecem como alarme."
+        },
+        "overview": {
+          "type": "array",
+          "maxItems": 4,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          },
+          "description": "Medições que o painel da turma mostra em cada planta: sinais dos input registers. Sem o campo, os dois primeiros."
         }
       }
     },

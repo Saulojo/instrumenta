@@ -11,5 +11,7 @@ public interface ICommandLatchObserver
     /// <param name="coils">Coils copiados da imagem; válidos só durante a chamada.</param>
     /// <param name="holdingRegisters">Holding registers copiados da imagem; válidos só durante a chamada.</param>
     /// <param name="settings">Configurações em vigor neste passo.</param>
-    void OnCommandsLatched(long stepIndex, ReadOnlySpan<bool> coils, ReadOnlySpan<ushort> holdingRegisters, IoSettings settings);
+    /// <param name="faults">Falha de cada sinal analógico neste passo, na ordem do mapa; válidas só durante a chamada.</param>
+    void OnCommandsLatched(
+        long stepIndex, ReadOnlySpan<bool> coils, ReadOnlySpan<ushort> holdingRegisters, IoSettings settings, ReadOnlySpan<TransmitterFault> faults);
 }

@@ -4,7 +4,8 @@ namespace Instrumenta.Sessions;
 /// <param name="Key">Conta ou visitante.</param>
 /// <param name="Name">Nome de exibição; nulo para visitantes.</param>
 /// <param name="SinceUtc">Quando abriu a primeira das páginas que tem abertas.</param>
-public sealed record PresentPerson(string Key, string? Name, DateTimeOffset SinceUtc);
+/// <param name="Observing">Se só observa: o professor da turma (D91).</param>
+public sealed record PresentPerson(string Key, string? Name, DateTimeOffset SinceUtc, bool Observing = false);
 
 /// <summary>
 /// Quem está com a planta aberta agora (Etapa 11). Várias abas da mesma pessoa contam uma vez. Thread-safe.
@@ -31,7 +32,7 @@ public sealed class PlantPresence(TimeProvider time)
     }
 
     /// <summary>Abre uma página; descartar o objeto devolvido a fecha.</summary>
-    public IDisposable Enter(string key, string? name)
+    public IDisposable Enter(string key, string? name, bool observing = false)
     {
         ArgumentNullException.ThrowIfNull(key);
         lock (_gate)
@@ -42,7 +43,7 @@ public sealed class PlantPresence(TimeProvider time)
             }
             else
             {
-                _people[key] = (new PresentPerson(key, name, time.GetUtcNow()), 1);
+                _people[key] = (new PresentPerson(key, name, time.GetUtcNow(), observing), 1);
                 RefreshLocked();
             }
         }

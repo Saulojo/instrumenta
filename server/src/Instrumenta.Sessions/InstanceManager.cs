@@ -11,7 +11,7 @@ namespace Instrumenta.Sessions;
 public sealed record InstanceManagerOptions
 {
     /// <summary>Plantas em execução ao mesmo tempo, no máximo (RF06 pede pelo menos 30).</summary>
-    public int MaxInstances { get; init; } = 40;
+    public int MaxInstances { get; init; } = 100;
 
     /// <summary>
     /// Tempo sem atividade até a planta expirar: a que não é salva, sem cliente; a salva, com a página aberta e
@@ -102,6 +102,8 @@ public sealed record PlantLimits(int PerOwner, string? Address = null, int PerAd
 /// <param name="Limits">Limites do dono; nulo para valer só o limite geral.</param>
 /// <param name="Saved">Se a planta é salva: encerrar só a hiberna, então ela sai de execução mais cedo.</param>
 /// <param name="Participants">Contas com acesso, além do dono; nulo se ninguém mais tem.</param>
+/// <param name="Activity">Atividade de turma, se a planta é de uma (D87).</param>
+/// <param name="ExpiresUtc">Quando a planta encerra, mesmo em uso: o fim da atividade; nulo para não ter prazo.</param>
 public sealed record CreatePlantRequest(
     string ScenarioId,
     ulong? NoiseSeed = null,
@@ -113,7 +115,9 @@ public sealed record CreatePlantRequest(
     string? Name = null,
     PlantLimits? Limits = null,
     bool Saved = false,
-    IReadOnlyList<string>? Participants = null);
+    IReadOnlyList<string>? Participants = null,
+    PlantActivity? Activity = null,
+    DateTimeOffset? ExpiresUtc = null);
 
 /// <summary>Resultado de <see cref="InstanceManager.Create"/>: a planta, se criada ou se já estava rodando.</summary>
 public sealed record CreatePlantResult(CreatePlantStatus Status, PlantInstance? Instance);
@@ -256,7 +260,8 @@ public sealed class InstanceManager : IDisposable
                     Name = request.Name,
                     Saved = request.Saved,
                     CreatorAddress = request.Limits?.Address,
-                    ExpiresUtc = request.Limits?.Lifetime is TimeSpan lifetime ? _time.GetUtcNow() + lifetime : null,
+                    Activity = request.Activity,
+                    ExpiresUtc = request.Limits?.Lifetime is TimeSpan lifetime ? _time.GetUtcNow() + lifetime : request.ExpiresUtc,
                 };
             }
             catch (ModbusPortsExhaustedException)

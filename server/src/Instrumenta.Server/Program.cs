@@ -47,6 +47,11 @@ app.MapGet("/api/health", (TimeProvider time) =>
 
 app.MapSimulationApi();
 app.MapInvitesApi();
+if (accounts.Enabled)
+{
+    app.MapClassesApi();
+}
+
 app.MapAccountApi(accounts);
 
 // Rotas /api desconhecidas devolvem 404; o resto cai na página do web (SPA).

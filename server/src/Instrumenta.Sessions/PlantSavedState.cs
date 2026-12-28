@@ -19,6 +19,8 @@ namespace Instrumenta.Sessions;
 /// <param name="MasterPolicy">Mestres permitidos (D42).</param>
 /// <param name="StateHash">Hash do estado (<see cref="ScenarioPlant.StateHash"/>), em 16 dígitos hexadecimais.</param>
 /// <param name="Io">Planta e imagem de I/O.</param>
+/// <param name="Faults">Falhas injetadas (D89); nulo se não há.</param>
+/// <param name="InjectionCursor">Última ação do professor que esta planta já recebeu (D92); 0 se nenhuma.</param>
 public sealed record PlantSavedState(
     int Version,
     string ScenarioId,
@@ -28,11 +30,47 @@ public sealed record PlantSavedState(
     byte UnitId,
     MasterPolicy MasterPolicy,
     string StateHash,
-    PlantIoCheckpoint Io)
+    PlantIoCheckpoint Io,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<PlantFault>? Faults = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] long InjectionCursor = 0)
 {
     public const int CurrentVersion = 1;
 
     public string ToJson() => CheckpointJson.Serialize(this);
+
+    /// <summary>O ponto de retomada de uma gravação (<c>#initial_state</c>), em JSON, como se nenhum transmissor falhasse.</summary>
+    public static string WithoutFaults(string checkpointJson)
+    {
+        PlantIoCheckpoint checkpoint = CheckpointJson.Deserialize<PlantIoCheckpoint>(checkpointJson);
+        return CheckpointJson.Serialize(checkpoint with { Faults = [.. checkpoint.Faults.Select(_ => TransmitterFault.None)], FaultStates = null });
+    }
+
+    /// <summary>
+    /// O estado de uma planta hibernada reiniciada (D41): volta ao início do cenário e mantém os comandos, as
+    /// configurações e os valores forçados. As falhas injetadas saem, porque quem reinicia assim é a atividade.
+    /// </summary>
+    /// <param name="scenario">Cenário da planta. Lança <see cref="CheckpointMismatchException"/> se o estado não servir para ele.</param>
+    public PlantSavedState Restarted(ScenarioDefinition scenario)
+    {
+        ArgumentNullException.ThrowIfNull(scenario);
+        var io = new PlantIo(ScenarioPlant.Create(scenario, noiseSeed: NoiseSeed));
+        io.Restore(Io);
+        foreach (PlantFault fault in Faults ?? [])
+        {
+            io.SetFault(io.Map.InputRegisters.First(p => p.Signal == fault.Signal).Address, TransmitterFault.None);
+        }
+
+        io.ReplacePlant(ScenarioPlant.Create(scenario, noiseSeed: NoiseSeed));
+        PlantIoCheckpoint start = io.Capture();
+        return this with
+        {
+            Run = Run + 1,
+            Paused = false,
+            StateHash = io.Plant.StateHash().ToString("x16", System.Globalization.CultureInfo.InvariantCulture),
+            Io = start,
+            Faults = null,
+        };
+    }
 
     /// <summary>Lê o texto de <see cref="ToJson"/>. Lança <see cref="CheckpointMismatchException"/> se não for válido.</summary>
     public static PlantSavedState FromJson(string json)

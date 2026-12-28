@@ -7,11 +7,15 @@ import { AccountPage } from './account/AccountPage';
 import { ConfirmEmailPage, ResetPasswordPage } from './account/EmailLinkPages';
 import { LoginPage } from './account/LoginPage';
 import { MyPlantsPage } from './account/MyPlantsPage';
+import { ActivityLivePage } from './classes/ActivityLivePage';
+import { ClassesPage } from './classes/ClassesPage';
+import { ClassPage } from './classes/ClassPage';
 import { HomePage } from './home/HomePage';
 import { IoMapPrintPage } from './IoMapPrintPage';
 import {
   aboutPath,
   accountPath,
+  classesPath,
   confirmEmailPath,
   docsPath,
   joinPath,
@@ -20,7 +24,7 @@ import {
   resetPasswordPath,
   scenariosPath,
 } from './links';
-import { ioMapPlantIdFromPath, plantIdFromPath, usePath } from './navigation';
+import { classRouteFromPath, ioMapPlantIdFromPath, plantIdFromPath, usePath } from './navigation';
 import { PlantPage } from './plant/PlantPage';
 import { ScenariosPage } from './scenarios/ScenariosPage';
 import { JoinPage } from './share/JoinPage';
@@ -34,7 +38,8 @@ export const accountsRetryMs = 10_000;
 
 /**
  * Rotas: `/` início (T01), `/scenarios` cenários (T03), `/login` entrar e criar conta (T13), `/plants` minhas
- * plantas (T14), `/join` entrar com um código de convite, `/account` a conta (e as páginas dos links dos e-mails), `/docs` e `/docs/{guia}` a documentação (T26), `/about` sobre (T27),
+ * plantas (T14), `/classes` turmas (T16), `/classes/{id}` uma turma (T17) e `/classes/{id}/activities/{id}/live` o
+ * painel do professor (T18), `/join` entrar com um código, `/account` a conta (e as páginas dos links dos e-mails), `/docs` e `/docs/{guia}` a documentação (T26), `/about` sobre (T27),
  * `/plants/{id}` a planta e `/plants/{id}/io-map` o mapa de I/O para imprimir. Fora da planta, barra global e rodapé (T02); na planta, a barra de abas (D49).
  */
 export function App() {
@@ -80,6 +85,17 @@ export function App() {
 }
 
 function sitePage(path: string): ReactNode {
+  const route = classRouteFromPath(path);
+  if (route?.activityId) {
+    return (
+      <ActivityLivePage
+        key={route.activityId}
+        classId={route.classId}
+        activityId={route.activityId}
+      />
+    );
+  }
+  if (route) return <ClassPage key={route.classId} classId={route.classId} />;
   switch (path.replace(/(.)\/$/, '$1')) {
     case scenariosPath:
       return <ScenariosPage />;
@@ -89,6 +105,8 @@ function sitePage(path: string): ReactNode {
       return <LoginPage />;
     case plantsPath:
       return <MyPlantsPage />;
+    case classesPath:
+      return <ClassesPage />;
     case joinPath:
       return <JoinPage />;
     case accountPath:

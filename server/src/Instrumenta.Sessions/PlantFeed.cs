@@ -77,19 +77,31 @@ internal sealed class PlantAlarms
     /// <summary>Sinal do alarme de watchdog disparado.</summary>
     public const string WatchdogSignal = "watchdog";
 
+    /// <summary>Começo do sinal do alarme de uma falha avisada; depois vem o sinal do transmissor (D89).</summary>
+    public const string FaultPrefix = "fault:";
+
+    /// <summary>Prioridade do alarme de uma falha avisada.</summary>
+    public const int FaultPriority = 2;
+
     private readonly string[] _signals;
+    private readonly string[] _faultSignals;
+    private readonly bool[] _announced;
     private readonly int[] _outputIndexes;
     private readonly int[] _priorities;
     private readonly ActiveAlarmInfo?[] _active;
     private long _version;
 
-    public PlantAlarms(ScenarioPlant plant)
+    /// <param name="plant">Planta.</param>
+    /// <param name="transmitters">Sinais dos transmissores, que podem ter o alarme de falha.</param>
+    public PlantAlarms(ScenarioPlant plant, IEnumerable<string> transmitters)
     {
         IReadOnlyList<AlarmDefinition> alarms = plant.Definition.Hmi?.Alarms ?? [];
         _signals = [.. alarms.Select(a => a.Signal), WatchdogSignal];
         _outputIndexes = [.. alarms.Select(a => plant.OutputIndex(a.Signal)), -1];
         _priorities = [.. alarms.Select(a => a.Priority), AlarmPriority.Watchdog];
-        _active = new ActiveAlarmInfo?[_signals.Length];
+        _faultSignals = [.. transmitters.Select(t => FaultPrefix + t)];
+        _announced = new bool[_faultSignals.Length];
+        _active = new ActiveAlarmInfo?[_signals.Length + _faultSignals.Length];
         Current = AlarmSet.Empty;
     }
 
@@ -98,20 +110,35 @@ internal sealed class PlantAlarms
 
     public AlarmSet Current { get; private set; }
 
+    /// <summary>Troca as falhas avisadas, que valem na próxima avaliação.</summary>
+    public void SetAnnouncedFaults(IEnumerable<string> signals)
+    {
+        Array.Clear(_announced);
+        foreach (string signal in signals)
+        {
+            _announced[Array.IndexOf(_faultSignals, FaultPrefix + signal)] = true;
+        }
+    }
+
     /// <summary>Confere os alarmes depois de um passo; refaz <see cref="Current"/> só se algum mudou.</summary>
     public void Evaluate(ScenarioPlant plant, bool watchdogTripped, TimeProvider time)
     {
         bool changed = false;
-        for (int i = 0; i < _signals.Length; i++)
+        for (int i = 0; i < _active.Length; i++)
         {
-            int index = _outputIndexes[i];
-            bool active = index < 0 ? watchdogTripped : plant.GetOutput(index) >= 0.5;
+            int fault = i - _signals.Length;
+            bool active = fault >= 0 ? _announced[fault]
+                : _outputIndexes[i] < 0 ? watchdogTripped
+                : plant.GetOutput(_outputIndexes[i]) >= 0.5;
             if (active == _active[i] is not null)
             {
                 continue;
             }
 
-            _active[i] = active ? new ActiveAlarmInfo(_signals[i], plant.Clock.TimeSeconds, time.GetUtcNow(), _priorities[i]) : null;
+            _active[i] = active
+                ? new ActiveAlarmInfo(
+                    fault >= 0 ? _faultSignals[fault] : _signals[i], plant.Clock.TimeSeconds, time.GetUtcNow(), fault >= 0 ? FaultPriority : _priorities[i])
+                : null;
             changed = true;
         }
 

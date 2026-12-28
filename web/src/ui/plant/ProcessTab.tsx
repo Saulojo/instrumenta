@@ -7,10 +7,15 @@ import {
   type AlarmItem,
   type TrendSeries,
 } from '../../design/process';
-import type { ActiveAlarm, WelcomeMessage } from '../../net/contracts.generated';
+import type {
+  ActiveAlarm,
+  InstrumentFaultInfo,
+  WelcomeMessage,
+} from '../../net/contracts.generated';
 import { ModbusAreas } from '../../net/contracts.generated';
 import type { PlantView, TrendPoint } from '../../net/plantStore';
 import { firstIndexAtOrAfter } from '../../net/sessionHistory';
+import { faultDetail, faultOf } from '../faults';
 import {
   formatNumber,
   formatSignal,
@@ -53,14 +58,20 @@ export function alarmItems(
   language: string,
   scenarioId: string,
   alarms: readonly ActiveAlarm[],
+  faults: readonly InstrumentFaultInfo[] = [],
 ): AlarmItem[] {
-  return alarms.map((alarm) => ({
-    id: alarm.signal,
-    priority: toAlarmPriority(alarm.priority),
-    title: signalLabel(t, scenarioId, alarm.signal),
-    detail: translateDynamic(t, `alarms.details.${scenarioId}.${alarm.signal}`, '') || undefined,
-    since: t('alarms.since', { time: formatNumber(language, alarm.sinceTime) }),
-  }));
+  return alarms.map((alarm) => {
+    const fault = faultOf(faults, alarm.signal);
+    return {
+      id: alarm.signal,
+      priority: toAlarmPriority(alarm.priority),
+      title: signalLabel(t, scenarioId, alarm.signal),
+      detail: fault
+        ? faultDetail(t, language, fault)
+        : translateDynamic(t, `alarms.details.${scenarioId}.${alarm.signal}`, '') || undefined,
+      since: t('alarms.since', { time: formatNumber(language, alarm.sinceTime) }),
+    };
+  });
 }
 
 /** Séries da tendência em % da faixa de cada instrumento (só escala do desenho, D01). */
@@ -139,7 +150,7 @@ export function ProcessTab({
         />
       )}
 
-      <AlarmBand alarms={alarmItems(t, i18n.language, scenarioId, view.alarms)} />
+      <AlarmBand alarms={alarmItems(t, i18n.language, scenarioId, view.alarms, view.faults)} />
 
       <div className="process__main">
         <Panel
@@ -158,6 +169,7 @@ export function ProcessTab({
               state={state}
               forced={view.forced}
               alarms={view.alarms}
+              faults={view.faults}
               onOpen={(signal) => onOpenInstrument(signal)}
             />
           ) : (
@@ -186,6 +198,7 @@ export function ProcessTab({
             state={state}
             signal={instrument}
             forced={view.forced}
+            fault={faultOf(view.faults, instrument)}
             disabled={!canCommand}
             onForce={(value) => onForce(instrument, value)}
             onRelease={() => onRelease(ModbusAreas.inputRegister, instrument)}

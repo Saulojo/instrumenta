@@ -58,7 +58,7 @@ internal static class SimulationApi
 
     private static IResult GetState(Guid id, HttpContext context, PlantDirectory directory)
     {
-        if (directory.Find(Caller.Of(context), id) is not { } instance)
+        if (directory.View(Caller.Of(context), id) is not { } instance)
         {
             return PlantNotFound();
         }
@@ -83,19 +83,30 @@ internal static class SimulationApi
 
     private static IResult GetRecording(Guid id, HttpContext context, PlantDirectory directory)
     {
-        if (directory.Find(Caller.Of(context), id) is not { } instance)
+        if (directory.View(Caller.Of(context), id) is not { } instance)
         {
             return PlantNotFound();
         }
 
+        bool student = instance.Activity is not null && Caller.Of(context).CanUse(instance);
+        if (student && instance.Activity!.DiagnosticsLocked)
+        {
+            return ToError(ApiErrorCodes.TrialsLocked);
+        }
+
         instance.Touch();
         return instance.RecordingPath is string path
-            ? RecordingFile(path, $"{instance.ScenarioId}-{instance.Id:N}.csv")
+            ? RecordingFile(path, $"{instance.ScenarioId}-{instance.Id:N}.csv", hideFaults: student)
             : Results.NotFound(new ApiError(ApiErrorCodes.RecordingNotFound));
     }
 
     /// <summary>Um CSV de gravação; se ainda está sendo escrita, o que já foi descarregado no disco.</summary>
-    internal static IResult RecordingFile(string path, string downloadName) => Results.File(
+    /// <param name="path">Arquivo no servidor.</param>
+    /// <param name="downloadName">Nome para quem baixa.</param>
+    /// <param name="hideFaults">Se quem baixa é um aluno com a atividade aberta (<see cref="StudentRecording"/>).</param>
+    internal static IResult RecordingFile(string path, string downloadName, bool hideFaults) => hideFaults
+        ? Results.Stream(stream => StudentRecording.WriteAsync(path, stream, CancellationToken.None), "text/csv", downloadName)
+        : Results.File(
         new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete), "text/csv", downloadName);
 
     /// <summary>Com o banco fora do ar, as rotas que precisam dele respondem que as contas estão indisponíveis.</summary>
@@ -113,14 +124,17 @@ internal static class SimulationApi
 
     internal static IResult ToError(string code) => Results.Json(new ApiError(code), statusCode: code switch
     {
-        ApiErrorCodes.PlantNotFound or ApiErrorCodes.RecordingNotFound or ApiErrorCodes.InviteNotFound or ApiErrorCodes.PersonNotFound =>
+        ApiErrorCodes.PlantNotFound or ApiErrorCodes.RecordingNotFound or ApiErrorCodes.InviteNotFound or ApiErrorCodes.PersonNotFound
+            or ApiErrorCodes.ClassNotFound or ApiErrorCodes.ActivityNotFound =>
             StatusCodes.Status404NotFound,
         ApiErrorCodes.NotSignedIn => StatusCodes.Status401Unauthorized,
-        ApiErrorCodes.NotPlantOwner => StatusCodes.Status403Forbidden,
+        ApiErrorCodes.NotPlantOwner or ApiErrorCodes.NotTeacher or ApiErrorCodes.ActivityPlant or ApiErrorCodes.TrialsLocked => StatusCodes.Status403Forbidden,
         ApiErrorCodes.VisitorAddressLimit or ApiErrorCodes.TooManyAttempts => StatusCodes.Status429TooManyRequests,
         ApiErrorCodes.VisitorPlantLimit or ApiErrorCodes.AccountPlantLimit or ApiErrorCodes.AccountRunningLimit
             or ApiErrorCodes.OwnerRunningLimit or ApiErrorCodes.PlantFull or ApiErrorCodes.InviteLimit
-            or ApiErrorCodes.PlantStateMismatch or ApiErrorCodes.PlantNotSaved => StatusCodes.Status409Conflict,
+            or ApiErrorCodes.PlantStateMismatch or ApiErrorCodes.PlantNotSaved or ApiErrorCodes.ClassLimit or ApiErrorCodes.ClassFull
+            or ApiErrorCodes.ActivityLimit or ApiErrorCodes.TeamHasPlants or ApiErrorCodes.ActivityStarted or ApiErrorCodes.ActivityScheduled
+            or ApiErrorCodes.ActivityClosed or ApiErrorCodes.NoTeam => StatusCodes.Status409Conflict,
         ApiErrorCodes.InstanceLimitReached or ApiErrorCodes.ModbusPortsExhausted or ApiErrorCodes.AccountsUnavailable =>
             StatusCodes.Status503ServiceUnavailable,
         _ => StatusCodes.Status400BadRequest,
@@ -134,7 +148,9 @@ internal static class SimulationApi
         entry.Definition.NoiseSeed,
         [.. entry.Definition.Inputs.Select(i => i.Name)],
         [.. entry.Definition.Outputs.Select(o => o.Name)],
-        entry.Definition.Io is { } io ? ToSummary(io) : null);
+        entry.Definition.Io is { } io ? ToSummary(io) : null,
+        Instrumenta.IO.IoMap.Transmitters(entry.Definition),
+        [.. (entry.Definition.Hmi?.Disturbances ?? []).Select(d => new DisturbanceInfo(d.Input, d.Min, d.Max, d.Unit, d.UnitFactor))]);
 
     private static ScenarioIoSummary ToSummary(Instrumenta.Core.Scenarios.IoDefinition io) => new(
         io.Coils.Count,
@@ -162,11 +178,12 @@ internal static class SimulationApi
         instance.RecordingPath is not null,
         instance.Modbus.Port,
         instance.Name,
-        Saved: Caller.AccountOf(instance) is not null,
-        instance.ExpiresUtc,
+        instance.Saved,
+        instance.Saved ? null : instance.ExpiresUtc,
         [.. instance.Modbus.Pairing.Authorized.Select(a => a.ToString())],
         Mine: caller.Owns(instance),
-        People: 1 + instance.Participants.Count);
+        People: (instance.Activity is null ? 1 : 0) + instance.Participants.Count,
+        Activity: instance.Activity is { } a ? new PlantActivityInfo(a.ClassId, a.ClassName, a.ActivityId, a.Group, a.DiagnosticsLocked) : null);
 
     private static LoopMetricsResponse ToResponse(LoopMetrics metrics) => new(
         metrics.ThreadCount,

@@ -51,6 +51,7 @@ Diz o que a IHM pode comandar e o que ela mostra como alarme (D39). Os nomes de 
 | --- | --- |
 | `disturbances` | Entradas externas que o operador muda pela IHM: `input`, `min` e `max` (na unidade da planta; padrão 0 e 1), `unit` e `unitFactor` (como no mapa Modbus). A entrada não pode ser comandada por um coil ou holding register, porque o comando do mestre a sobrescreveria a cada passo. O valor pedido é limitado a [`min`, `max`] e vale no passo seguinte. |
 | `alarms` | Saídas externas que, ativas (≥ 0,5), aparecem como alarme: `{ "signal" }`. O watchdog disparado é sempre alarme, sem precisar estar na lista. |
+| `overview` | Medições que o painel da turma mostra em cada planta (D97): até 4 sinais dos input registers. Sem o campo, os dois primeiros do mapa. |
 
 ## Tipos de componente
 

@@ -27,6 +27,7 @@ internal static class SimulationServices
         if (accounts.Enabled)
         {
             services.AddSingleton<SavedPlants>();
+            services.AddSingleton<ClassDirectory>();
             services.AddSingleton<PlantSharing>();
             services.AddHostedService(sp => sp.GetRequiredService<SavedPlants>());
         }

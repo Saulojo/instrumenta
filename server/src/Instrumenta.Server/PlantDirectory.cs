@@ -31,11 +31,33 @@ internal sealed class PlantDirectory
     /// <summary>Planta em execução que quem pede pode usar; nula se não estiver em execução ou ele não tiver acesso.</summary>
     public PlantInstance? Find(Caller caller, Guid id) => _manager.TryGet(id, out PlantInstance? plant) && caller.CanUse(plant) ? plant : null;
 
+    /// <summary>O mesmo, também para o professor que observa a planta (D91): só para o que não muda nada nela.</summary>
+    public PlantInstance? View(Caller caller, Guid id) =>
+        _manager.TryGet(id, out PlantInstance? plant) && (caller.CanUse(plant) || caller.CanObserve(plant)) ? plant : null;
+
+    /// <summary>
+    /// A planta para a página: em execução, retomada se quem pede a opera, ou só observada, se é o professor da turma.
+    /// </summary>
+    public async Task<PlantResult> OpenPageAsync(Caller caller, Guid id, CancellationToken cancellationToken)
+    {
+        if (View(caller, id) is { } running)
+        {
+            return running;
+        }
+
+        PlantResult opened = await OpenAsync(caller, id, fromStart: false, cancellationToken);
+        return opened.Error == ApiErrorCodes.PlantNotFound
+            && caller.AccountId is Guid account && _saved is not null
+            && await _saved.TeachesAsync(id, account, cancellationToken)
+                ? SocketErrorCodes.PlantAsleep
+                : opened;
+    }
+
     /// <summary>Plantas salvas da conta, as compartilhadas com ela e a planta de visitante deste navegador, se houver.</summary>
     public async Task<IReadOnlyList<PlantSummary>> ListAsync(Caller caller, CancellationToken cancellationToken)
     {
         IEnumerable<PlantSummary> visitor = _manager.List()
-            .Where(p => Caller.AccountOf(p) is null && caller.Owns(p))
+            .Where(p => !p.Saved && caller.Owns(p))
             .Select(p => SimulationApi.ToSummary(p, caller));
         return caller.AccountId is Guid account && _saved is not null
             ? [.. visitor, .. await Ready(_saved).ListAsync(account, cancellationToken)]
@@ -101,7 +123,7 @@ internal sealed class PlantDirectory
     /// <summary>Encerra a planta de visitante ou exclui a planta salva. Devolve o código do erro ou nulo.</summary>
     public async Task<string?> DeleteAsync(Caller caller, Guid id, CancellationToken cancellationToken)
     {
-        if (Find(caller, id) is { } plant && Caller.AccountOf(plant) is null)
+        if (Find(caller, id) is { Saved: false })
         {
             return _manager.End(id) ? null : ApiErrorCodes.PlantNotFound;
         }
@@ -114,7 +136,7 @@ internal sealed class PlantDirectory
     /// <summary>As plantas salvas da conta de quem pede, ou o código do erro se ele não tem conta ou a planta é de visitante.</summary>
     public (SavedPlants Saved, Guid Account)? Saved(Caller caller, Guid id, out string error)
     {
-        error = Find(caller, id) is { } plant && Caller.AccountOf(plant) is null ? ApiErrorCodes.PlantNotSaved : ApiErrorCodes.NotSignedIn;
+        error = Find(caller, id) is { Saved: false } ? ApiErrorCodes.PlantNotSaved : ApiErrorCodes.NotSignedIn;
         return error == ApiErrorCodes.NotSignedIn && caller.AccountId is Guid account && _saved is not null ? (Ready(_saved), account) : null;
     }
 
@@ -140,7 +162,7 @@ internal sealed class PlantDirectory
     /// <summary>A gravação de um visitante não fica: ele a baixa enquanto a planta existe.</summary>
     private void OnEnded(PlantInstance plant)
     {
-        if (plant.OwnerId is not null && Caller.AccountOf(plant) is null)
+        if (plant.OwnerId is not null && !plant.Saved)
         {
             SavedPlants.DeleteRecordings(_manager.Options.RecordingDirectory, plant.Id, _logger);
         }

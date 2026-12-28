@@ -32,6 +32,7 @@ export const docGroups = [
       'tela-da-planta',
       'contas',
       'compartilhar',
+      'turmas',
       'graficos',
       'monitor-e-log',
       'configuracoes',

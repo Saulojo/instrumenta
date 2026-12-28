@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { activityId, classes, classId, live, studentClass, teacherClass } from './classes.fixtures';
 import {
   compareScreenshots,
   expectAccessible,
@@ -179,6 +180,36 @@ function savedPlant(m: Messages): void {
   Object.assign(m.welcome.plant, { name: 'Bancada 3 · PID de nível', saved: true });
   Object.assign(m.welcome, { remainingSeconds: null, previousPort: 15007 });
 }
+
+/** Planta de uma atividade, com a falha de LT-101 que o professor avisou (Etapa 12). */
+function activityPlant(m: Messages): void {
+  connected(m);
+  Object.assign(m.welcome.plant, {
+    name: 'Malha de nível LIC-101',
+    saved: true,
+    mine: false,
+    people: 2,
+    activity: {
+      classId,
+      className: teacherClass.name,
+      activityId,
+      group: 'Equipe 03',
+      trialsLocked: true,
+    },
+  });
+  Object.assign(m.welcome, { remainingSeconds: null });
+  Object.assign(m.settings, { diagnosticsLocked: true });
+  const level = m.welcome.outputs.findIndex((o) => o.name === 'LT-101');
+  m.state.outputs[level] = -0.03;
+}
+const levelFault = (announced: boolean) => ({
+  type: 'faults',
+  faults: [
+    { signal: 'LT-101', fault: 'openSensor', announced, sinceUtc: ago(240), author: 'Rita Campos' },
+  ],
+});
+const liveApi = { [`/api/classes/${classId}`]: teacherClass };
+const panelPath = `/classes/${classId}/activities/${activityId}/live`;
 
 interface Screen {
   name: string;
@@ -393,6 +424,125 @@ const screens: readonly Screen[] = [
     act: async (page) => {
       await expect(page.getByTestId('write-conflict')).toBeVisible();
       await expect(page.getByTestId('present')).toHaveText('Na planta: você e Bia Lima');
+    },
+  },
+  {
+    name: 't16-turmas',
+    path: '/classes',
+    themes: ['light', 'dark'],
+    mock: { session: memberSession, api: { '/api/classes': classes } },
+    act: async (page) => {
+      await expect(page.getByTestId('class-card')).toHaveCount(3);
+    },
+  },
+  {
+    name: 't17-turma-professor',
+    path: `/classes/${classId}`,
+    themes: ['light', 'dark'],
+    mock: { session: memberSession, api: liveApi },
+    act: async (page) => {
+      await expect(page.getByTestId('activity')).toHaveCount(2);
+    },
+  },
+  {
+    name: 't17-alunos-e-equipes',
+    path: `/classes/${classId}`,
+    mock: { session: memberSession, api: liveApi },
+    act: async (page) => {
+      await page.getByTestId('section-students').click();
+      await expect(page.getByTestId('student-row')).toHaveCount(5);
+    },
+  },
+  {
+    name: 't17-nova-atividade',
+    path: `/classes/${classId}`,
+    mock: { session: memberSession, api: liveApi },
+    act: async (page) => {
+      await page.getByTestId('new-activity').click();
+      await page.getByTestId('activity-fault-signal').selectOption('LT-101');
+      await expect(page.getByLabel('Avisar o aluno com um alarme')).toBeVisible();
+    },
+  },
+  {
+    name: 't17-turma-aluno',
+    path: `/classes/${classId}`,
+    mock: { session: memberSession, api: { [`/api/classes/${classId}`]: studentClass } },
+    act: async (page) => {
+      await expect(page.getByTestId('open-activity')).toBeVisible();
+    },
+  },
+  {
+    name: 't18-painel',
+    path: panelPath,
+    themes: ['light', 'dark'],
+    mock: { session: memberSession, live },
+    act: async (page) => {
+      await expect(page.getByTestId('panel-tile')).toHaveCount(10);
+    },
+  },
+  {
+    name: 't19-injetar',
+    path: panelPath,
+    mock: { session: memberSession, live },
+    act: async (page) => {
+      await page.getByRole('button', { name: 'Injetar… na planta de Equipe 01' }).click();
+      await expect(page.getByTestId('inject-dialog')).toBeVisible();
+    },
+  },
+  {
+    name: 't19-confirmar-em-todas',
+    path: panelPath,
+    mock: { session: memberSession, live },
+    act: async (page) => {
+      await page.getByTestId('inject-all').click();
+      await page.getByRole('button', { name: 'Injetar em todas…' }).last().click();
+      await expect(page.getByTestId('inject-confirm')).toContainText('2 plantas fechadas');
+    },
+  },
+  {
+    name: 'e09-professor-observando',
+    path: plantPath,
+    plant: true,
+    themes: ['light', 'dark'],
+    mock: {
+      session: memberSession,
+      edit: (m) => {
+        activityPlant(m);
+        Object.assign(m.welcome, { observer: true });
+      },
+      extra: [levelFault(false)],
+    },
+    act: async (page) => {
+      await expect(page.getByTestId('observer-notice')).toContainText('LT-101 (sensor aberto)');
+      await expect(page.getByTestId('pause')).toBeDisabled();
+    },
+  },
+  {
+    name: 'e10-falha-avisada',
+    path: plantPath,
+    plant: true,
+    mock: {
+      session: memberSession,
+      edit: (m) => {
+        activityPlant(m);
+        Object.assign(m.alarms, {
+          active: [{ signal: 'fault:LT-101', sinceTime: 26, sinceUtc: ago(240), priority: 2 }],
+        });
+      },
+      extra: [levelFault(true)],
+    },
+    act: async (page) => {
+      await expect(page.getByTestId('tag-LT-101')).toHaveAttribute('data-state', 'fault');
+    },
+  },
+  {
+    name: 'e06-atividade-encerrada',
+    path: plantPath,
+    mock: { session: memberSession, refuse: 'activity-closed' },
+    act: async (page) => {
+      await expect(
+        page.getByRole('heading', { name: 'A atividade não está aberta' }),
+      ).toBeVisible();
     },
   },
   {

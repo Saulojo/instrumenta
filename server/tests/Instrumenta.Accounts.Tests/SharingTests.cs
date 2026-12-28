@@ -40,7 +40,7 @@ public sealed class SharingTests(PostgresServer postgres)
     {
         HttpResponseMessage joined = await RedeemAsync(guest, (await CodeAsync(owner, plant, singleUse: true)).Code);
         Assert.Equal(HttpStatusCode.OK, joined.StatusCode);
-        Assert.Equal(plant, (await joined.Content.ReadFromJsonAsync<JoinedPlant>(Cancel))!.PlantId);
+        Assert.Equal((RedeemedKinds.Plant, plant), (await joined.Content.ReadFromJsonAsync<RedeemedCode>(Cancel))! is var opened ? (opened.Kind, opened.Id) : default);
     }
 
     private static async Task<SharingResponse> SharingAsync(HttpClient browser, Guid plant) =>

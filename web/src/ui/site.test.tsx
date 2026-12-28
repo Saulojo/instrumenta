@@ -23,6 +23,8 @@ const caldeira: ScenarioSummary = {
     inputRegisters: 6,
     diagnosticRegisters: 10,
   },
+  transmitters: ['LT-101', 'PT-101'],
+  disturbances: [{ input: 'FV-103_command', min: 0, max: 1, unit: '%', unitFactor: 100 }],
 };
 
 const plant = { id: 'p-1', scenarioId: 'caldeira' } as PlantSummary;

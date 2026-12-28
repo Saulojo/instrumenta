@@ -8,7 +8,17 @@ public sealed class SavedPlant
 
     public Guid Id { get; init; }
 
-    public Guid OwnerId { get; init; }
+    /// <summary>Quem criou; nulo numa planta de atividade, que é da atividade (D87).</summary>
+    public Guid? OwnerId { get; init; }
+
+    /// <summary>Atividade dona da planta; nula numa planta de uma conta.</summary>
+    public Guid? ActivityId { get; init; }
+
+    /// <summary>Aluno que recebeu a planta, numa atividade com uma planta por aluno.</summary>
+    public Guid? StudentId { get; init; }
+
+    /// <summary>Equipe que recebeu a planta, numa atividade com uma planta por equipe.</summary>
+    public Guid? TeamId { get; init; }
 
     public required string Name { get; set; }
 
@@ -32,6 +42,9 @@ public sealed class SavedPlant
     /// normalizaria os números, e o estado precisa voltar idêntico, bit a bit.
     /// </summary>
     public string? State { get; set; }
+
+    /// <summary>Última ação do professor que o estado gravado já tem (<see cref="ActivityInjection.Sequence"/>, D92).</summary>
+    public long InjectionCursor { get; set; }
 
     /// <summary>Hash do estado gravado, o mesmo que está dentro de <see cref="State"/>.</summary>
     public string? StateHash { get; set; }

@@ -36,9 +36,9 @@ E0  Fundação e CI         EN  Nome Instrumenta       E14 3D e 1ª pessoa      
 E1  Núcleo numérico       E10 Contas e plantas       E15 Modelo realista        E22 Editor Ladder
 E2  PoC HART serial ◆     E11 Compartilhamento       E16 Núcleo HART            E23 Editor FBD
 E3  Motor de cenários     E12 Turmas/professor       E17 HART serial/PACTware
-E4  I/O e formatos        E9C Hospedagem permanente  E18 Config. HART web
-E5  Tempo real            E13 Abertura pública       E19 VR (WebXR)
-E6  Modbus por planta                                E20 Efeitos visuais
+E4  I/O e formatos        E12B Compactar ensaios     E18 Config. HART web
+E5  Tempo real            E9C Hospedagem permanente  E19 VR (WebXR)
+E6  Modbus por planta     E13 Abertura pública       E20 Efeitos visuais
 E7  WebSocket e IHM
 E8  Config. e monitor
 E9  Implantação (9A)
@@ -579,17 +579,45 @@ Ao fim da Fase 2, qualquer pessoa, de qualquer lugar, cria conta (ou entra como 
 
 **Validação**
 
-- [ ] Com 30 plantas numa turma (alunos simulados), o painel atualiza em até 2 s sem passar a meta de CPU.
-- [ ] Uma falha injetada em todas as plantas chega a todas em até 1 s.
-- [ ] Alunos de outra turma e plantas pessoais não aparecem no painel.
-- [ ] A exportação gera um arquivo por planta, com o nome do aluno ou da equipe.
-- [ ] Playwright: criar turma, aluno entrar, criar atividade, professor injetar falha e aluno ver o alarme.
+- [x] Com 30 plantas numa turma (alunos simulados), o painel atualiza em até 2 s sem passar a meta de CPU. *(`simrun carga-turma`: na VM, até 1.010 ms e 35% de um núcleo com o servidor em uso; logo depois de subir, 54,6%.)*
+- [x] Uma falha injetada em todas as plantas chega a todas em até 1 s. *(Até 161 ms na VM, lida por 30 mestres Modbus.)*
+- [x] Alunos de outra turma e plantas pessoais não aparecem no painel. *(`ActivityPanelTests`, em cada rota e nos dois WebSockets.)*
+- [x] A exportação gera um arquivo por planta, com o nome do aluno ou da equipe. *(`ActivityPanelTests` e o ensaio com 30 alunos.)*
+- [x] Playwright: criar turma, aluno entrar, criar atividade, professor injetar falha e aluno ver o alarme. *(`web/e2e/classes.spec.ts`, com três navegadores e um mestre Modbus.)*
+
+### Etapa 12B — Compactação dos ensaios gravados
+
+*(Criada em 28/12/2026, a pedido do autor: medido na Etapa 12, cada planta grava uns 18 MB por hora, cerca de 1 GB por aula de 2 horas com 30 alunos.)*
+
+**Objetivo:** os ensaios terminados ocupam menos disco, sem mudar nada para quem os baixa.
+
+**Depende de:** Etapa 12.
+
+**Escopo**
+
+- Um ensaio terminado é compactado (gzip) em segundo plano, um por vez, para não disputar CPU quando uma turma inteira encerra. O que está sendo gravado continua em CSV comum.
+- O CSV original só é apagado depois que o compactado está completo e conferido. Uma queda no meio não perde o ensaio: o servidor retoma ao subir.
+- Baixar um ensaio, o ZIP da turma e o CSV do aluno com a atividade aberta descompactam na hora. "Ensaios gravados" continua mostrando o tamanho do CSV.
+- Excluir a planta, a conta, a atividade ou a turma, e o limite de ensaios por planta, apagam também os compactados. O nome de um ensaio novo não repete o de um compactado.
+- Os ensaios que já existem são compactados depois da atualização.
+- Roteiro em `docs/implantacao.md` para voltar a uma versão anterior, que não abre os compactados.
+
+**Fora do escopo:** mudar o formato da gravação; prazo de retenção dos ensaios.
+
+**Validação**
+
+- [ ] O CSV baixado de um ensaio compactado é idêntico, byte a byte (SHA-256), ao original, e a reprodução gera a mesma cópia; o mesmo vale para cada arquivo do ZIP da turma.
+- [ ] Os ensaios de uma turma ocupam no máximo 40% do tamanho original (medido com `simrun carga-turma`).
+- [ ] Encerrar uma atividade com 30 plantas não atrasa as outras: atraso do passo p99 abaixo de 5 ms durante a compactação, medido na VM.
+- [ ] Depois de excluir uma conta, uma planta ou uma turma, nenhum arquivo de ensaio dela resta no disco, compactado ou não.
+- [ ] Servidor interrompido no meio da compactação: ao subir, nenhum ensaio se perdeu nem ficou em dobro.
+- [ ] Na VM, os ensaios de antes da atualização continuam baixando, e a volta à versão anterior foi ensaiada pelo roteiro.
 
 ### Etapa 13 — Abertura pública (Marco 2)
 
 **Objetivo:** o site pronto para qualquer pessoa, em três idiomas, com limites que protegem o servidor.
 
-**Depende de:** Etapa 12 e Etapa 9C (o site precisa estar na hospedagem permanente antes de abrir ao público).
+**Depende de:** Etapas 12 e 12B, e Etapa 9C (o site precisa estar na hospedagem permanente antes de abrir ao público).
 
 **Escopo**
 

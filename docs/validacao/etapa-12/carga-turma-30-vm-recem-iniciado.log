@@ -1,0 +1,14 @@
+(Copiado da saída do terminal: o relatório JSON desta rodada foi sobrescrito pela seguinte.)
+Servidor: http://127.0.0.1:5480/ (Ubuntu 24.04.5 LTS, X64, 2 processadores)
+30 alunos, cada um com planta, página e mestre; 45.7 s medidos; 27764 varreduras, 0 erros
+Todos abriram a planta ao mesmo tempo em 981 ms
+Painel: 45 mensagens, intervalo máx. 1310 ms, 9.4 kB cada
+Laço: atraso p99 1.51 ms, máx. 35.42 ms; 0 ciclos descartados; memória do processo 252 MB
+ZIP: 30 arquivos, 2.7 MB em 296 ms; gravação de 17.6 MB por hora por planta
+Retirar de todas: p50 43 ms, máx. 77 ms
+
+[OK] mudança numa planta até o painel: p50 771 ms, máx. 988 ms em 42 medidas (meta <= 2000 ms)
+[FALHOU] CPU do servidor: 54.6 % de um núcleo (meta < 50 %)
+[OK] injeção em todas até o último mestre ler a falha: p50 45 ms, máx. 161 ms em 5 rodadas de 30 plantas (meta <= 1000 ms)
+[OK] um arquivo por planta, com o nome do aluno
+[OK] nenhum mestre caiu

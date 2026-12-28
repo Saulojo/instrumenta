@@ -77,6 +77,15 @@ export function describeLogEntry(
     case 'invite-revoked':
       key = `${key}-${args.by ?? 'code'}`;
       break;
+    case 'fault-injected':
+    case 'fault-removed':
+    case 'fault-ended':
+      args.fault = translateDynamic(t, `faults.kinds.${args.fault ?? ''}`, args.fault ?? '');
+      if (args.seconds !== undefined) {
+        key = 'log.kinds.fault-injected-timed';
+        args.seconds = t('log.seconds', { value: plainNumber(language, Number(args.seconds)) });
+      }
+      break;
     case 'input-forced':
     case 'input-released': {
       const area = args.area ?? '';

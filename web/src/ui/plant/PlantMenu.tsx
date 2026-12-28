@@ -1,4 +1,13 @@
-import { ChevronDown, ExternalLink, House, LayoutList, LogIn, Pencil, Plus } from 'lucide-react';
+import {
+  ChevronDown,
+  ExternalLink,
+  GraduationCap,
+  House,
+  LayoutList,
+  LogIn,
+  Pencil,
+  Plus,
+} from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Menu, type MenuEntry } from '../../design/components';
@@ -7,7 +16,7 @@ import { Icon } from '../../design/Icon';
 import { useTheme } from '../../design/theme';
 import { AccountsStatuses, type AccountSummary } from '../../net/contracts.generated';
 import { useSession } from '../../net/session';
-import { docsPath, loginPath, plantsPath, scenariosPath } from '../links';
+import { classesPath, docsPath, loginPath, plantsPath, scenariosPath } from '../links';
 import { navigate } from '../navigation';
 import { themeMenuItems } from '../shell/ThemeMenu';
 
@@ -20,14 +29,16 @@ export interface PlantMenuProps {
   account: AccountSummary | null;
   /** Renomear: só numa planta salva. */
   onRename?: (() => void) | undefined;
+  /** Se a planta fica salva ao sair; o padrão é a que se pode renomear. */
+  saved?: boolean | undefined;
 }
 
 /**
  * Menu da planta (T24), no nome da planta na barra de abas: sair (para Minhas plantas ou o início), abrir outra
- * planta, renomear a planta salva, entrar, ajuda e tema. Avisa que sair não desliga a planta. Turmas e
- * idioma entram com as Etapas 12 e 13.
+ * planta, turmas, renomear a planta salva, entrar, ajuda e tema. Avisa que sair não desliga a planta. O idioma
+ * entra com a Etapa 13.
  */
-export function PlantMenu({ name, scenarioName, port, account, onRename }: PlantMenuProps) {
+export function PlantMenu({ name, scenarioName, port, account, onRename, saved }: PlantMenuProps) {
   const { t } = useTranslation();
   const { preference } = useTheme();
   const session = useSession();
@@ -52,6 +63,16 @@ export function PlantMenu({ name, scenarioName, port, account, onRename }: Plant
       icon: Plus,
       onSelect: () => navigate(scenariosPath),
     },
+    ...(account
+      ? [
+          {
+            id: 'classes',
+            label: t('nav.classes'),
+            icon: GraduationCap,
+            onSelect: () => navigate(classesPath),
+          },
+        ]
+      : []),
     ...(session?.accounts === AccountsStatuses.enabled && !account
       ? [
           {
@@ -118,7 +139,7 @@ export function PlantMenu({ name, scenarioName, port, account, onRename }: Plant
             }}
           />
           <p className="plant-menu__hint">
-            {onRename ? t('plantBar.leaveSavedHint') : t('plantBar.leaveHint')}
+            {(saved ?? Boolean(onRename)) ? t('plantBar.leaveSavedHint') : t('plantBar.leaveHint')}
           </p>
         </div>
       )}

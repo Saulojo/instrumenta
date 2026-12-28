@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Instrumenta.Core.Scenarios;
 
 namespace Instrumenta.IO;
@@ -19,6 +20,10 @@ namespace Instrumenta.IO;
 /// <param name="LastHeartbeat">Último heartbeat visto pelo watchdog.</param>
 /// <param name="StaleSteps">Passos seguidos sem mudança do heartbeat.</param>
 /// <param name="WatchdogTripped">Se o watchdog estava disparado.</param>
+/// <param name="FaultStates">
+/// Andamento de cada falha; nulo se nenhum transmissor está em falha. Fica fora do JSON quando nulo: os estados e as
+/// gravações de antes da Etapa 12 não têm o campo, e a reprodução deles precisa repetir o texto igual.
+/// </param>
 public sealed record PlantIoCheckpoint(
     PlantCheckpoint Plant,
     IReadOnlyList<bool> Coils,
@@ -32,4 +37,5 @@ public sealed record PlantIoCheckpoint(
     IReadOnlyList<TransmitterFault> Faults,
     ushort LastHeartbeat,
     int StaleSteps,
-    bool WatchdogTripped);
+    bool WatchdogTripped,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<TransmitterFaultState?>? FaultStates = null);

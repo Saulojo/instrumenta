@@ -39,6 +39,9 @@ public enum SettingsUpdateResult
 
     /// <summary>A planta não está rodando nem pausada.</summary>
     PlantNotRunning,
+
+    /// <summary>O professor desligou o bloco de diagnóstico na atividade (D90); nada mudou.</summary>
+    DiagnosticsLocked,
 }
 
 /// <summary>

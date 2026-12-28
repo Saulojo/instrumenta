@@ -25,7 +25,7 @@ internal static class IoMapApi
 
     private static IResult GetJson(Guid id, HttpContext context, PlantDirectory directory)
     {
-        if (directory.Find(Caller.Of(context), id) is not { } plant)
+        if (directory.View(Caller.Of(context), id) is not { } plant)
         {
             return SimulationApi.PlantNotFound();
         }
@@ -36,7 +36,7 @@ internal static class IoMapApi
 
     private static IResult GetCsv(Guid id, HttpContext context, PlantDirectory directory)
     {
-        if (directory.Find(Caller.Of(context), id) is not { } plant)
+        if (directory.View(Caller.Of(context), id) is not { } plant)
         {
             return SimulationApi.PlantNotFound();
         }

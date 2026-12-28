@@ -47,6 +47,15 @@ internal sealed record PlantOptions
 
     /// <summary>Tentativas de código por conta e por minuto: contra tentativa e erro (D81).</summary>
     public int CodeAttemptsPerMinute { get; init; } = 10;
+
+    /// <summary>Turmas criadas por uma conta (D95).</summary>
+    public int ClassesPerAccount { get; init; } = 10;
+
+    /// <summary>Alunos por turma (D95).</summary>
+    public int StudentsPerClass { get; init; } = 60;
+
+    /// <summary>Atividades por turma (D95).</summary>
+    public int ActivitiesPerClass { get; init; } = 20;
 }
 
 /// <summary>
@@ -69,7 +78,10 @@ internal sealed record Caller(Guid? AccountId, string? Name, string? VisitorKey,
 
     public static string AccountKey(Guid accountId) => $"{AccountPrefix}{accountId:N}";
 
-    /// <summary>Conta dona de uma planta em execução; nula se a planta é de visitante.</summary>
+    /// <summary>Dono das plantas de uma atividade: nenhuma conta (D87).</summary>
+    public static string ActivityKey(Guid activityId) => $"activity:{activityId:N}";
+
+    /// <summary>Conta dona de uma planta em execução; nula se a planta é de visitante ou de uma atividade.</summary>
     public static Guid? AccountOf(PlantInstance plant) =>
         plant.OwnerId is string owner ? AccountOf(owner) : null;
 
@@ -86,6 +98,10 @@ internal sealed record Caller(Guid? AccountId, string? Name, string? VisitorKey,
 
     /// <summary>Se quem pede criou a planta ou recebeu acesso a ela.</summary>
     public bool CanUse(PlantInstance plant) => Owns(plant) || (AccountId is Guid id && HasAccess(plant, id));
+
+    /// <summary>Se quem pede é o professor da turma da planta, que a vê sem comandar (D91).</summary>
+    public bool CanObserve(PlantInstance plant) =>
+        AccountId is Guid id && plant.Activity?.ObserverId == AccountKey(id) && !CanUse(plant);
 
     /// <summary>Se quem pede criou a planta.</summary>
     public bool Owns(PlantInstance plant) =>

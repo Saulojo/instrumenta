@@ -80,6 +80,158 @@ namespace Instrumenta.Accounts.Data.Migrations
                     b.ToTable("accounts", (string)null);
                 });
 
+            modelBuilder.Entity("Instrumenta.Accounts.Data.ActivityInjection", b =>
+                {
+                    b.Property<long>("Sequence")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Sequence"));
+
+                    b.Property<Guid>("ActivityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Announced")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double?>("DurationSeconds")
+                        .HasColumnType("double precision");
+
+                    b.Property<string>("Fault")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Input")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid?>("PlantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Signal")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<double?>("Value")
+                        .HasColumnType("double precision");
+
+                    b.HasKey("Sequence");
+
+                    b.HasIndex("ActivityId");
+
+                    b.HasIndex("PlantId");
+
+                    b.ToTable("activity_injections", (string)null);
+                });
+
+            modelBuilder.Entity("Instrumenta.Accounts.Data.ClassActivity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClassId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ClosesUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("DiagnosticsEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Fault")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<bool>("FaultAnnounced")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("FaultSignal")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Format")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<DateTimeOffset?>("OpensUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("PerTeam")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("ScenarioId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<bool>("WatchdogEnabled")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClassId");
+
+                    b.ToTable("activities", (string)null);
+                });
+
+            modelBuilder.Entity("Instrumenta.Accounts.Data.ClassStudent", b =>
+                {
+                    b.Property<Guid>("ClassId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("JoinedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("TeamId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("ClassId", "AccountId");
+
+                    b.HasIndex("AccountId");
+
+                    b.HasIndex("TeamId");
+
+                    b.ToTable("class_students", (string)null);
+                });
+
+            modelBuilder.Entity("Instrumenta.Accounts.Data.ClassTeam", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClassId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClassId");
+
+                    b.ToTable("class_teams", (string)null);
+                });
+
             modelBuilder.Entity("Instrumenta.Accounts.Data.PlantInvite", b =>
                 {
                     b.Property<Guid>("Id")
@@ -151,8 +303,14 @@ namespace Instrumenta.Accounts.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ActivityId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("CreatedUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("InjectionCursor")
+                        .HasColumnType("bigint");
 
                     b.Property<DateTimeOffset>("LastActivityUtc")
                         .HasColumnType("timestamp with time zone");
@@ -168,7 +326,7 @@ namespace Instrumenta.Accounts.Data.Migrations
                     b.Property<decimal>("NoiseSeed")
                         .HasColumnType("numeric(20,0)");
 
-                    b.Property<Guid>("OwnerId")
+                    b.Property<Guid?>("OwnerId")
                         .HasColumnType("uuid");
 
                     b.Property<bool>("Record")
@@ -189,11 +347,30 @@ namespace Instrumenta.Accounts.Data.Migrations
                     b.Property<DateTimeOffset?>("StateUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("StudentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TeamId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("OwnerId");
 
-                    b.ToTable("plants", (string)null);
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("TeamId");
+
+                    b.HasIndex("ActivityId", "StudentId")
+                        .IsUnique();
+
+                    b.HasIndex("ActivityId", "TeamId")
+                        .IsUnique();
+
+                    b.ToTable("plants", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_plants_owner", "num_nonnulls(\"OwnerId\", \"ActivityId\") = 1 AND num_nonnulls(\"StudentId\", \"TeamId\") = num_nonnulls(\"ActivityId\")");
+                        });
                 });
 
             modelBuilder.Entity("Instrumenta.Accounts.Data.SavedTrial", b =>
@@ -227,6 +404,42 @@ namespace Instrumenta.Accounts.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("trials", (string)null);
+                });
+
+            modelBuilder.Entity("Instrumenta.Accounts.Data.SchoolClass", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<DateTimeOffset>("CreatedUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<Guid>("TeacherId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Term")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("TeacherId");
+
+                    b.ToTable("classes", (string)null);
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>
@@ -293,6 +506,58 @@ namespace Instrumenta.Accounts.Data.Migrations
                     b.ToTable("account_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("Instrumenta.Accounts.Data.ActivityInjection", b =>
+                {
+                    b.HasOne("Instrumenta.Accounts.Data.ClassActivity", null)
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Instrumenta.Accounts.Data.SavedPlant", null)
+                        .WithMany()
+                        .HasForeignKey("PlantId")
+                        .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("Instrumenta.Accounts.Data.ClassActivity", b =>
+                {
+                    b.HasOne("Instrumenta.Accounts.Data.SchoolClass", null)
+                        .WithMany()
+                        .HasForeignKey("ClassId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Instrumenta.Accounts.Data.ClassStudent", b =>
+                {
+                    b.HasOne("Instrumenta.Accounts.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Instrumenta.Accounts.Data.SchoolClass", null)
+                        .WithMany()
+                        .HasForeignKey("ClassId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Instrumenta.Accounts.Data.ClassTeam", null)
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("Instrumenta.Accounts.Data.ClassTeam", b =>
+                {
+                    b.HasOne("Instrumenta.Accounts.Data.SchoolClass", null)
+                        .WithMany()
+                        .HasForeignKey("ClassId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Instrumenta.Accounts.Data.PlantInvite", b =>
                 {
                     b.HasOne("Instrumenta.Accounts.Data.Account", null)
@@ -325,11 +590,25 @@ namespace Instrumenta.Accounts.Data.Migrations
 
             modelBuilder.Entity("Instrumenta.Accounts.Data.SavedPlant", b =>
                 {
+                    b.HasOne("Instrumenta.Accounts.Data.ClassActivity", null)
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("Instrumenta.Accounts.Data.Account", null)
                         .WithMany()
                         .HasForeignKey("OwnerId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Instrumenta.Accounts.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Instrumenta.Accounts.Data.ClassTeam", null)
+                        .WithMany()
+                        .HasForeignKey("TeamId")
+                        .OnDelete(DeleteBehavior.Cascade);
                 });
 
             modelBuilder.Entity("Instrumenta.Accounts.Data.SavedTrial", b =>
@@ -337,6 +616,15 @@ namespace Instrumenta.Accounts.Data.Migrations
                     b.HasOne("Instrumenta.Accounts.Data.SavedPlant", null)
                         .WithMany("Trials")
                         .HasForeignKey("PlantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Instrumenta.Accounts.Data.SchoolClass", b =>
+                {
+                    b.HasOne("Instrumenta.Accounts.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("TeacherId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

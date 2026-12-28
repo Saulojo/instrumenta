@@ -95,6 +95,18 @@ public static class PlantEventKinds
 
     /// <summary>Quem criou a planta removeu alguém. Argumentos: <c>person</c>, <c>author</c>.</summary>
     public const string PersonRemoved = "person-removed";
+
+    /// <summary>
+    /// Falha de instrumento injetada (D89). Argumentos: <c>signal</c>, <c>fault</c>, <c>seconds</c> (se tem prazo) e
+    /// <c>author</c>. Sem aviso ao aluno, o evento é restrito, como os dois seguintes.
+    /// </summary>
+    public const string FaultInjected = "fault-injected";
+
+    /// <summary>Falha retirada. Argumentos: <c>signal</c>, <c>fault</c>, <c>author</c>.</summary>
+    public const string FaultRemoved = "fault-removed";
+
+    /// <summary>Falha que chegou ao fim do prazo. Argumentos: <c>signal</c>, <c>fault</c>.</summary>
+    public const string FaultEnded = "fault-ended";
 }
 
 /// <summary>Nomes das configurações em <see cref="PlantEventKinds.SettingChanged"/>.</summary>
@@ -123,6 +135,7 @@ public readonly record struct PlantEventArgument(string Name, string Value);
 /// <param name="TimeUtc">Última ocorrência.</param>
 /// <param name="Count">Ocorrências agrupadas.</param>
 /// <param name="Arguments">Argumentos, na ordem em que foram dados.</param>
+/// <param name="Restricted">Se só quem observa a planta pode ver: uma falha sem aviso ao aluno (D89).</param>
 public sealed record PlantEvent(
     long Id,
     long Sequence,
@@ -130,7 +143,8 @@ public sealed record PlantEvent(
     DateTimeOffset FirstUtc,
     DateTimeOffset TimeUtc,
     int Count,
-    IReadOnlyList<PlantEventArgument> Arguments);
+    IReadOnlyList<PlantEventArgument> Arguments,
+    bool Restricted = false);
 
 /// <summary>
 /// Log de uma planta (RF05): os eventos do Modbus e as ações das pessoas, com o autor (Etapa 11). Vale só para a
@@ -200,7 +214,10 @@ public sealed class PlantEventLog
     }
 
     /// <summary>Registra um evento e o devolve (o mesmo, com mais uma ocorrência, se foi agrupado).</summary>
-    public PlantEvent Add(string kind, params ReadOnlySpan<PlantEventArgument> arguments)
+    public PlantEvent Add(string kind, params ReadOnlySpan<PlantEventArgument> arguments) => Record(kind, restricted: false, arguments);
+
+    /// <summary>O mesmo, com a marca de <see cref="PlantEvent.Restricted"/>.</summary>
+    public PlantEvent Record(string kind, bool restricted, params ReadOnlySpan<PlantEventArgument> arguments)
     {
         ArgumentException.ThrowIfNullOrEmpty(kind);
         PlantEventArgument[] args = arguments.ToArray();
@@ -223,7 +240,7 @@ public sealed class PlantEventLog
                 return last.Value;
             }
 
-            var entry = new PlantEvent(++_nextId, sequence, kind, now, now, 1, args);
+            var entry = new PlantEvent(++_nextId, sequence, kind, now, now, 1, args, restricted);
             _events.AddLast(entry);
             bool communication = Communication.Contains(kind);
             _communicationCount += communication ? 1 : 0;

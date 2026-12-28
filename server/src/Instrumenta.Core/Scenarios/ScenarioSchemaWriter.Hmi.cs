@@ -21,6 +21,15 @@ public static partial class ScenarioSchemaWriter
         writer.WriteStartObject("properties");
         WriteArrayOf(writer, "disturbances", "disturbance", "Entradas externas que o operador muda pela IHM. Não podem ser comandadas pelo mapa Modbus.");
         WriteArrayOf(writer, "alarms", "alarm", "Saídas externas que, ativas (≥ 0,5), aparecem como alarme.");
+        writer.WriteStartObject("overview");
+        writer.WriteString("type", "array");
+        writer.WriteNumber("maxItems", 4);
+        writer.WriteBoolean("uniqueItems", true);
+        writer.WriteStartObject("items");
+        writer.WriteString("type", "string");
+        writer.WriteEndObject();
+        writer.WriteString("description", "Medições que o painel da turma mostra em cada planta: sinais dos input registers. Sem o campo, os dois primeiros.");
+        writer.WriteEndObject();
         writer.WriteEndObject();
         writer.WriteEndObject();
 
