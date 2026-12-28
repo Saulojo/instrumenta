@@ -41,6 +41,8 @@ public sealed class PlantIo
     private readonly double[] _lrv;
     private readonly double[] _urv;
     private readonly TransmitterFault[] _faults;
+    private readonly TransmitterFaultState?[] _faultStates;
+    private readonly (TransmitterFault Fault, long? Steps)?[] _pendingFaults;
     private readonly Dictionary<int, int> _inputRegisterIndexes = [];
 
     private IoSettings _settings;
@@ -48,6 +50,7 @@ public sealed class PlantIo
     private ushort _lastHeartbeat;
     private int _staleSteps;
     private bool _watchdogTripped;
+    private long _faultVersion;
 
     /// <param name="plant">Planta montada de um cenário com a seção <c>io</c>.</param>
     /// <param name="settings">Configurações iniciais; por padrão, 0–27648, watchdog desligado e o tempo limite do cenário.</param>
@@ -84,6 +87,8 @@ public sealed class PlantIo
         _lrv = new double[count];
         _urv = new double[count];
         _faults = new TransmitterFault[count];
+        _faultStates = new TransmitterFaultState?[count];
+        _pendingFaults = new (TransmitterFault, long?)?[count];
         for (int i = 0; i < count; i++)
         {
             AnalogPoint point = Map.InputRegisters[i];
@@ -337,12 +342,90 @@ public sealed class PlantIo
         }
     }
 
-    /// <summary>Põe ou tira um transmissor em falha (corrente de 3,6 ou 21 mA).</summary>
-    public void SetFault(int address, TransmitterFault fault)
+    /// <summary>Quanto a medição se afasta por minuto na deriva, como fração da faixa (D89).</summary>
+    public const double DriftPerMinute = 0.01;
+
+    /// <summary>
+    /// Põe um transmissor em falha ou, com <see cref="TransmitterFault.None"/>, o conserta (D89); vale a partir do
+    /// passo seguinte. Pôr a mesma falha de novo a recomeça.
+    /// </summary>
+    /// <param name="address">Endereço do sinal no cenário; precisa ser de um transmissor.</param>
+    /// <param name="fault">Falha.</param>
+    /// <param name="durationSeconds">Tempo simulado até a falha acabar sozinha; nulo para durar até ser retirada.</param>
+    public void SetFault(int address, TransmitterFault fault, double? durationSeconds = null)
+    {
+        if (!Enum.IsDefined(fault))
+        {
+            throw new ArgumentOutOfRangeException(nameof(fault), fault, "Falha desconhecida.");
+        }
+
+        if (durationSeconds is double seconds && (!double.IsFinite(seconds) || seconds <= 0.0))
+        {
+            throw new ArgumentOutOfRangeException(nameof(durationSeconds), seconds, "A duração deve ser finita e maior que zero.");
+        }
+
+        lock (_sync)
+        {
+            int index = InputRegisterIndex(address);
+            if (!Map.InputRegisters[index].IsTransmitter)
+            {
+                throw new ArgumentException($"O sinal '{Map.InputRegisters[index].Signal}' não é de um transmissor.", nameof(address));
+            }
+
+            _pendingFaults[index] = (fault, durationSeconds is double s ? Math.Max(1, (long)Math.Ceiling((s / Plant.Clock.StepSeconds) - 1e-9)) : null);
+        }
+    }
+
+    /// <summary>Falhas em vigor (as pedidas entram no passo seguinte), na ordem do mapa.</summary>
+    public IReadOnlyList<ActiveTransmitterFault> GetFaults()
     {
         lock (_sync)
         {
-            _faults[InputRegisterIndex(address)] = fault;
+            var active = new List<ActiveTransmitterFault>();
+            for (int i = 0; i < _faults.Length; i++)
+            {
+                if (_faults[i] != TransmitterFault.None)
+                {
+                    active.Add(new ActiveTransmitterFault(Map.InputRegisters[i].Signal, _faults[i], _faultStates[i]!.RemainingSteps * Plant.Clock.StepSeconds));
+                }
+            }
+
+            return active;
+        }
+    }
+
+    /// <summary>Muda a cada falha que entra ou sai de vigor, também quando ela acaba sozinha.</summary>
+    public long FaultVersion
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _faultVersion;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Saídas externas como os instrumentos as mostram, na ordem do cenário e na unidade da planta: a de um transmissor
+    /// em falha é a leitura errada dele (D89), e as outras são as da planta. Não considera os valores forçados (D57).
+    /// </summary>
+    public void CopyReadings(Span<double> outputs)
+    {
+        for (int k = 0; k < outputs.Length; k++)
+        {
+            outputs[k] = Plant.GetOutput(k);
+        }
+
+        lock (_sync)
+        {
+            for (int i = 0; i < _faults.Length; i++)
+            {
+                if (_faults[i] != TransmitterFault.None)
+                {
+                    outputs[Map.InputRegisters[i].PlantIndex] = Reading(i);
+                }
+            }
         }
     }
 
@@ -383,6 +466,7 @@ public sealed class PlantIo
     {
         lock (_sync)
         {
+            ApplyPendingFaults();
             var coils = new bool[Image.CoilCount];
             var holding = new ushort[Image.HoldingRegisterCount];
             Image.CopyCommands(coils, holding);
@@ -399,7 +483,8 @@ public sealed class PlantIo
                 [.. _faults],
                 _lastHeartbeat,
                 _staleSteps,
-                _watchdogTripped);
+                _watchdogTripped,
+                _faultStates.Any(f => f is not null) ? [.. _faultStates] : null);
         }
     }
 
@@ -416,7 +501,8 @@ public sealed class PlantIo
             || checkpoint.ForcedInputRegisters.Count != _forcedInputRegisters.Length
             || checkpoint.Lrv.Count != _lrv.Length
             || checkpoint.Urv.Count != _urv.Length
-            || checkpoint.Faults.Count != _faults.Length)
+            || checkpoint.Faults.Count != _faults.Length
+            || (checkpoint.FaultStates is { } states && states.Count != _faults.Length))
         {
             throw new CheckpointMismatchException($"o mapa de I/O do estado salvo não corresponde ao do cenário '{Plant.Definition.Id}'.");
         }
@@ -458,8 +544,11 @@ public sealed class PlantIo
                 _lrv[i] = checkpoint.Lrv[i];
                 _urv[i] = checkpoint.Urv[i];
                 _faults[i] = checkpoint.Faults[i];
+                _faultStates[i] = _faults[i] == TransmitterFault.None ? null : checkpoint.FaultStates?[i] ?? new TransmitterFaultState(0, null, 0.0);
+                _pendingFaults[i] = null;
             }
 
+            _faultVersion++;
             _lastHeartbeat = checkpoint.LastHeartbeat;
             _staleSteps = checkpoint.StaleSteps;
             _watchdogTripped = checkpoint.WatchdogTripped;
@@ -487,7 +576,14 @@ public sealed class PlantIo
     /// estão na imagem. Os comandos são escritos na imagem já no formato de <paramref name="settings"/>, que
     /// passa a valer neste passo sem regravar os comandos (D31 não se aplica: eles já estão no formato novo).
     /// </summary>
-    public void StepWithCommands(ReadOnlySpan<bool> coils, ReadOnlySpan<ushort> holdingRegisters, IoSettings settings)
+    /// <param name="coils">Coils.</param>
+    /// <param name="holdingRegisters">Holding registers brutos.</param>
+    /// <param name="settings">Configurações deste passo.</param>
+    /// <param name="faults">
+    /// Falha de cada sinal analógico neste passo, na ordem do mapa; vazio para não mexer nas falhas.
+    /// </param>
+    public void StepWithCommands(
+        ReadOnlySpan<bool> coils, ReadOnlySpan<ushort> holdingRegisters, IoSettings settings, ReadOnlySpan<TransmitterFault> faults = default)
     {
         ArgumentNullException.ThrowIfNull(settings);
         if (coils.Length != Image.CoilCount || holdingRegisters.Length != Image.HoldingRegisterCount)
@@ -501,6 +597,14 @@ public sealed class PlantIo
         ushort[] holdingValues = holdingRegisters.ToArray();
         lock (_sync)
         {
+            for (int i = 0; i < faults.Length; i++)
+            {
+                if (faults[i] != _faults[i])
+                {
+                    _pendingFaults[i] = (faults[i], null);
+                }
+            }
+
             _pendingSettings = null;
             ApplySettings(settings, rewriteCommands: false);
             Image.RewriteCommands((coilArea, holdingArea) =>
@@ -519,6 +623,8 @@ public sealed class PlantIo
         lock (_sync)
         {
             ApplyPendingSettings();
+            ApplyPendingFaults();
+            AdvanceFaults();
             Image.CopyCommands(_coils, _holdingRegisters);
 
             foreach (DigitalPoint point in Map.Coils)
@@ -543,15 +649,23 @@ public sealed class PlantIo
                 }
             }
 
-            LatchObserver?.OnCommandsLatched(Plant.Clock.StepCount, _coils, _holdingRegisters, _settings);
+            LatchObserver?.OnCommandsLatched(Plant.Clock.StepCount, _coils, _holdingRegisters, _settings, _faults);
         }
     }
 
     /// <summary>
-    /// Publica de novo as medições da planta como estão, sem avançar (planta pausada): um valor forçado ou liberado
-    /// aparece já para o mestre. Chame entre dois passos, sob a mesma trava que protege <see cref="Step"/>.
+    /// Publica de novo as medições da planta como estão, sem avançar (planta pausada): um valor forçado ou liberado, ou
+    /// uma falha, aparece já para o mestre. Chame entre dois passos, sob a mesma trava que protege <see cref="Step"/>.
     /// </summary>
-    public void RepublishInputs() => PublishInputs();
+    public void RepublishInputs()
+    {
+        lock (_sync)
+        {
+            ApplyPendingFaults();
+        }
+
+        PublishInputs();
+    }
 
     /// <summary>Fase 3 do passo: converte as saídas da planta e publica na imagem.</summary>
     internal void PublishInputs()
@@ -591,9 +705,9 @@ public sealed class PlantIo
                 {
                     milliamps = _faults[i] switch
                     {
-                        TransmitterFault.Low => CurrentLoop.FaultLowMilliamps,
-                        TransmitterFault.High => CurrentLoop.FaultHighMilliamps,
-                        _ => CurrentLoop.Saturate(CurrentLoop.ToMilliamps(Plant.GetOutput(point.PlantIndex), lrv, urv)),
+                        TransmitterFault.OpenSensor => CurrentLoop.FaultLowMilliamps,
+                        TransmitterFault.Electronics => CurrentLoop.FaultHighMilliamps,
+                        _ => CurrentLoop.Saturate(CurrentLoop.ToMilliamps(Reading(i), lrv, urv)),
                     };
                 }
 
@@ -696,6 +810,64 @@ public sealed class PlantIo
         {
             double milliamps = CurrentLoop.ToMilliamps(value, point.Lrv, point.Urv);
             holdingRegisters[register] = AnalogCodec.ToRegister(AnalogCodec.MilliampsToCounts(milliamps, settings.Format));
+        }
+    }
+
+    /// <summary>Leitura do transmissor na unidade da planta, com o efeito da falha. Chame sob a trava.</summary>
+    private double Reading(int index)
+    {
+        double actual = Plant.GetOutput(Map.InputRegisters[index].PlantIndex);
+        double span = _urv[index] - _lrv[index];
+        return _faults[index] switch
+        {
+            TransmitterFault.OpenSensor => CurrentLoop.FromMilliamps(CurrentLoop.FaultLowMilliamps, _lrv[index], _urv[index]),
+            TransmitterFault.Electronics => CurrentLoop.FromMilliamps(CurrentLoop.FaultHighMilliamps, _lrv[index], _urv[index]),
+            TransmitterFault.Drift => actual + (span * DriftPerMinute * (_faultStates[index]!.Steps * Plant.Clock.StepSeconds / 60.0)),
+            TransmitterFault.Stuck => _faultStates[index]!.HeldValue,
+            _ => actual,
+        };
+    }
+
+    private void ApplyPendingFaults()
+    {
+        for (int i = 0; i < _pendingFaults.Length; i++)
+        {
+            if (_pendingFaults[i] is not var (fault, steps))
+            {
+                continue;
+            }
+
+            // Trava no que ele mostrava. Vindo de uma corrente de falha, não havia medição: vale a da planta.
+            double held = _faults[i] is TransmitterFault.Drift or TransmitterFault.Stuck
+                ? Reading(i)
+                : Plant.GetOutput(Map.InputRegisters[i].PlantIndex);
+            _pendingFaults[i] = null;
+            _faults[i] = fault;
+            _faultStates[i] = fault == TransmitterFault.None ? null : new TransmitterFaultState(0, steps, held);
+            _faultVersion++;
+        }
+    }
+
+    /// <summary>Conta um passo em cada falha e tira a que chegou ao fim do prazo (tempo simulado, como o watchdog, D32).</summary>
+    private void AdvanceFaults()
+    {
+        for (int i = 0; i < _faults.Length; i++)
+        {
+            if (_faultStates[i] is not { } state)
+            {
+                continue;
+            }
+
+            if (state.RemainingSteps == 0)
+            {
+                _faults[i] = TransmitterFault.None;
+                _faultStates[i] = null;
+                _faultVersion++;
+            }
+            else
+            {
+                _faultStates[i] = state with { Steps = state.Steps + 1, RemainingSteps = state.RemainingSteps - 1 };
+            }
         }
     }
 

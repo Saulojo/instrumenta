@@ -5,8 +5,12 @@ namespace Instrumenta.IO;
 /// <summary>Ponto digital do mapa, já ligado ao índice da entrada ou saída externa da planta.</summary>
 public sealed record DigitalPoint(int Address, string Signal, int PlantIndex);
 
-/// <summary>Ponto analógico do mapa, já ligado ao índice da entrada ou saída externa da planta.</summary>
-public sealed record AnalogPoint(int Address, string Signal, int PlantIndex, double Lrv, double Urv, string Unit, double UnitFactor);
+/// <summary>
+/// Ponto analógico do mapa, já ligado ao índice da entrada ou saída externa da planta. <paramref name="IsTransmitter"/>
+/// diz se é a medição de um transmissor, que pode falhar (D89); a posição de uma válvula, por exemplo, não é.
+/// </summary>
+public sealed record AnalogPoint(
+    int Address, string Signal, int PlantIndex, double Lrv, double Urv, string Unit, double UnitFactor, bool IsTransmitter = false);
 
 /// <summary>Valor do bloco de diagnóstico, ligado ao índice da saída externa da planta.</summary>
 public sealed record DiagnosticPoint(string Signal, int PlantIndex, string Unit, double UnitFactor);
@@ -156,7 +160,7 @@ public sealed class IoMap
             [.. io.Coils.Select(p => new DigitalPoint(p.Address, p.Signal, plant.InputIndex(p.Signal)))],
             [.. io.DiscreteInputs.Select(p => new DigitalPoint(p.Address, p.Signal, plant.OutputIndex(p.Signal)))],
             [.. io.HoldingRegisters.Select(p => new AnalogPoint(p.Address, p.Signal, plant.InputIndex(p.Signal), p.Lrv, p.Urv, p.Unit, p.UnitFactor))],
-            [.. io.InputRegisters.Select(p => new AnalogPoint(p.Address, p.Signal, plant.OutputIndex(p.Signal), p.Lrv, p.Urv, p.Unit, p.UnitFactor))],
+            [.. io.InputRegisters.Select(p => new AnalogPoint(p.Address, p.Signal, plant.OutputIndex(p.Signal), p.Lrv, p.Urv, p.Unit, p.UnitFactor, IsTransmitter(plant.Definition, p.Signal)))],
             io.Diagnostics?.Address,
             [.. (io.Diagnostics?.Values ?? []).Select(v => new DiagnosticPoint(v.Signal, plant.OutputIndex(v.Signal), v.Unit, v.UnitFactor))],
             io.Watchdog,
@@ -218,6 +222,13 @@ public sealed class IoMap
 
         static IoMapEntry Entry(ModbusArea area, int address, int length, string signal, string unit, IoPointKind kind, int index) =>
             new(area, address, ModbusAddress.Classic(area, address), length, signal, unit, kind, index);
+    }
+
+    private static bool IsTransmitter(ScenarioDefinition scenario, string output)
+    {
+        string from = scenario.Outputs.First(o => o.Name == output).From;
+        string component = from[..from.LastIndexOf('.')];
+        return scenario.Components.First(c => c.Id == component).Type == "transmitter";
     }
 
     private static int AnalogLength(AnalogPoint[] points) => points.Length == 0 ? 0 : (2 * points.Max(p => p.Address)) + 2;

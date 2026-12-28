@@ -21,6 +21,7 @@ internal static class Caldeira
     // Input registers
     public const int Level = 0;
     public const int Pressure = 1;
+    public const int WaterFlow = 2;
     public const int WaterValvePosition = 4;
     public const int Diagnostics = 100;
 

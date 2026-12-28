@@ -29,15 +29,17 @@ public sealed record RecordingHeader(
 /// Grava um ensaio em CSV (RF07): os comandos que a planta recebeu, com o tempo simulado, e as medições.
 /// </summary>
 /// <remarks>
-/// Formato (versão 3; a versão 2 é igual, sem o estado inicial, e a 1 era de antes da D63):
+/// Formato (versão 4; a 3 é igual, sem as colunas de falha, a 2 também não tem o estado inicial, e a 1 era de antes da D63):
 /// <list type="bullet">
 /// <item>Cabeçalho: linhas <c>#chave=valor</c> com formato, cenário, semente, passo e amostragem e, numa planta
 /// retomada da hibernação, <c>#initial_state</c> com o ponto de retomada em JSON (Etapa 10).</item>
 /// <item>Linha de colunas: <c>step</c>, <c>time_s</c>, coils (<c>coil_0</c>…) e holding registers (<c>hr_0</c>…)
 /// brutos, como foram copiados da imagem no início do passo; configurações de I/O (<c>format</c>,
 /// <c>word_order</c>, <c>watchdog</c>, <c>watchdog_timeout_s</c>, <c>diagnostics</c>); entradas externas da planta
-/// (em SI, já com o watchdog aplicado); saídas externas (em SI); <c>watchdog_tripped</c>.</item>
-/// <item>Uma linha por passo em que algum comando, configuração ou entrada mudou e uma linha a cada
+/// (em SI, já com o watchdog aplicado); falha de cada transmissor (<c>LT-101_fault</c>: <c>None</c>, <c>OpenSensor</c>,
+/// <c>Drift</c>, <c>Stuck</c> ou <c>Electronics</c>, D96); saídas externas (em SI), que são as do processo, sem o efeito
+/// das falhas; <c>watchdog_tripped</c>.</item>
+/// <item>Uma linha por passo em que algum comando, configuração, entrada ou falha mudou e uma linha a cada
 /// <see cref="RecordingHeader.SampleEverySteps"/> passos. <c>step</c> é o número de passos concluídos e
 /// <c>time_s</c> o tempo simulado no fim do passo: os comandos da linha valeram no passo que terminou ali, e as
 /// saídas são o estado nesse instante.</item>
@@ -51,8 +53,11 @@ public sealed record RecordingHeader(
 /// </remarks>
 public sealed class PlantRecorder : ICommandLatchObserver
 {
-    /// <summary>Formato das gravações (versão 3 desde a Etapa 10: pode levar o estado inicial).</summary>
-    public const string FormatName = "instrumenta-recording/3";
+    /// <summary>Formato das gravações (versão 4 desde a Etapa 12: leva a falha de cada transmissor).</summary>
+    public const string FormatName = "instrumenta-recording/4";
+
+    /// <summary>Formato da Etapa 10 à 12: pode levar o estado inicial, sem as colunas de falha. A reprodução o aceita.</summary>
+    public const string FormatWithoutFaults = "instrumenta-recording/3";
 
     /// <summary>
     /// Formato da D63 à Etapa 10 (o modelo numérico passou a usar log e exponencial próprios, e o ruído, o método
@@ -71,10 +76,12 @@ public sealed class PlantRecorder : ICommandLatchObserver
     public const string LegacyFormatName = "industrialsim-recording/1";
 
     /// <summary>Se <paramref name="format"/> é um formato que esta versão reproduz.</summary>
-    public static bool IsKnownFormat(string? format) => format is FormatName or FormatWithoutInitialState;
+    public static bool IsKnownFormat(string? format) => format is FormatName or FormatWithoutFaults or FormatWithoutInitialState;
 
     /// <summary>Se <paramref name="format"/> é de uma gravação feita com o modelo numérico anterior à D63.</summary>
     public static bool IsPreviousModelFormat(string? format) => format is not null && PreviousModelFormats.Contains(format);
+
+    private const string FaultSuffix = "_fault";
 
     internal const string InitialStateKey = "initial_state";
 
@@ -89,6 +96,9 @@ public sealed class PlantRecorder : ICommandLatchObserver
     private double[] _previousInputs;
     private IoSettings? _settings;
     private IoSettings? _previousSettings;
+    private readonly int[] _transmitters;
+    private TransmitterFault[] _faults;
+    private TransmitterFault[] _previousFaults;
     private bool _changed;
     private bool _latched;
 
@@ -117,7 +127,7 @@ public sealed class PlantRecorder : ICommandLatchObserver
             throw new ArgumentException("A gravação começa antes do primeiro passo da planta ou no ponto em que ela foi retomada.", nameof(io));
         }
 
-        if (header.InitialState is not null && header.Format != FormatName)
+        if (header.InitialState is not null && header.Format == FormatWithoutInitialState)
         {
             throw new ArgumentException($"O formato '{header.Format}' não leva o estado inicial.", nameof(header));
         }
@@ -125,7 +135,8 @@ public sealed class PlantRecorder : ICommandLatchObserver
         _io = io;
         _writeLine = writeLine;
         Header = header;
-        Columns = BuildColumns(io);
+        Columns = BuildColumns(io, header.Format);
+        _transmitters = Transmitters(io, header.Format);
 
         _coils = new bool[io.Image.CoilCount];
         _previousCoils = new bool[io.Image.CoilCount];
@@ -133,6 +144,8 @@ public sealed class PlantRecorder : ICommandLatchObserver
         _previousHolding = new ushort[io.Image.HoldingRegisterCount];
         _inputs = new double[io.Plant.InputNames.Count];
         _previousInputs = new double[io.Plant.InputNames.Count];
+        _faults = new TransmitterFault[io.Map.InputRegisters.Count];
+        _previousFaults = new TransmitterFault[io.Map.InputRegisters.Count];
 
         writeLine($"#format={header.Format}");
         writeLine($"#scenario={header.ScenarioId}");
@@ -157,8 +170,12 @@ public sealed class PlantRecorder : ICommandLatchObserver
     /// <summary>Linhas de dados escritas.</summary>
     public long RowsWritten { get; private set; }
 
-    /// <summary>Colunas da gravação de uma planta (as mesmas para gravar e para reproduzir).</summary>
-    public static IReadOnlyList<string> BuildColumns(PlantIo io)
+    /// <summary>Posição no mapa dos transmissores que têm coluna de falha neste formato.</summary>
+    internal static int[] Transmitters(PlantIo io, string format) =>
+        format == FormatName ? [.. Enumerable.Range(0, io.Map.InputRegisters.Count).Where(i => io.Map.InputRegisters[i].IsTransmitter)] : [];
+
+    /// <summary>Colunas da gravação de uma planta no formato dado (as mesmas para gravar e para reproduzir).</summary>
+    public static IReadOnlyList<string> BuildColumns(PlantIo io, string format = FormatName)
     {
         ArgumentNullException.ThrowIfNull(io);
         ScenarioPlant plant = io.Plant;
@@ -167,6 +184,7 @@ public sealed class PlantRecorder : ICommandLatchObserver
         columns.AddRange(Enumerable.Range(0, io.Image.HoldingRegisterCount).Select(i => $"hr_{i}"));
         columns.AddRange(["format", "word_order", "watchdog", "watchdog_timeout_s", "diagnostics"]);
         columns.AddRange(plant.InputNames);
+        columns.AddRange(Transmitters(io, format).Select(i => io.Map.InputRegisters[i].Signal + FaultSuffix));
         columns.AddRange(plant.OutputNames);
         columns.Add("watchdog_tripped");
 
@@ -179,8 +197,10 @@ public sealed class PlantRecorder : ICommandLatchObserver
         return columns;
     }
 
-    void ICommandLatchObserver.OnCommandsLatched(long stepIndex, ReadOnlySpan<bool> coils, ReadOnlySpan<ushort> holdingRegisters, IoSettings settings)
+    void ICommandLatchObserver.OnCommandsLatched(
+        long stepIndex, ReadOnlySpan<bool> coils, ReadOnlySpan<ushort> holdingRegisters, IoSettings settings, ReadOnlySpan<TransmitterFault> faults)
     {
+        faults.CopyTo(_faults);
         coils.CopyTo(_coils);
         holdingRegisters.CopyTo(_holding);
         _settings = settings;
@@ -195,6 +215,7 @@ public sealed class PlantRecorder : ICommandLatchObserver
             || !_coils.AsSpan().SequenceEqual(_previousCoils)
             || !_holding.AsSpan().SequenceEqual(_previousHolding)
             || !_inputs.AsSpan().SequenceEqual(_previousInputs)
+            || (_transmitters.Length > 0 && !_faults.AsSpan().SequenceEqual(_previousFaults))
             || settings != _previousSettings;
         _latched = true;
     }
@@ -218,6 +239,7 @@ public sealed class PlantRecorder : ICommandLatchObserver
         (_previousCoils, _coils) = (_coils, _previousCoils);
         (_previousHolding, _holding) = (_holding, _previousHolding);
         (_previousInputs, _inputs) = (_inputs, _previousInputs);
+        (_previousFaults, _faults) = (_faults, _previousFaults);
         _previousSettings = _settings;
     }
 
@@ -248,6 +270,11 @@ public sealed class PlantRecorder : ICommandLatchObserver
         foreach (double input in _inputs)
         {
             line.Append(',').Append(Format(input));
+        }
+
+        foreach (int transmitter in _transmitters)
+        {
+            line.Append(',').Append(_faults[transmitter].ToString());
         }
 
         for (int i = 0; i < plant.OutputNames.Count; i++)

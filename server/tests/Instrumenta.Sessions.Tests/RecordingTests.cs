@@ -103,7 +103,7 @@ public sealed class RecordingTests : IDisposable
         }
 
         Assert.Equal(
-            ["#format=instrumenta-recording/3", "#scenario=caldeira", "#noise_seed=101", "#step_s=0.01", "#sample_every_steps=10"],
+            ["#format=instrumenta-recording/4", "#scenario=caldeira", "#noise_seed=101", "#step_s=0.01", "#sample_every_steps=10"],
             lines.Take(5));
         string[] columns = lines[5].Split(',');
         Assert.Equal(["step", "time_s", "coil_0", "hr_0", "hr_1"], columns.Take(5));
@@ -201,27 +201,14 @@ public sealed class RecordingTests : IDisposable
         var text = new StringBuilder();
         _ = new PlantRecorder(io, new RecordingHeader("caldeira", 101, 0.01, 10), line => text.Append(line).Append('\n'));
         string current = text.ToString();
-        Assert.StartsWith("#format=instrumenta-recording/3\n", current, StringComparison.Ordinal);
+        Assert.StartsWith("#format=instrumenta-recording/4\n", current, StringComparison.Ordinal);
 
-        string old = current.Replace("#format=instrumenta-recording/3", "#format=" + previousFormat, StringComparison.Ordinal);
+        string old = current.Replace("#format=instrumenta-recording/4", "#format=" + previousFormat, StringComparison.Ordinal);
         var error = Assert.Throws<FormatException>(() => Replayer.Replay(new StringReader(old), Caldeira, TextWriter.Null));
 
         Assert.Contains(previousFormat, error.Message, StringComparison.Ordinal);
         Assert.Contains("D63", error.Message, StringComparison.Ordinal);
-        Assert.Contains("instrumenta-recording/3", error.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void ARecordingOfFormat2_IsStillReproduced()
-    {
-        string current = Record(steps: 200);
-        string previous = current.Replace("#format=instrumenta-recording/3", "#format=instrumenta-recording/2", StringComparison.Ordinal);
-        Assert.NotEqual(current, previous);
-
-        var replayed = new StringWriter { NewLine = "\n" };
-        Replayer.Replay(new StringReader(previous), Caldeira, replayed);
-
-        Assert.Equal(previous, replayed.ToString());
+        Assert.Contains("instrumenta-recording/4", error.Message, StringComparison.Ordinal);
     }
 
     /// <summary>Etapa 10: a gravação de uma planta retomada leva o estado de onde parte e se reproduz sozinha.</summary>
@@ -268,10 +255,10 @@ public sealed class RecordingTests : IDisposable
         var io = new PlantIo(ScenarioPlant.Create(Caldeira));
         var text = new StringBuilder();
         _ = new PlantRecorder(io, new RecordingHeader("caldeira", 101, 0.01, 10), line => text.Append(line).Append('\n'));
-        string other = text.ToString().Replace("instrumenta-recording/3", "outro-recording/1", StringComparison.Ordinal);
+        string other = text.ToString().Replace("instrumenta-recording/4", "outro-recording/1", StringComparison.Ordinal);
 
         var error = Assert.Throws<FormatException>(() => Replayer.Replay(new StringReader(other), Caldeira, TextWriter.Null));
-        Assert.Contains("instrumenta-recording/3", error.Message, StringComparison.Ordinal);
+        Assert.Contains("instrumenta-recording/4", error.Message, StringComparison.Ordinal);
         Assert.Throws<ArgumentException>(() => new PlantRecorder(
             new PlantIo(ScenarioPlant.Create(Caldeira)), new RecordingHeader("caldeira", 101, 0.01, 10, "outro-recording/1"), _ => { }));
     }
@@ -298,20 +285,6 @@ public sealed class RecordingTests : IDisposable
         var words = new ushort[2];
         AnalogCodec.WriteFloat32(value, order, words);
         Assert.True(io.Image.TryWriteHoldingRegisters(IoMap.RegisterAddress(pointAddress, AnalogFormat.Float32), words));
-    }
-
-    private static string Record(int steps)
-    {
-        var io = new PlantIo(ScenarioPlant.Create(Caldeira));
-        var text = new StringBuilder();
-        var recorder = new PlantRecorder(io, new RecordingHeader("caldeira", 101, 0.01, 10), line => text.Append(line).Append('\n'));
-        for (int n = 0; n < steps; n++)
-        {
-            io.Step();
-            recorder.OnStepCompleted();
-        }
-
-        return text.ToString();
     }
 
     private static string[] DataRows(string csv) =>

@@ -276,6 +276,9 @@ public static class AlarmSignals
 {
     /// <summary>Watchdog disparado: a planta está no estado seguro.</summary>
     public const string Watchdog = "watchdog";
+
+    /// <summary>Começo do sinal do alarme de uma falha de instrumento avisada; depois vem a tag (<c>fault:LT-101</c>, D89).</summary>
+    public const string FaultPrefix = "fault:";
 }
 
 /// <summary>Tipos de sinal em <see cref="SignalInfo"/>.</summary>
@@ -333,6 +336,22 @@ public static class WordOrders
 
     /// <summary>Invertida (word swap).</summary>
     public const string LowWordFirst = "lowWordFirst";
+}
+
+/// <summary>Falhas de instrumento (D89).</summary>
+public static class InstrumentFaults
+{
+    /// <summary>Sensor aberto: 3,6 mA.</summary>
+    public const string OpenSensor = "openSensor";
+
+    /// <summary>Deriva: 1% da faixa por minuto.</summary>
+    public const string Drift = "drift";
+
+    /// <summary>Travamento no último valor.</summary>
+    public const string Stuck = "stuck";
+
+    /// <summary>Falha de eletrônica: 21 mA.</summary>
+    public const string Electronics = "electronics";
 }
 
 /// <summary>Quantos mestres podem ser autorizados (D42), em <see cref="PlantSettingsInfo.MasterPolicy"/>.</summary>
@@ -482,6 +501,9 @@ public static class LogEventKinds
     public const string PersonJoined = "person-joined";
     public const string PersonLeft = "person-left";
     public const string PersonRemoved = "person-removed";
+    public const string FaultInjected = "fault-injected";
+    public const string FaultRemoved = "fault-removed";
+    public const string FaultEnded = "fault-ended";
 }
 
 /// <summary>Um argumento de um evento do log (texto estável, traduzido pela interface).</summary>

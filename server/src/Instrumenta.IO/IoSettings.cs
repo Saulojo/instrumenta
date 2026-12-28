@@ -22,16 +22,3 @@ public sealed record IoSettings(
 /// <param name="Signal">Sinal (ou <c>watchdog</c>, para a entrada discreta do watchdog).</param>
 /// <param name="Value">Valor em unidade de engenharia; 0 ou 1 nas entradas discretas.</param>
 public sealed record ForcedInput(ModbusArea Area, int Address, string Signal, double Value);
-
-/// <summary>Falha de um transmissor, que leva a saída à corrente de falha da NAMUR NE 43.</summary>
-public enum TransmitterFault
-{
-    /// <summary>Sem falha: a corrente segue a medição.</summary>
-    None,
-
-    /// <summary>Corrente de falha baixa: 3,6 mA.</summary>
-    Low,
-
-    /// <summary>Corrente de falha alta: 21 mA.</summary>
-    High,
-}

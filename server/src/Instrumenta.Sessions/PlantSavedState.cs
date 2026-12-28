@@ -19,6 +19,7 @@ namespace Instrumenta.Sessions;
 /// <param name="MasterPolicy">Mestres permitidos (D42).</param>
 /// <param name="StateHash">Hash do estado (<see cref="ScenarioPlant.StateHash"/>), em 16 dígitos hexadecimais.</param>
 /// <param name="Io">Planta e imagem de I/O.</param>
+/// <param name="Faults">Falhas injetadas (D89); nulo se não há.</param>
 public sealed record PlantSavedState(
     int Version,
     string ScenarioId,
@@ -28,7 +29,8 @@ public sealed record PlantSavedState(
     byte UnitId,
     MasterPolicy MasterPolicy,
     string StateHash,
-    PlantIoCheckpoint Io)
+    PlantIoCheckpoint Io,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<PlantFault>? Faults = null)
 {
     public const int CurrentVersion = 1;
 

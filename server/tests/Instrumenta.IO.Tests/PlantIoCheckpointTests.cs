@@ -13,7 +13,7 @@ public class PlantIoCheckpointTests
         original.ForceInputRegister(Caldeira.Pressure, 8.5);
         original.ForceDiscreteInput(Caldeira.LevelLowLow, true);
         original.SetRange(Caldeira.Level, 0.1, 0.9);
-        original.SetFault(Caldeira.WaterValvePosition, TransmitterFault.High);
+        original.SetFault(Caldeira.WaterFlow, TransmitterFault.Electronics);
         Step(original, 60); // o watchdog já contou parte do tempo
 
         // Troca de formato pedida e ainda não aplicada: os comandos estão no formato antigo.

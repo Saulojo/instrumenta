@@ -27,6 +27,9 @@ public class ContractConstantsTests(ITestOutputHelper output)
     {
         Assert.Equal(Enum.GetValues<AnalogFormat>().Select(SettingText.Of).Order(), Constants(typeof(AnalogFormats)).Order());
         Assert.Equal(Enum.GetValues<WordOrder>().Select(SettingText.Of).Order(), Constants(typeof(WordOrders)).Order());
+        Assert.Equal(
+            Enum.GetValues<TransmitterFault>().Where(f => f != TransmitterFault.None).Select(SettingText.Of).Order(),
+            Constants(typeof(InstrumentFaults)).Order());
         Assert.Equal(Enum.GetValues<MasterPolicy>().Select(SettingText.Of).Order(), Constants(typeof(MasterPolicies)).Order());
         Assert.Equal(
             Enum.GetValues<ModbusArea>().Select(SettingText.OfArea).Order(),

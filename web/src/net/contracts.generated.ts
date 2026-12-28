@@ -45,6 +45,7 @@ export interface ActiveAlarm {
 
 export const AlarmSignals = {
   watchdog: 'watchdog',
+  faultPrefix: 'fault:',
 } as const;
 
 export interface AlarmsMessage {
@@ -233,6 +234,13 @@ export interface IncompatibleMessage {
   clientProtocolVersion: number;
 }
 
+export const InstrumentFaults = {
+  openSensor: 'openSensor',
+  drift: 'drift',
+  stuck: 'stuck',
+  electronics: 'electronics',
+} as const;
+
 export const InviteValidities = {
   day: '24h',
   week: '7d',
@@ -313,6 +321,9 @@ export const LogEventKinds = {
   personJoined: 'person-joined',
   personLeft: 'person-left',
   personRemoved: 'person-removed',
+  faultInjected: 'fault-injected',
+  faultRemoved: 'fault-removed',
+  faultEnded: 'fault-ended',
 } as const;
 
 export interface LogMessage {

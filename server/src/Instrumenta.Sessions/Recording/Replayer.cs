@@ -63,7 +63,8 @@ public static class Replayer
             throw new FormatException("as colunas da gravação não correspondem às do cenário (outra versão do cenário?).");
         }
 
-        var layout = new Layout(io);
+        var layout = new Layout(io, header.Format);
+        TransmitterFault[] faults = layout.HasFaults ? new TransmitterFault[io.Map.InputRegisters.Count] : [];
         var coils = new bool[layout.CoilCount];
         var holding = new ushort[layout.HoldingCount];
         IoSettings settings = io.Settings;
@@ -92,19 +93,19 @@ public static class Replayer
             // Passos sem linha: nada mudou desde a linha anterior.
             while (io.Plant.Clock.StepCount < step - 1)
             {
-                StepWith(io, recorder, coils, holding, settings);
+                StepWith(io, recorder, coils, holding, settings, faults);
             }
 
-            layout.Parse(fields, lineNumber, coils, holding, out settings, io.Plant);
-            StepWith(io, recorder, coils, holding, settings);
+            layout.Parse(fields, lineNumber, coils, holding, out settings, faults, io.Plant);
+            StepWith(io, recorder, coils, holding, settings, faults);
         }
 
         return new ReplayResult(io.Plant.Clock.StepCount - firstStep, recorder.RowsWritten);
     }
 
-    private static void StepWith(PlantIo io, PlantRecorder recorder, bool[] coils, ushort[] holding, IoSettings settings)
+    private static void StepWith(PlantIo io, PlantRecorder recorder, bool[] coils, ushort[] holding, IoSettings settings, TransmitterFault[] faults)
     {
-        io.StepWithCommands(coils, holding, settings);
+        io.StepWithCommands(coils, holding, settings, faults);
         recorder.OnStepCompleted();
     }
 
@@ -184,15 +185,19 @@ public static class Replayer
             : throw new FormatException($"linha {lineNumber}, coluna {column}: '{text}' não é um inteiro.");
 
     /// <summary>Posição de cada grupo de colunas numa linha.</summary>
-    private sealed class Layout(PlantIo io)
+    private sealed class Layout(PlantIo io, string format)
     {
         private const int FirstCoil = 2;
+
+        private readonly int[] _transmitters = PlantRecorder.Transmitters(io, format);
+
+        public bool HasFaults => _transmitters.Length > 0;
 
         public int CoilCount { get; } = io.Image.CoilCount;
 
         public int HoldingCount { get; } = io.Image.HoldingRegisterCount;
 
-        public void Parse(string[] fields, int lineNumber, bool[] coils, ushort[] holding, out IoSettings settings, ScenarioPlant plant)
+        public void Parse(string[] fields, int lineNumber, bool[] coils, ushort[] holding, out IoSettings settings, TransmitterFault[] faults, ScenarioPlant plant)
         {
             int index = FirstCoil;
             for (int i = 0; i < coils.Length; i++, index++)
@@ -208,7 +213,7 @@ public static class Replayer
             }
 
             settings = new IoSettings(
-                Enum.TryParse(fields[index], ignoreCase: false, out AnalogFormat format) && Enum.IsDefined(format) ? format : throw Error(lineNumber, index, fields[index]),
+                Enum.TryParse(fields[index], ignoreCase: false, out AnalogFormat analog) && Enum.IsDefined(analog) ? analog : throw Error(lineNumber, index, fields[index]),
                 Enum.TryParse(fields[index + 1], ignoreCase: false, out WordOrder order) && Enum.IsDefined(order) ? order : throw Error(lineNumber, index + 1, fields[index + 1]),
                 ParseBool(fields[index + 2], lineNumber, index + 2),
                 ParseDouble(fields[index + 3], lineNumber, index + 3),
@@ -218,6 +223,14 @@ public static class Replayer
             for (int i = 0; i < plant.InputNames.Count; i++, index++)
             {
                 plant.SetInput(i, ParseDouble(fields[index], lineNumber, index));
+            }
+
+            foreach (int transmitter in _transmitters)
+            {
+                faults[transmitter] = Enum.TryParse(fields[index], ignoreCase: false, out TransmitterFault fault) && Enum.IsDefined(fault)
+                    ? fault
+                    : throw Error(lineNumber, index, fields[index]);
+                index++;
             }
         }
 

@@ -238,6 +238,14 @@
       }
     }
   },
+  "faults": {
+    "kinds": {
+      "openSensor": "sensor aberto",
+      "drift": "deriva",
+      "stuck": "travamento do valor",
+      "electronics": "falha de eletrônica"
+    }
+  },
   "disturbances": {
     "heading": "Distúrbios"
   },
@@ -439,7 +447,11 @@
       "invite-revoked-email": "Convite por e-mail cancelado.",
       "person-joined": "{{author}} entrou no grupo da planta.",
       "person-left": "{{author}} saiu do grupo da planta.",
-      "person-removed": "{{person}} perdeu o acesso à planta."
+      "person-removed": "{{person}} perdeu o acesso à planta.",
+      "fault-injected": "Falha em {{signal}}: {{fault}}, até ser retirada.",
+      "fault-injected-timed": "Falha em {{signal}}: {{fault}}, por {{seconds}} de tempo simulado.",
+      "fault-removed": "Falha em {{signal}} retirada: {{fault}}.",
+      "fault-ended": "Falha em {{signal}} terminou: {{fault}}."
     },
     "settings": {
       "format": "Formato analógico",
