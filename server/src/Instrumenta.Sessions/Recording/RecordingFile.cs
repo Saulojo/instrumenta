@@ -17,14 +17,15 @@ internal sealed class RecordingFile
     private readonly ILogger _logger;
     private readonly Task _writer;
 
-    public RecordingFile(string path, ILogger logger)
+    /// <param name="closed">Chamado depois que o arquivo é fechado, tenha a escrita terminado bem ou não.</param>
+    public RecordingFile(string path, ILogger logger, Action closed)
     {
         Path = path;
         _logger = logger;
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path))!);
         var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read, bufferSize: 64 * 1024);
         var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-        _writer = Task.Run(() => WriteLoopAsync(writer));
+        _writer = Task.Run(() => WriteAndCloseAsync(writer, closed));
     }
 
     public string Path { get; }
@@ -44,6 +45,18 @@ internal sealed class RecordingFile
         {
             // A falha já foi registrada no log pela própria tarefa.
             return true;
+        }
+    }
+
+    private async Task WriteAndCloseAsync(StreamWriter writer, Action closed)
+    {
+        try
+        {
+            await WriteLoopAsync(writer).ConfigureAwait(false);
+        }
+        finally
+        {
+            closed();
         }
     }
 

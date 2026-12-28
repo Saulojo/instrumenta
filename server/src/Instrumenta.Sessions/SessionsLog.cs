@@ -81,6 +81,34 @@ internal static partial class SessionsLog
         Message = "A gravação {Path} não terminou de ser escrita em {TimeoutSeconds} s.")]
     public static partial void RecordingNotFlushed(ILogger logger, string path, double timeoutSeconds);
 
+    [LoggerMessage(EventId = 1302, Level = LogLevel.Information,
+        Message = "Ensaio {FileName} compactado: de {Length} para {CompressedLength} bytes em {Milliseconds} ms.")]
+    public static partial void RecordingCompacted(ILogger logger, string fileName, long length, long compressedLength, double milliseconds);
+
+    [LoggerMessage(EventId = 1303, Level = LogLevel.Information,
+        Message = "{Count} ensaios terminados por compactar.")]
+    public static partial void CompactionPending(ILogger logger, int count);
+
+    [LoggerMessage(EventId = 1304, Level = LogLevel.Warning,
+        Message = "O ensaio {Path} não foi compactado e continua em CSV.")]
+    public static partial void CompactionFailed(ILogger logger, Exception exception, string path);
+
+    [LoggerMessage(EventId = 1305, Level = LogLevel.Error,
+        Message = "A compactação dos ensaios parou; os próximos ficam em CSV até o servidor reiniciar.")]
+    public static partial void CompactionStopped(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 1306, Level = LogLevel.Warning,
+        Message = "O ensaio {Path} e o compactado {CompressedPath} são diferentes; os dois foram mantidos (D101).")]
+    public static partial void RecordingConflict(ILogger logger, string path, string compressedPath);
+
+    [LoggerMessage(EventId = 1307, Level = LogLevel.Information,
+        Message = "O ensaio {Path} tem {Length} bytes, demais para compactar, e continua em CSV (D100).")]
+    public static partial void RecordingTooLarge(ILogger logger, string path, long length);
+
+    [LoggerMessage(EventId = 1308, Level = LogLevel.Warning,
+        Message = "Não foi possível apagar o arquivo de ensaio {Path}.")]
+    public static partial void RecordingNotDeleted(ILogger logger, Exception exception, string path);
+
     [LoggerMessage(EventId = 1204, Level = LogLevel.Warning,
         Message = "Planta do cenário {ScenarioId} recusada: nenhuma porta Modbus livre entre {PortRangeStart} e {PortRangeEnd}.")]
     public static partial void ModbusPortsExhausted(ILogger logger, string scenarioId, int portRangeStart, int portRangeEnd);
