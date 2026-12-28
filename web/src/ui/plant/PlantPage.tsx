@@ -10,22 +10,14 @@ import {
   type StripTab,
 } from '../../design/components';
 import { Icon } from '../../design/Icon';
-import { hibernatePlant, renamePlant } from '../../net/api';
+import { renamePlant } from '../../net/api';
 import { ModbusAreas } from '../../net/contracts.generated';
 import { logLimit, PlantStore, type PlantStoreOptions } from '../../net/plantStore';
 import { useSession } from '../../net/session';
 import { PlantNameDialog } from '../account/PlantNameDialog';
-import { useAction } from '../account/useAction';
 import { AppLink } from '../AppLink';
 import { plantsPath } from '../links';
-import { navigate } from '../navigation';
-import {
-  apiErrorText,
-  formatNumber,
-  signalLabel,
-  socketErrorText,
-  translateDynamic,
-} from '../format';
+import { formatNumber, signalLabel, socketErrorText, translateDynamic } from '../format';
 import { chartPresets, chartSignals } from './charts';
 import { ConnectionTab } from './ConnectionTab';
 import { GraphsTab } from './GraphsTab';
@@ -83,7 +75,6 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
   const [renaming, setRenaming] = useState(false);
   /** Porta anterior do aviso já fechado. */
   const [dismissedPort, setDismissedPort] = useState<number | null>(null);
-  const hibernation = useAction();
   const subscribeMonitor = useCallback((enabled: boolean) => store.setMonitor(enabled), [store]);
   const release = useCallback(
     (area: string, signal: string) => store.releaseInput(area, signal),
@@ -166,13 +157,6 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
 
   const gone = status === 'incompatible' || status === 'failed';
 
-  async function hibernate() {
-    // Sai antes de pedir: a planta encerra, e esta página não precisa avisar disso.
-    store.stop();
-    if (await hibernation.run(() => hibernatePlant(plantId))) navigate(plantsPath);
-    else store.start();
-  }
-
   const leavePath = account ? plantsPath : '/';
   const leaveLabel = account ? t('plantBar.leaveMyPlants') : t('plantBar.leaveHome');
 
@@ -211,7 +195,6 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
                 port={view.modbus?.port ?? welcome?.plant.modbusPort ?? null}
                 account={account}
                 onRename={saved ? () => setRenaming(true) : undefined}
-                onHibernate={saved && !gone ? () => void hibernate() : undefined}
               />
             </>
           }
@@ -261,9 +244,6 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
                   ),
                 })}
               </Notice>
-            )}
-            {hibernation.error && (
-              <Notice live="alert">{apiErrorText(t, hibernation.error)}</Notice>
             )}
             {view.expiresAt !== null && <VisitorNotice expiresAt={view.expiresAt} />}
             {welcome && previousPort !== null && dismissedPort !== previousPort && (

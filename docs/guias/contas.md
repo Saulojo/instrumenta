@@ -28,12 +28,19 @@ A página **Minhas plantas** lista as plantas da conta, com a situação, o mest
 - **Renomear…** muda o nome.
 - **Duplicar…** cria outra planta com o mesmo estado e as mesmas configurações. Serve para repetir um ensaio a partir do mesmo ponto.
 - **Ensaios gravados…** lista os arquivos CSV da planta. Cada vez que ela abre ou reinicia, começa um ensaio novo.
-- **Hibernar agora** guarda a planta sem esperar.
 - **Excluir…** apaga a planta e os ensaios dela. Não dá para desfazer.
 
 ## Hibernar e retomar
 
-Depois de 30 minutos sem ninguém com a página aberta e sem mestre conectado, a planta salva hiberna: o servidor guarda o estado e libera a porta Modbus. Ao abrir, ela continua do mesmo instante simulado, com os mesmos valores.
+A planta salva hiberna sozinha quando ninguém a usa: o servidor guarda o estado e libera a porta Modbus. Ao abrir, ela continua do mesmo instante simulado, com os mesmos valores.
+
+| Situação | O que acontece |
+|---|---|
+| Página fechada, sem mestre conectado | Hiberna em 5 minutos |
+| Página aberta, sem mestre e sem nenhum comando | Hiberna em 30 minutos; a página oferece **Retomar** |
+| Mestre conectado | Continua rodando, mesmo com a página fechada |
+
+Uma conta tem até 3 plantas em execução ao mesmo tempo. Ao abrir mais uma, a que está parada há mais tempo hiberna para dar lugar a ela. Se as três estiverem em uso, com página aberta ou mestre conectado, o simulador pede que você libere uma.
 
 Ao retomar, confira duas coisas:
 

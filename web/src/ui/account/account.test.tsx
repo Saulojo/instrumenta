@@ -237,12 +237,9 @@ describe('minhas plantas (T14)', () => {
     expect(window.location.search).toBe('?return=%2Fplants');
   });
 
-  it('lista as plantas; hibernar só aparece na que está em execução', async () => {
+  it('lista as plantas, em execução e hibernando', async () => {
     start(memberSession, '/plants');
-    const calls = fakeApi({
-      'GET /api/plants': { json: [saved, hibernated] },
-      'POST /api/plants/p-1/hibernate': noContent,
-    });
+    fakeApi({ 'GET /api/plants': { json: [saved, hibernated] } });
     render(<MyPlantsPage />);
     const rows = await screen.findAllByTestId('plant-row');
     expect(rows).toHaveLength(2);
@@ -254,18 +251,6 @@ describe('minhas plantas (T14)', () => {
       'href',
       '/plants/p-2',
     );
-
-    fireEvent.click(screen.getByTestId('plant-actions-p-2'));
-    expect(screen.queryByRole('menuitem', { name: 'Hibernar agora' })).toBeNull();
-    fireEvent.click(screen.getByTestId('plant-actions-p-1'));
-    await act(async () => {
-      fireEvent.click(screen.getByRole('menuitem', { name: 'Hibernar agora' }));
-    });
-    expect(calls.map((c) => c.route)).toEqual([
-      'GET /api/plants',
-      'POST /api/plants/p-1/hibernate',
-      'GET /api/plants',
-    ]);
   });
 
   it('renomeia, duplica e exclui, com confirmação', async () => {

@@ -147,8 +147,17 @@ test('critérios 3 e 4: a planta salva hiberna e volta do mesmo estado, na mesma
   });
   const before = await read();
 
-  await page.getByTestId('plant-menu').click();
-  await page.getByRole('menuitem', { name: 'Hibernar agora' }).click();
+  // Hiberna com a página aberta, como a esquecida. O pedido substitui a espera de 30 minutos; os tempos estão nos
+  // testes do servidor.
+  const status = await page.evaluate(
+    async (id) => (await fetch(`/api/plants/${id}/hibernate`, { method: 'POST' })).status,
+    url.split('/').pop(),
+  );
+  expect(status).toBe(204);
+  await expect(page.getByRole('heading', { name: 'A planta está hibernando' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Retomar' })).toBeVisible();
+  await evidence(page, testInfo, 'criterio-3-pagina-esquecida');
+  await page.goto('/plants');
   await expect(page.getByTestId('plant-row')).toHaveAttribute('data-status', 'hibernated');
   await evidence(page, testInfo, 'criterio-3-hibernada');
 
@@ -189,7 +198,7 @@ test('critério 5: o visitante tem uma planta, com prazo, e só ele a abre', asy
   const first = await openPlant(page);
   await expect(page.getByTestId('visitor-time')).toHaveText(/Visitante · (59|60) min restantes/);
   await page.getByTestId('plant-menu').click();
-  await expect(page.getByRole('menuitem', { name: 'Hibernar agora' })).toBeHidden();
+  await expect(page.getByRole('menuitem', { name: 'Renomear planta…' })).toBeHidden();
   await evidence(page, testInfo, 'criterio-5-visitante');
 
   // A segunda planta: volta para a que já está aberta, ou troca.

@@ -54,10 +54,6 @@ export function openPlant(plantId: string, fromStart = false): Promise<PlantSumm
   return requestJson(plantUrl(plantId, '/open'), { method: 'POST', body });
 }
 
-export async function hibernatePlant(plantId: string): Promise<void> {
-  await request(plantUrl(plantId, '/hibernate'), { method: 'POST' });
-}
-
 export async function renamePlant(plantId: string, name: string): Promise<void> {
   const body: PlantNameRequest = { name };
   await request(plantUrl(plantId), { method: 'PUT', body });

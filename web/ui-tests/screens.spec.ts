@@ -347,7 +347,7 @@ const screens: readonly Screen[] = [
     act: async (page) => {
       await expect(page.getByTestId('port-changed')).toBeVisible();
       await page.getByTestId('plant-menu').click();
-      await expect(page.getByRole('menuitem', { name: 'Hibernar agora' })).toBeVisible();
+      await expect(page.getByRole('menuitem', { name: 'Renomear planta…' })).toBeVisible();
     },
   },
   {

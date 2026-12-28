@@ -1,13 +1,4 @@
-import {
-  ChevronDown,
-  ExternalLink,
-  House,
-  LayoutList,
-  LogIn,
-  Moon,
-  Pencil,
-  Plus,
-} from 'lucide-react';
+import { ChevronDown, ExternalLink, House, LayoutList, LogIn, Pencil, Plus } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Menu, type MenuEntry } from '../../design/components';
@@ -27,24 +18,16 @@ export interface PlantMenuProps {
   port: number | null;
   /** Conta de quem usa; nula para visitantes. */
   account: AccountSummary | null;
-  /** Renomear e hibernar: só numa planta salva. */
+  /** Renomear: só numa planta salva. */
   onRename?: (() => void) | undefined;
-  onHibernate?: (() => void) | undefined;
 }
 
 /**
  * Menu da planta (T24), no nome da planta na barra de abas: sair (para Minhas plantas ou o início), abrir outra
- * planta, renomear e hibernar a planta salva, entrar, ajuda e tema. Avisa que sair não desliga a planta. Turmas e
+ * planta, renomear a planta salva, entrar, ajuda e tema. Avisa que sair não desliga a planta. Turmas e
  * idioma entram com as Etapas 12 e 13.
  */
-export function PlantMenu({
-  name,
-  scenarioName,
-  port,
-  account,
-  onRename,
-  onHibernate,
-}: PlantMenuProps) {
+export function PlantMenu({ name, scenarioName, port, account, onRename }: PlantMenuProps) {
   const { t } = useTranslation();
   const { preference } = useTheme();
   const session = useSession();
@@ -81,9 +64,6 @@ export function PlantMenu({
       : []),
     ...(onRename
       ? [{ id: 'rename', label: t('plantBar.rename'), icon: Pencil, onSelect: onRename }]
-      : []),
-    ...(onHibernate
-      ? [{ id: 'hibernate', label: t('plantBar.hibernate'), icon: Moon, onSelect: onHibernate }]
       : []),
     'separator',
     {

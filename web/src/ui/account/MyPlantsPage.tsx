@@ -1,4 +1,4 @@
-import { Copy, Download, FileText, Moon, Pencil, Trash2 } from 'lucide-react';
+import { Copy, Download, FileText, Pencil, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import {
@@ -9,14 +9,7 @@ import {
   Table,
   type MenuEntry,
 } from '../../design/components';
-import {
-  deletePlant,
-  duplicatePlant,
-  errorCode,
-  fetchPlants,
-  hibernatePlant,
-  renamePlant,
-} from '../../net/api';
+import { deletePlant, duplicatePlant, errorCode, fetchPlants, renamePlant } from '../../net/api';
 import { ApiErrorCodes, PlantStatuses, type PlantSummary } from '../../net/contracts.generated';
 import { refreshSession } from '../../net/session';
 import { AppLink } from '../AppLink';
@@ -107,16 +100,6 @@ function MyPlants() {
       { id: 'duplicate', label: t('myPlants.duplicate'), icon: Copy, onSelect: open('duplicate') },
       { id: 'trials', label: t('myPlants.trials'), icon: Download, onSelect: open('trials') },
       ...ioMap,
-      ...(running
-        ? [
-            {
-              id: 'hibernate',
-              label: t('myPlants.hibernate'),
-              icon: Moon,
-              onSelect: () => void perform(() => hibernatePlant(plant.id)),
-            },
-          ]
-        : []),
       'separator',
       { id: 'delete', label: t('myPlants.delete'), icon: Trash2, onSelect: open('delete') },
     ];

@@ -314,7 +314,7 @@ Os textos das telas novas ainda não existem nos arquivos de idioma. Na parte D,
     "themeValue": "Tema: {{theme}}",
     "themes": { "auto": "automático", "light": "claro", "dark": "escuro" },
     "leaveVisitorHint": "Planta temporária: sem ninguém nem mestre conectado, encerra em 30 minutos; no máximo 60 minutos no total.",
-    "leaveMemberHint": "Sair da planta não a desliga: sem ninguém nem mestre conectado, ela hiberna em 30 minutos.",
+    "leaveMemberHint": "Pode fechar a página: a planta fica salva e hiberna em 5 minutos. Com um mestre conectado, ela continua rodando.",
     "newTab": "Abrir nova aba",
     "closeTab": "Fechar a aba {{name}}",
     "visitorTimeLeft": "Visitante · {{minutes}} min restantes",
@@ -635,7 +635,7 @@ Os textos das telas novas ainda não existem nos arquivos de idioma. Na parte D,
     "delete": "Excluir planta…",
     "leave": "Sair desta planta",
     "codeHint": "O campo “Tem um código?” aceita código de planta (de um colega) e de turma.",
-    "hibernateHint": "Plantas sem ninguém conectado hibernam depois de 30 minutos e voltam do mesmo estado ao abrir, na mesma porta Modbus quando possível."
+    "hibernateHint": "As plantas hibernam sozinhas quando você fecha a página e não há mestre conectado. Ao abrir, elas voltam de onde pararam, na mesma porta Modbus se ela estiver livre."
   },
   "classes": {
     "heading": "Turmas",

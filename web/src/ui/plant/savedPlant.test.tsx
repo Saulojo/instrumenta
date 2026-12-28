@@ -87,7 +87,7 @@ describe('planta salva', () => {
       screen.getByRole('link', { name: 'Sair da planta para Minhas plantas' }),
     ).toHaveAttribute('href', '/plants');
     fireEvent.click(screen.getByTestId('plant-menu'));
-    expect(screen.getByText(/ela hiberna em 30 minutos/)).toBeInTheDocument();
+    expect(screen.getByText(/a planta fica salva e hiberna em 5 minutos/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Renomear planta…' }));
     fireEvent.change(screen.getByLabelText('Nome da planta'), { target: { value: 'PID novo' } });
     await act(async () => {
@@ -95,18 +95,6 @@ describe('planta salva', () => {
     });
     expect(calls[0]?.body).toEqual({ name: 'PID novo' });
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('PID novo');
-  });
-
-  it('hibernar guarda a planta e volta a Minhas plantas', async () => {
-    setSession(memberSession);
-    window.history.replaceState(null, '', `/plants/${plantId}`);
-    fakeApi({ [`POST /api/plants/${plantId}/hibernate`]: noContent });
-    open(saved);
-    fireEvent.click(screen.getByTestId('plant-menu'));
-    await act(async () => {
-      fireEvent.click(screen.getByRole('menuitem', { name: 'Hibernar agora' }));
-    });
-    expect(window.location.pathname).toBe('/plants');
   });
 
   it('avisa quando a porta Modbus mudou', () => {
@@ -118,7 +106,7 @@ describe('planta salva', () => {
     expect(screen.queryByTestId('port-changed')).toBeNull();
   });
 
-  it('hibernada em outra aba, oferece retomar', () => {
+  it('hibernada com a página aberta, oferece retomar', () => {
     setSession(memberSession);
     fatal('plant-ended')(open(saved));
     expect(screen.getByRole('heading', { name: 'A planta está hibernando' })).toBeInTheDocument();
@@ -140,6 +128,6 @@ describe('planta salva', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Recomeçar do início' }));
     });
     expect(calls[0]?.body).toEqual({ fromStart: true });
-    expect(screen.getByText(/máximo de plantas em execução/)).toBeInTheDocument();
+    expect(screen.getByText(/máximo de plantas em uso/)).toBeInTheDocument();
   });
 });

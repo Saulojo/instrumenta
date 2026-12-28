@@ -27,10 +27,10 @@ Só quem criou a planta a abre: a sua conta ou, sem conta, o navegador em que el
 
 ## Quanto tempo a planta dura
 
-A planta continua rodando enquanto alguém estiver com a página aberta ou houver um mestre conectado. Sair da página não desliga a planta na hora. Depois de 30 minutos sem ninguém:
+Com um mestre conectado, a planta continua rodando mesmo que você feche a página. Sem mestre:
 
-- a planta de uma conta **hiberna**: o estado fica guardado, e ela volta de onde parou quando você a abrir;
-- a planta de visitante é encerrada, e o endereço deixa de funcionar. Ela também termina 60 minutos depois de criada, mesmo em uso.
+- a planta de uma conta **hiberna** 5 minutos depois que você fecha a página: o estado fica guardado, e ela volta de onde parou quando você a abrir;
+- a planta de visitante é encerrada 30 minutos depois, e o endereço deixa de funcionar. Ela também termina 60 minutos depois de criada, mesmo em uso.
 
 Veja [Contas e plantas salvas](contas.md).
 

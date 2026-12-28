@@ -9,7 +9,7 @@ A página de uma planta é a IHM: mostra o processo, os alarmes e o estado da co
 A barra do alto funciona como a de um navegador:
 
 - **⌂** sai da planta para a página inicial, ou para **Minhas plantas** se você entrou na conta. Sair não desliga a planta (veja [Como o simulador funciona](conceitos.md)).
-- O **nome da planta** abre o menu da planta: abrir outra planta, a documentação e o tema (automático, claro ou escuro). Na planta salva, também renomear e hibernar; veja [Contas e plantas salvas](contas.md).
+- O **nome da planta** abre o menu da planta: abrir outra planta, a documentação e o tema (automático, claro ou escuro). Na planta salva, também renomear; veja [Contas e plantas salvas](contas.md).
 - **Processo** fica sempre aberta. As outras ferramentas abrem em abas próprias, que você fecha no **×** e reordena arrastando (ou pelo teclado, com Alt+Shift+← e Alt+Shift+→).
 - O **+** abre **Abrir em nova aba**: as ferramentas (Gráficos, Conexão, Configurações, Monitor, Log e Mapa de I/O) e os instrumentos da planta. Digite parte do nome para filtrar.
 
