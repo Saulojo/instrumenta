@@ -30,8 +30,8 @@ internal static class SavedPlantsApi
         plants.MapGet("/{id:guid}/trials/{trialId:guid}", (Guid id, Guid trialId, HttpContext context, PlantDirectory directory) =>
             WithSaved(id, context, directory, async (saved, account) =>
             {
-                (string path, string name, bool hideFaults, string? error) = await saved.FindTrialAsync(id, trialId, account, context.RequestAborted);
-                return error is null ? SimulationApi.RecordingFile(path, name, hideFaults) : SimulationApi.ToError(error);
+                (string file, string name, bool hideFaults, string? error) = await saved.FindTrialAsync(id, trialId, account, context.RequestAborted);
+                return error is null ? SimulationApi.RecordingFile(context, directory.Recordings, file, name, hideFaults) : SimulationApi.ToError(error);
             }));
     }
 

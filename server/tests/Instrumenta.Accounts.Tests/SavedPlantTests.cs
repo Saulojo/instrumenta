@@ -303,10 +303,12 @@ public sealed class SavedPlantTests(PostgresServer postgres)
         Assert.True(Instance(factory, created.Id).GetState().StepCount < 30);
     }
 
-    [Fact]
-    public async Task Trials_AreListedDownloadedAndLimited()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Trials_AreListedDownloadedAndLimited(bool compact)
     {
-        await using var factory = new AccountsFactory(postgres.NewDatabase(), null, ("Plants:TrialsPerPlant", "2"));
+        await using var factory = new AccountsFactory(postgres.NewDatabase(), null, [("Plants:TrialsPerPlant", "2"), .. AccountsFactory.Compacting(compact)]);
         HttpClient browser = await factory.SignedInAsync(Email);
         PlantSummary created = await CreateAsync(browser, record: true);
         string url = $"/api/plants/{created.Id}/trials";
@@ -325,6 +327,11 @@ public sealed class SavedPlantTests(PostgresServer postgres)
             await HibernateAsync(browser, created.Id);
         }
 
+        if (compact)
+        {
+            await factory.WaitForCompactionAsync(created.Id);
+        }
+
         TrialSummary[] kept = (await browser.GetFromJsonAsync<TrialSummary[]>(url, Cancel))!;
         Assert.Equal(2, kept.Length);
         Assert.DoesNotContain(kept, t => t.Id == current.Id);
@@ -336,6 +343,7 @@ public sealed class SavedPlantTests(PostgresServer postgres)
         Assert.StartsWith("caldeira-", download.Content.Headers.ContentDisposition?.FileName, StringComparison.Ordinal);
         string csv = await download.Content.ReadAsStringAsync(Cancel);
         Assert.Equal(kept[0].SizeBytes, System.Text.Encoding.UTF8.GetByteCount(csv));
+        Assert.Equal(kept[0].SizeBytes, download.Content.Headers.ContentLength);
         var copy = new StringWriter { NewLine = "\n" };
         Assert.True(factory.Services.GetRequiredService<InstanceManager>().Catalog.TryGet("caldeira", out ScenarioEntry? scenario));
         Sessions.Recording.Replayer.Replay(new StringReader(csv), scenario.Definition, copy);
@@ -343,10 +351,12 @@ public sealed class SavedPlantTests(PostgresServer postgres)
     }
 
     /// <summary>Critério 6: excluir a conta tira do servidor as plantas, os estados e os arquivos de ensaio.</summary>
-    [Fact]
-    public async Task DeletingTheAccount_RemovesItsPlants_AndOnlyThem()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task DeletingTheAccount_RemovesItsPlants_AndOnlyThem(bool compact)
     {
-        await using var factory = new AccountsFactory(postgres.NewDatabase());
+        await using var factory = new AccountsFactory(postgres.NewDatabase(), null, AccountsFactory.Compacting(compact));
         HttpClient ana = await factory.SignedInAsync(Email, name: "Ana Souza");
         HttpClient bia = await factory.SignedInAsync("bia@exemplo.org");
         Guid account = (await AccountsFactory.SessionAsync(ana))!.Id;
@@ -356,6 +366,10 @@ public sealed class SavedPlantTests(PostgresServer postgres)
         await RunAsync(Instance(factory, running.Id), 20);
         await HibernateAsync(ana, hibernated.Id);
         await factory.Services.GetRequiredService<SavedPlants>().CheckpointAsync(Cancel);
+        if (compact)
+        {
+            await factory.WaitForCompactionAsync(hibernated.Id);
+        }
 
         AccountExport export = (await ana.GetFromJsonAsync<AccountExport>("/api/account/export", Cancel))!;
         Assert.Equal(["Planta da Ana", "Outra da Ana"], export.Plants.Select(p => p.Name));

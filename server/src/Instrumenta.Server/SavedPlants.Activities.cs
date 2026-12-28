@@ -353,7 +353,7 @@ internal sealed partial class SavedPlants
     internal void EndExpired() => _manager.ExpireIdle();
 
     /// <summary>
-    /// Ensaios de uma atividade, de cada planta do mais antigo ao mais novo, com o caminho do arquivo e o nome do aluno ou da
+    /// Ensaios de uma atividade, de cada planta do mais antigo ao mais novo, com o nome do arquivo e o do aluno ou da
     /// equipe. Inclui os que ainda estão sendo gravados.
     /// </summary>
     internal async Task<IReadOnlyList<(string Group, IReadOnlyList<string> Files)>> ActivityTrialsAsync(
@@ -377,7 +377,7 @@ internal sealed partial class SavedPlants
             .ToListAsync(cancellationToken);
         return [.. rows
             .OrderBy(r => r.Group, StringComparer.CurrentCultureIgnoreCase)
-            .Select(r => (r.Group, (IReadOnlyList<string>)[.. r.Files.Select(TrialPath).Where(File.Exists)]))];
+            .Select(r => (r.Group, (IReadOnlyList<string>)[.. r.Files.Where(_manager.RecordingStore.Exists)]))];
     }
 
     /// <summary>Por que uma operação só de plantas de conta não achou a planta: ela é de uma atividade ou não existe.</summary>

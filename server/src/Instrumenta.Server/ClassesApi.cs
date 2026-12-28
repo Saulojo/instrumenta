@@ -62,7 +62,7 @@ internal static class ClassesApi
                     ? SimulationApi.ToError(ApiErrorCodes.RecordingNotFound)
                     // O ZipArchive ainda faz algumas escritas síncronas, que o corpo da resposta recusa e o BodyWriter aceita.
                     : Results.Stream(
-                        _ => TrialArchive.WriteAsync(context.Response.BodyWriter.AsStream(leaveOpen: true), files, context.RequestAborted),
+                        _ => TrialArchive.WriteAsync(context.Response.BodyWriter.AsStream(leaveOpen: true), directory.Recordings, files, context.RequestAborted),
                         "application/zip",
                         name + ".zip");
         });

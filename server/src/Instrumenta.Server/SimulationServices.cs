@@ -21,7 +21,6 @@ internal static class SimulationServices
         services.AddSingleton(sp => new PlantDirectory(
             sp.GetRequiredService<InstanceManager>(),
             sp.GetRequiredService<PlantOptions>(),
-            sp.GetRequiredService<ILogger<PlantDirectory>>(),
             sp.GetService<SavedPlants>(),
             sp.GetService<PlantSharing>()));
         if (accounts.Enabled)
@@ -83,7 +82,7 @@ internal static class SimulationServices
 }
 
 /// <summary>
-/// Inicia o laço e a verificação de expiração com o host e, ao parar o host (Ctrl+C ou parada do serviço),
+/// Inicia o laço, a verificação de expiração e a compactação dos ensaios com o host e, ao parar o host (Ctrl+C ou parada do serviço),
 /// encerra todas as plantas e espera as threads do laço terminarem.
 /// </summary>
 internal sealed class SimulationHostedService(RealTimeLoop loop, InstanceManager manager) : IHostedService
@@ -92,6 +91,7 @@ internal sealed class SimulationHostedService(RealTimeLoop loop, InstanceManager
     {
         loop.Start();
         manager.StartExpiryTimer();
+        manager.RecordingStore.StartCompaction();
         return Task.CompletedTask;
     }
 

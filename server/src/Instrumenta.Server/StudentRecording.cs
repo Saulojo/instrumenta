@@ -13,10 +13,9 @@ internal static class StudentRecording
 {
     private const string FaultSuffix = "_fault";
 
-    public static async Task WriteAsync(string path, Stream output, CancellationToken cancellationToken)
+    public static async Task WriteAsync(Stream recording, Stream output, CancellationToken cancellationToken)
     {
-        await using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        using var reader = new StreamReader(file);
+        using var reader = new StreamReader(recording);
         await using var writer = new StreamWriter(output, leaveOpen: true) { NewLine = "\n" };
 
         long sampleEvery = 1;

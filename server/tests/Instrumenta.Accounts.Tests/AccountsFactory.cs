@@ -98,6 +98,29 @@ internal sealed partial class AccountsFactory : WebApplicationFactory<Program>
 
     public string RecordingDirectory => Path.Combine(DataDirectory, "recordings");
 
+    /// <summary>Configuração para compactar cada ensaio assim que ele termina, em vez de esperar 2 minutos ao subir (D99).</summary>
+    public static (string Key, string Value)[] Compacting(bool compact) => compact
+        ? [("Simulation:Instances:RecordingCompaction:StartDelay", "00:00:00"), ("Simulation:Instances:RecordingCompaction:MaxCpuFraction", "1")]
+        : [];
+
+    /// <summary>Espera os ensaios terminados de uma planta, ou de todas, serem compactados.</summary>
+    public async Task WaitForCompactionAsync(Guid? plant = null, int running = 0)
+    {
+        string prefix = plant?.ToString("N") ?? "";
+        for (int n = 0; n < 1000; n++)
+        {
+            string[] files = Directory.GetFiles(RecordingDirectory, prefix + "*");
+            if (files.Length > 0 && files.Count(f => !f.EndsWith(".csv.gz", StringComparison.Ordinal)) == running)
+            {
+                return;
+            }
+
+            await Task.Delay(10, Cancel);
+        }
+
+        throw new TimeoutException("Os ensaios não foram compactados: " + string.Join(", ", Directory.GetFiles(RecordingDirectory).Select(Path.GetFileName)));
+    }
+
     public TestClock Clock { get; } = new();
 
     public CapturedMails Mails { get; } = new();

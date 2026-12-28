@@ -1,6 +1,7 @@
 using Instrumenta.Contracts;
 using Instrumenta.Sessions;
 using Instrumenta.Sessions.RealTime;
+using Instrumenta.Sessions.Recording;
 
 namespace Instrumenta.Server;
 
@@ -96,18 +97,38 @@ internal static class SimulationApi
 
         instance.Touch();
         return instance.RecordingPath is string path
-            ? RecordingFile(path, $"{instance.ScenarioId}-{instance.Id:N}.csv", hideFaults: student)
-            : Results.NotFound(new ApiError(ApiErrorCodes.RecordingNotFound));
+            ? RecordingFile(context, directory.Recordings, Path.GetFileName(path), $"{instance.ScenarioId}-{instance.Id:N}.csv", hideFaults: student)
+            : ToError(ApiErrorCodes.RecordingNotFound);
     }
 
-    /// <summary>Um CSV de gravação; se ainda está sendo escrita, o que já foi descarregado no disco.</summary>
-    /// <param name="path">Arquivo no servidor.</param>
+    /// <summary>
+    /// O CSV de um ensaio, descompactado na hora se for preciso; se ainda está sendo gravado, o que já foi descarregado no
+    /// disco.
+    /// </summary>
+    /// <param name="fileName">Arquivo na pasta das gravações.</param>
     /// <param name="downloadName">Nome para quem baixa.</param>
     /// <param name="hideFaults">Se quem baixa é um aluno com a atividade aberta (<see cref="StudentRecording"/>).</param>
-    internal static IResult RecordingFile(string path, string downloadName, bool hideFaults) => hideFaults
-        ? Results.Stream(stream => StudentRecording.WriteAsync(path, stream, CancellationToken.None), "text/csv", downloadName)
-        : Results.File(
-        new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete), "text/csv", downloadName);
+    internal static IResult RecordingFile(HttpContext context, RecordingStore store, string fileName, string downloadName, bool hideFaults)
+    {
+        if (store.Open(fileName) is not { } recording)
+        {
+            return ToError(ApiErrorCodes.RecordingNotFound);
+        }
+
+        context.Response.RegisterForDisposeAsync(recording.Stream);
+        if (hideFaults)
+        {
+            return Results.Stream(output => StudentRecording.WriteAsync(recording.Stream, output, context.RequestAborted), "text/csv", downloadName);
+        }
+
+        if (!recording.Stream.CanSeek)
+        {
+            // Descompactando, o ASP.NET não sabe o tamanho; sem ele, o navegador não mostra quanto falta.
+            context.Response.ContentLength = recording.Length;
+        }
+
+        return Results.File(recording.Stream, "text/csv", downloadName);
+    }
 
     /// <summary>Com o banco fora do ar, as rotas que precisam dele respondem que as contas estão indisponíveis.</summary>
     internal static async ValueTask<object?> DatabaseErrors(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
