@@ -63,11 +63,11 @@ public sealed class SavedPlantTests(PostgresServer postgres)
     }
 
     /// <summary>
-    /// Trinta minutos sem ninguém: a planta sai da memória e, ao reabrir, volta com o mesmo hash que foi gravado, na
+    /// Cinco minutos sem ninguém: a planta sai da memória e, ao reabrir, volta com o mesmo hash que foi gravado, na
     /// mesma porta. Pausada, para o hash não andar entre abrir e conferir.
     /// </summary>
     [Fact]
-    public async Task AfterHalfAnHourAlone_ThePlantHibernates_AndComesBackTheSame()
+    public async Task AfterFiveMinutesAlone_ThePlantHibernates_AndComesBackTheSame()
     {
         await using var factory = new AccountsFactory(postgres.NewDatabase());
         HttpClient browser = await factory.SignedInAsync(Email);
@@ -81,7 +81,7 @@ public sealed class SavedPlantTests(PostgresServer postgres)
         PlantSavedState running = plant.CaptureState()!;
 
         InstanceManager manager = factory.Services.GetRequiredService<InstanceManager>();
-        factory.Clock.Advance(TimeSpan.FromMinutes(29));
+        factory.Clock.Advance(TimeSpan.FromMinutes(4));
         manager.ExpireIdle();
         Assert.Equal(PlantStatuses.Paused, Assert.Single(await ListAsync(browser)).Status);
         factory.Clock.Advance(TimeSpan.FromMinutes(2));
@@ -254,16 +254,22 @@ public sealed class SavedPlantTests(PostgresServer postgres)
             postgres.NewDatabase(), null, ("Plants:RunningPlantsPerAccount", "2"), ("Plants:SavedPlantsPerAccount", "3"));
         HttpClient browser = await factory.SignedInAsync(Email);
         PlantSummary first = await CreateAsync(browser);
-        await CreateAsync(browser);
+        using IDisposable page = Instance(factory, first.Id).AttachClient();
+        PlantSummary second = await CreateAsync(browser);
+        IDisposable master = Instance(factory, second.Id).AttachMaster();
         HttpResponseMessage third = await browser.PostAsJsonAsync("/api/plants", new PlantCreateRequest("caldeira"), Cancel);
         Assert.Equal(HttpStatusCode.Conflict, third.StatusCode);
         Assert.Equal(ApiErrorCodes.AccountRunningLimit, await AccountsFactory.ErrorAsync(third));
         Assert.Equal(2, (await ListAsync(browser)).Length); // a recusada não deixa uma planta salva para trás
 
-        await HibernateAsync(browser, first.Id);
-        await CreateAsync(browser);
-        HttpResponseMessage reopen = await browser.PostAsJsonAsync($"/api/plants/{first.Id}/open", new PlantOpenRequest(), Cancel);
-        Assert.Equal(ApiErrorCodes.AccountRunningLimit, await AccountsFactory.ErrorAsync(reopen));
+        // Sem ninguém numa delas, ela hiberna para dar lugar à nova, e depois volta no lugar da nova.
+        master.Dispose();
+        PlantSummary last = await CreateAsync(browser);
+        PlantSummary[] plants = await ListAsync(browser);
+        Assert.Equal(PlantStatuses.Running, plants.Single(p => p.Id == first.Id).Status);
+        Assert.Equal(PlantStatuses.Hibernated, plants.Single(p => p.Id == second.Id).Status);
+        await OpenAsync(browser, second.Id);
+        Assert.Equal(PlantStatuses.Hibernated, (await ListAsync(browser)).Single(p => p.Id == last.Id).Status);
         HttpResponseMessage fourth = await browser.PostAsJsonAsync($"/api/plants/{first.Id}/duplicate", new PlantNameRequest("x"), Cancel);
         Assert.Equal(ApiErrorCodes.AccountPlantLimit, await AccountsFactory.ErrorAsync(fourth));
     }

@@ -4,7 +4,8 @@ namespace Instrumenta.Server;
 
 /// <summary>
 /// API das plantas salvas (Etapa 10): abrir, hibernar, renomear, duplicar e o histórico de ensaios. Excluir é o
-/// <c>DELETE</c> de <see cref="SimulationApi"/>.
+/// <c>DELETE</c> de <see cref="SimulationApi"/>. A página não pede para hibernar, porque isso é automático; o pedido
+/// serve a scripts e aos testes.
 /// </summary>
 internal static class SavedPlantsApi
 {

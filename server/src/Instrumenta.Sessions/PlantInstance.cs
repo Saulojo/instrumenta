@@ -76,8 +76,8 @@ public sealed record PlantState(
 /// sempre um passo completo. Depois de <see cref="InstanceManager.End"/>, nenhum passo começa.
 /// <para>
 /// "Cliente" é quem mantém a planta em uso (o WebSocket da Etapa 7 e os mestres Modbus autorizados), por
-/// <see cref="AttachClient"/>. Sem cliente, a planta expira depois do tempo configurado desde a última
-/// atividade (D14; até a Etapa 10, expirar é encerrar).
+/// <see cref="AttachClient"/> e <see cref="AttachMaster"/>. Parada além do tempo configurado, a planta expira: a de
+/// visitante acaba, e a salva hiberna (D14; os tempos estão em <see cref="InstanceManagerOptions"/>).
 /// </para>
 /// </remarks>
 public sealed class PlantInstance : IRealTimeStepper
@@ -90,6 +90,7 @@ public sealed class PlantInstance : IRealTimeStepper
     private EndReason? _endReason;
     private string? _faultMessage;
     private int _clientCount;
+    private int _masterCount;
     private DateTimeOffset _lastActivityUtc;
     private readonly List<PlantSubscription> _subscribers = [];
     private readonly PlantAlarms _alarms;
@@ -232,6 +233,9 @@ public sealed class PlantInstance : IRealTimeStepper
     /// <summary>Nome dado pelo dono; nulo numa planta sem nome.</summary>
     public string? Name { get; set; }
 
+    /// <summary>Se a planta é salva: ao encerrar, hiberna.</summary>
+    public bool Saved { get; init; }
+
     /// <summary>Endereço de onde a planta foi criada, se há limite por endereço.</summary>
     public string? CreatorAddress { get; init; }
 
@@ -300,6 +304,18 @@ public sealed class PlantInstance : IRealTimeStepper
             lock (_sync)
             {
                 return _faultMessage;
+            }
+        }
+    }
+
+    /// <summary>Quem está ligado agora: todos os clientes e, entre eles, os mestres Modbus.</summary>
+    internal (int Clients, int Masters) Usage
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return (_clientCount, _masterCount);
             }
         }
     }
@@ -393,18 +409,23 @@ public sealed class PlantInstance : IRealTimeStepper
     }
 
     /// <summary>
-    /// Registra um cliente; enquanto houver algum, a planta não expira. Descartar o objeto devolvido tira o
-    /// cliente e conta como atividade.
+    /// Registra um cliente (uma página aberta). Descartar o objeto devolvido tira o cliente e conta como atividade.
     /// </summary>
-    public IDisposable AttachClient()
+    public IDisposable AttachClient() => Attach(master: false);
+
+    /// <summary>Registra um mestre Modbus autorizado; enquanto houver algum, a planta não expira.</summary>
+    public IDisposable AttachMaster() => Attach(master: true);
+
+    private ClientLease Attach(bool master)
     {
         lock (_sync)
         {
             _clientCount++;
+            _masterCount += master ? 1 : 0;
             _lastActivityUtc = _time.GetUtcNow();
         }
 
-        return new ClientLease(this);
+        return new ClientLease(this, master);
     }
 
     public PlantState GetState()
@@ -962,16 +983,17 @@ public sealed class PlantInstance : IRealTimeStepper
 
     private static readonly TimeSpan RecordingFlushTimeout = TimeSpan.FromSeconds(5);
 
-    private void DetachClient()
+    private void Detach(bool master)
     {
         lock (_sync)
         {
             _clientCount--;
+            _masterCount -= master ? 1 : 0;
             _lastActivityUtc = _time.GetUtcNow();
         }
     }
 
-    private sealed class ClientLease(PlantInstance owner) : IDisposable
+    private sealed class ClientLease(PlantInstance owner, bool master) : IDisposable
     {
         private int _disposed;
 
@@ -979,7 +1001,7 @@ public sealed class PlantInstance : IRealTimeStepper
         {
             if (Interlocked.Exchange(ref _disposed, 1) == 0)
             {
-                owner.DetachClient();
+                owner.Detach(master);
             }
         }
     }

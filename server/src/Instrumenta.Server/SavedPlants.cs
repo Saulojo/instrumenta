@@ -453,9 +453,13 @@ internal sealed partial class SavedPlants : BackgroundService
         return name is { Length: > 0 and <= SavedPlant.MaxNameLength } && !name.Any(char.IsControl) ? name : null;
     }
 
+    /// <summary>
+    /// Põe a planta em execução. No limite da conta, hiberna antes a que está parada há mais tempo; só recusa se
+    /// todas estão em uso.
+    /// </summary>
     private PlantResult Start(SavedPlant row, PlantSavedState? resume)
     {
-        CreatePlantResult result = _manager.Create(new CreatePlantRequest(
+        var request = new CreatePlantRequest(
             row.ScenarioId,
             row.NoiseSeed,
             Caller.AccountKey(row.OwnerId),
@@ -464,7 +468,14 @@ internal sealed partial class SavedPlants : BackgroundService
             row.ModbusPort,
             resume,
             row.Name,
-            new PlantLimits(_options.RunningPlantsPerAccount)));
+            new PlantLimits(_options.RunningPlantsPerAccount),
+            Saved: true);
+        CreatePlantResult result = _manager.Create(request);
+        while (result.Status == CreatePlantStatus.OwnerLimitReached && _manager.EndLongestIdle(request.OwnerId!))
+        {
+            result = _manager.Create(request);
+        }
+
         return result.Status switch
         {
             CreatePlantStatus.Created or CreatePlantStatus.AlreadyRunning => result.Instance!,

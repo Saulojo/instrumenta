@@ -221,7 +221,7 @@ public static class ApiErrorCodes
     /// <summary>A conta já tem o máximo de plantas salvas.</summary>
     public const string AccountPlantLimit = "account-plant-limit";
 
-    /// <summary>A conta já tem o máximo de plantas em execução; hiberne uma para abrir outra.</summary>
+    /// <summary>A conta já tem o máximo de plantas em execução, e todas estão em uso.</summary>
     public const string AccountRunningLimit = "account-running-limit";
 
     public const string InvalidPlantName = "invalid-plant-name";

@@ -13,8 +13,17 @@ public sealed record InstanceManagerOptions
     /// <summary>Plantas em execução ao mesmo tempo, no máximo (RF06 pede pelo menos 30).</summary>
     public int MaxInstances { get; init; } = 40;
 
-    /// <summary>Tempo sem cliente e sem atividade até a planta expirar (D14: 30 min).</summary>
+    /// <summary>
+    /// Tempo sem atividade até a planta expirar: a que não é salva, sem cliente; a salva, com a página aberta e
+    /// esquecida, sem mestre.
+    /// </summary>
     public TimeSpan IdleTimeout { get; init; } = TimeSpan.FromMinutes(30);
+
+    /// <summary>
+    /// Tempo sem página e sem mestre até uma planta salva hibernar. Não é na hora: recarregar a página ou perder a
+    /// rede por um instante também desconecta, e hibernar perde os gráficos da sessão e o pareamento.
+    /// </summary>
+    public TimeSpan AbandonedTimeout { get; init; } = TimeSpan.FromMinutes(5);
 
     /// <summary>Intervalo entre verificações de expiração.</summary>
     public TimeSpan ExpiryCheckInterval { get; init; } = TimeSpan.FromSeconds(5);
@@ -43,6 +52,7 @@ public sealed record InstanceManagerOptions
         ArgumentOutOfRangeException.ThrowIfLessThan(RecordingSampleEverySteps, 1, nameof(RecordingSampleEverySteps));
         ArgumentOutOfRangeException.ThrowIfLessThan(StatePublishEverySteps, 1, nameof(StatePublishEverySteps));
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(IdleTimeout, TimeSpan.Zero, nameof(IdleTimeout));
+        ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(AbandonedTimeout, TimeSpan.Zero, nameof(AbandonedTimeout));
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(ExpiryCheckInterval, TimeSpan.Zero, nameof(ExpiryCheckInterval));
     }
 }
@@ -90,6 +100,7 @@ public sealed record PlantLimits(int PerOwner, string? Address = null, int PerAd
 /// <param name="Resume">Estado de onde continuar; nulo para começar do estado inicial do cenário.</param>
 /// <param name="Name">Nome dado pelo dono; nulo numa planta sem nome.</param>
 /// <param name="Limits">Limites do dono; nulo para valer só o limite geral.</param>
+/// <param name="Saved">Se a planta é salva: encerrar só a hiberna, então ela sai de execução mais cedo.</param>
 public sealed record CreatePlantRequest(
     string ScenarioId,
     ulong? NoiseSeed = null,
@@ -99,7 +110,8 @@ public sealed record CreatePlantRequest(
     int? PreferredPort = null,
     PlantSavedState? Resume = null,
     string? Name = null,
-    PlantLimits? Limits = null);
+    PlantLimits? Limits = null,
+    bool Saved = false);
 
 /// <summary>Resultado de <see cref="InstanceManager.Create"/>: a planta, se criada ou se já estava rodando.</summary>
 public sealed record CreatePlantResult(CreatePlantStatus Status, PlantInstance? Instance);
@@ -240,6 +252,7 @@ public sealed class InstanceManager : IDisposable
                 instance = new PlantInstance(id, scenario, seed, request.OwnerId, recording, Options.StatePublishEverySteps, plant => StartModbus(plant, request.PreferredPort), _time, _logger, request.Resume)
                 {
                     Name = request.Name,
+                    Saved = request.Saved,
                     CreatorAddress = request.Limits?.Address,
                     ExpiresUtc = request.Limits?.Lifetime is TimeSpan lifetime ? _time.GetUtcNow() + lifetime : null,
                 };
@@ -334,9 +347,8 @@ public sealed class InstanceManager : IDisposable
     }
 
     /// <summary>
-    /// Encerra as plantas sem cliente cuja última atividade foi há <see cref="InstanceManagerOptions.IdleTimeout"/>
-    /// ou mais e as que passaram do prazo (<see cref="PlantInstance.ExpiresUtc"/>), estas mesmo em uso. Devolve
-    /// quantas expiraram.
+    /// Encerra as plantas paradas há tempo demais (<see cref="IdleLimit"/>) e as que passaram do prazo
+    /// (<see cref="PlantInstance.ExpiresUtc"/>), estas mesmo em uso. Devolve quantas expiraram.
     /// </summary>
     public int ExpireIdle()
     {
@@ -345,7 +357,7 @@ public sealed class InstanceManager : IDisposable
         lock (_gate)
         {
             due = [.. _instances.Values
-                .Where(i => i.ExpiresUtc <= now || (i.ClientCount == 0 && now - i.LastActivityUtc >= Options.IdleTimeout))
+                .Where(i => i.ExpiresUtc <= now || now - i.LastActivityUtc >= IdleLimit(i))
                 .Select(i => (i.Id, i.ExpiresUtc <= now ? EndReason.TimeLimit : EndReason.Expired))];
         }
 
@@ -359,6 +371,32 @@ public sealed class InstanceManager : IDisposable
         }
 
         return expired;
+    }
+
+    /// <summary>Quanto a planta pode ficar sem atividade; nulo se quem está ligado a ela a mantém.</summary>
+    private TimeSpan? IdleLimit(PlantInstance plant)
+    {
+        (int clients, int masters) = plant.Usage;
+        return plant.Saved
+            ? masters > 0 ? null : clients > 0 ? Options.IdleTimeout : Options.AbandonedTimeout
+            : clients > 0 ? null : Options.IdleTimeout;
+    }
+
+    /// <summary>
+    /// Encerra, entre as plantas salvas do dono, sem página nem mestre, a que está parada há mais tempo, para dar
+    /// lugar a outra. Falso se todas estão em uso.
+    /// </summary>
+    public bool EndLongestIdle(string ownerId)
+    {
+        PlantInstance? idle;
+        lock (_gate)
+        {
+            idle = _instances.Values
+                .Where(i => i.Saved && i.OwnerId == ownerId && i.ClientCount == 0)
+                .MinBy(i => i.LastActivityUtc);
+        }
+
+        return idle is not null && End(idle.Id, EndReason.Expired);
     }
 
     /// <summary>
@@ -410,5 +448,5 @@ public sealed class InstanceManager : IDisposable
     }
 
     private PlantModbus? StartModbus(PlantInstance instance, int? preferredPort) =>
-        PlantModbus.Start(instance.Id, instance.Io.Image, instance.AttachClient, instance.Events, Options.Modbus, _ports, _time, _logger, preferredPort);
+        PlantModbus.Start(instance.Id, instance.Io.Image, instance.AttachMaster, instance.Events, Options.Modbus, _ports, _time, _logger, preferredPort);
 }
