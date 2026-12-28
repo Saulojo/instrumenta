@@ -29,7 +29,7 @@ name="instrumenta-$version-$commit-$rid"
 
 if [ "${PULAR_WEB:-0}" != "1" ]; then
   echo "Build do web ..."
-  (cd "$root/web" && npm ci && npm run build)
+  (cd "$root/web" && npm ci --no-audit --no-fund && npm run build)
 fi
 
 stage="$(mktemp -d)"

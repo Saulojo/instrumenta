@@ -121,6 +121,28 @@ internal sealed partial class AccountsFactory : WebApplicationFactory<Program>
         throw new TimeoutException("Os ensaios não foram compactados: " + string.Join(", ", Directory.GetFiles(RecordingDirectory).Select(Path.GetFileName)));
     }
 
+    /// <summary>
+    /// Confere que não resta arquivo de ensaio de uma planta, ou de nenhuma. Espera um pouco: a compactação que a exclusão
+    /// interrompe ainda apaga o temporário dela, instantes depois da resposta.
+    /// </summary>
+    public async Task AssertNoTrialsAsync(Guid? plant = null, Guid? except = null)
+    {
+        string[] left = [];
+        for (int n = 0; n < 500; n++)
+        {
+            left = [.. Directory.GetFiles(RecordingDirectory, (plant?.ToString("N") ?? "") + "*")
+                .Where(f => except is not { } kept || !f.Contains(kept.ToString("N"), StringComparison.Ordinal))];
+            if (left.Length == 0)
+            {
+                return;
+            }
+
+            await Task.Delay(10, Cancel);
+        }
+
+        Assert.Empty(left);
+    }
+
     public TestClock Clock { get; } = new();
 
     public CapturedMails Mails { get; } = new();

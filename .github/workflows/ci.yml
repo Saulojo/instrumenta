@@ -15,6 +15,9 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Os jobs rodam ao mesmo tempo; só espera quem usa o resultado de outro (deploy, o pacote). Um pacote pode, então, sair de
+# uma rodada em que outro job falhou: só se implanta o de uma rodada inteira verde (docs/implantacao.md).
+# O "npm ci" vai sem a auditoria: ela levava uns 40 s em cada job e não reprovava nada (rode "npm audit" à mão).
 jobs:
   dotnet:
     # Linux x64 é o sistema do servidor no desenvolvimento (VM do Azure, D10, Etapa 9A) e no PC do laboratório
@@ -22,6 +25,7 @@ jobs:
     # conferido nos dois pelos mesmos testes; Windows serve ao desenvolvimento.
     name: .NET (build e testes, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -55,6 +59,7 @@ jobs:
   dotnet-summary:
     name: .NET (build e testes)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: [dotnet]
     if: always()
     steps:
@@ -66,7 +71,7 @@ jobs:
     # com as versões travadas. O artefato é o que vai para a VM (docs/implantacao.md).
     name: Pacote de implantação (${{ matrix.rid }})
     runs-on: ubuntu-latest
-    needs: [dotnet-summary, web]
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -112,6 +117,7 @@ jobs:
     # restauração (docs/implantacao.md), com o pacote deste commit.
     name: Implantação (banco, backup e restauração)
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     needs: [package]
     steps:
       - uses: actions/checkout@v7
@@ -127,6 +133,7 @@ jobs:
   hart-poc:
     name: Prova HART da Etapa 2 (build e testes)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -149,6 +156,7 @@ jobs:
   web:
     name: Web (lint, testes e build)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: web
@@ -161,7 +169,7 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
-      - run: npm ci
+      - run: npm ci --no-audit --no-fund
       - run: npm run lint
       - run: npm test
       - run: npm run build
@@ -171,6 +179,7 @@ jobs:
     # (D48) e mapa de telas conferido contra o protótipo da D1. Só Node, sem dependências.
     name: Design (tokens, contraste e mapa de telas)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -195,7 +204,7 @@ jobs:
     # critério de validação da etapa.
     name: Ponta a ponta (Playwright)
     runs-on: ubuntu-latest
-    needs: [dotnet, web]
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: web
@@ -212,7 +221,7 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
-      - run: npm ci
+      - run: npm ci --no-audit --no-fund
       - name: Build do web para o wwwroot do servidor
         run: npm run build
       - name: Chromium do Playwright
@@ -225,6 +234,7 @@ jobs:
     # comparadas com as de referência, geradas neste mesmo contêiner (mesmas fontes e o mesmo Chromium).
     name: Telas (acessibilidade e capturas)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     container: mcr.microsoft.com/playwright:v1.65.1-noble
     defaults:
       run:
@@ -240,7 +250,7 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
-      - run: npm ci
+      - run: npm ci --no-audit --no-fund
       - name: Builds do site e do catálogo
         run: npm run build && npm run build:catalog
 
@@ -273,7 +283,7 @@ jobs:
   integration:
     name: Integração (servidor servindo o web)
     runs-on: ubuntu-latest
-    needs: [dotnet, web]
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -289,7 +299,7 @@ jobs:
 
       - name: Build do web para o wwwroot do servidor
         working-directory: web
-        run: npm ci && npm run build
+        run: npm ci --no-audit --no-fund && npm run build
 
       - name: Build do servidor
         run: dotnet build server/src/Instrumenta.Server --configuration Release

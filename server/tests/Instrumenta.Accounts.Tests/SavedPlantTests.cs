@@ -242,7 +242,7 @@ public sealed class SavedPlantTests(PostgresServer postgres)
         Assert.NotEmpty(Directory.GetFiles(factory.RecordingDirectory, $"{created.Id:N}*"));
         Assert.Equal(HttpStatusCode.NoContent, (await browser.DeleteAsync(url, Cancel)).StatusCode);
         Assert.Equal(copy.Id, Assert.Single(await ListAsync(browser)).Id);
-        Assert.Empty(Directory.GetFiles(factory.RecordingDirectory, $"{created.Id:N}*"));
+        await factory.AssertNoTrialsAsync(created.Id);
         Assert.Empty(await AccountApiTests.FindAsync(factory.ConnectionString, created.Id.ToString(), created.Id.ToString("N")));
         Assert.Equal(HttpStatusCode.NotFound, (await browser.PostAsJsonAsync(url + "/open", new PlantOpenRequest(), Cancel)).StatusCode);
     }
@@ -382,7 +382,7 @@ public sealed class SavedPlantTests(PostgresServer postgres)
 
         string[] traces = [Email, "Ana Souza", "da Ana", .. new[] { account, running.Id, hibernated.Id }.SelectMany(id => new[] { id.ToString(), id.ToString("N") })];
         Assert.Empty(await AccountApiTests.FindAsync(factory.ConnectionString, traces));
-        Assert.All(Directory.GetFiles(factory.RecordingDirectory), f => Assert.Contains(kept.Id.ToString("N"), f, StringComparison.Ordinal));
+        await factory.AssertNoTrialsAsync(except: kept.Id);
         Assert.Equal(kept.Id, Assert.Single(factory.Services.GetRequiredService<InstanceManager>().List()).Id);
         Assert.Equal(kept.Id, Assert.Single(await ListAsync(bia)).Id);
         Assert.Empty(await ListAsync(ana));

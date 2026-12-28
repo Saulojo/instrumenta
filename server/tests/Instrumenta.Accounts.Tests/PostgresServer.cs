@@ -2,10 +2,17 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using Instrumenta.Accounts.Tests;
+using Instrumenta.Accounts.Data;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Win32;
 using Npgsql;
+using Xunit.Sdk;
+using Xunit.v3;
 
 [assembly: AssemblyFixture(typeof(PostgresServer))]
+
+// Cada teste tem o seu servidor e o seu banco: os de uma mesma classe também podem rodar ao mesmo tempo.
+[assembly: Parallelization(Mode = ParallelMode.All, MaxThreads = 6)]
 
 namespace Instrumenta.Accounts.Tests;
 
@@ -16,6 +23,9 @@ namespace Instrumenta.Accounts.Tests;
 /// <remarks>Os programas são procurados em <c>INSTRUMENTA_PGBIN</c>, <c>PGBIN</c> e nos lugares de instalação.</remarks>
 public sealed class PostgresServer : IAsyncLifetime
 {
+    /// <summary>Banco vazio já migrado, copiado para cada teste: mais barato que migrar cada um do zero.</summary>
+    private const string Template = "modelo";
+
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "instrumenta-pg-" + Guid.NewGuid().ToString("N"));
     private int _port;
 
@@ -32,17 +42,21 @@ public sealed class PostgresServer : IAsyncLifetime
         for (int attempt = 1; ; attempt++)
         {
             _port = FreePort();
-            string server = $"-p {_port} -c listen_addresses=127.0.0.1 -c unix_socket_directories= -c fsync=off -c max_connections=200";
+            string server = $"-p {_port} -c listen_addresses=127.0.0.1 -c unix_socket_directories= -c fsync=off -c autovacuum=off -c max_connections=400";
             try
             {
                 await RunAsync("pg_ctl", "start", "-w", "-D", data, "-l", Path.Combine(_directory, "server.log"), "-o", server);
-                return;
+                break;
             }
             catch (InvalidOperationException) when (attempt < 3)
             {
                 // Outro programa tomou a porta entre a escolha e o uso: tenta outra.
             }
         }
+
+        DbContextOptions<AccountsDbContext> options = new DbContextOptionsBuilder<AccountsDbContext>().UseNpgsql(ConnectionString(Template) + ";Pooling=false").Options;
+        await using var database = new AccountsDbContext(options);
+        await database.Database.MigrateAsync();
     }
 
     public async ValueTask DisposeAsync()
@@ -52,8 +66,20 @@ public sealed class PostgresServer : IAsyncLifetime
         Directory.Delete(_directory, recursive: true);
     }
 
-    /// <summary>Conexão com um banco novo, que a primeira migração cria.</summary>
-    public string NewDatabase() => ConnectionString("t_" + Guid.NewGuid().ToString("N"));
+    /// <summary>Conexão com um banco novo, vazio e já com as tabelas.</summary>
+    /// <remarks>FILE_COPY: a estratégia padrão passa a cópia pelo WAL, e a suíte leva um terço a mais (medido no Windows).</remarks>
+    public string NewDatabase()
+    {
+        string name = "t_" + Guid.NewGuid().ToString("N");
+        using var connection = new NpgsqlConnection(ConnectionString("postgres"));
+        connection.Open();
+        using var command = new NpgsqlCommand($"CREATE DATABASE {name} TEMPLATE {Template} STRATEGY FILE_COPY", connection);
+        command.ExecuteNonQuery();
+        return ConnectionString(name);
+    }
+
+    /// <summary>Conexão com um banco que ainda não existe: o servidor o cria e aplica todas as migrações ao subir.</summary>
+    public string MissingDatabase() => ConnectionString("m_" + Guid.NewGuid().ToString("N"));
 
     public string ConnectionString(string database) =>
         $"Host=127.0.0.1;Port={_port};Username=postgres;Database={database};Maximum Pool Size=10;Timeout=5";

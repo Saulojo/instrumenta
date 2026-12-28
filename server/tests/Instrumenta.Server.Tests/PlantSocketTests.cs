@@ -22,7 +22,7 @@ public class PlantSocketTests(ITestOutputHelper output)
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
-    [Fact]
+    [Fact(DisableParallelization = true)] // mede tempo: roda sem os vizinhos
     public async Task Hello_GetsWelcome_ThenStatesAt20Hz_WithinTheBandwidthBudget()
     {
         using var factory = new SimulationFactory();

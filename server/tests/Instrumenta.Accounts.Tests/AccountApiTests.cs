@@ -357,7 +357,7 @@ public sealed class AccountApiTests(PostgresServer postgres)
     [Fact]
     public async Task TheMigrations_MatchTheModel()
     {
-        await using var factory = new AccountsFactory(postgres.NewDatabase());
+        await using var factory = new AccountsFactory(postgres.MissingDatabase());
         await factory.BrowserAsync();
         using IServiceScope scope = factory.Services.CreateScope();
         AccountsDbContext database = scope.ServiceProvider.GetRequiredService<AccountsDbContext>();
