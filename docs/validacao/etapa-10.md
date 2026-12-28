@@ -1,6 +1,6 @@
 # Validação — Etapa 10: Contas e plantas salvas
 
-> **28/12/2026.** Os sete critérios foram verificados, com a etapa publicada em <https://instrumentalab.com>. Falta a confirmação do autor para marcá-los no plano e registrar as decisões.
+> **Concluída em 28/12/2026**, com a confirmação do autor. Os sete critérios foram verificados, com a etapa publicada em <https://instrumentalab.com>; as decisões viraram D64 a D78 no descritivo.
 
 - Branch: `etapa-10-contas`
 - Evidências: `docs/validacao/etapa-10/` e `docs/validacao/img/etapa-10-*.png`
@@ -62,10 +62,11 @@ Antes, a [rodada 52021518962](https://github.com/Saulojo/instrumenta/actions/run
 
 ## Limites conhecidos
 
+- A hibernação automática foi testada com o relógio dos testes; a espera de 5 minutos ainda não foi vista na VM.
 - Os CSV dos ensaios não entram no backup: se a VM for perdida, eles se perdem.
 - O pacote para a VM precisa sair com o runtime 10.0.16 ou mais novo: o 10.0.15 (SDK 10.0.404) tem a CVE-2026-136581 (passkeys, que o projeto não usa).
 
-## Decisões a registrar no descritivo (com a confirmação do autor)
+## Decisões (D64 a D78 do descritivo, na mesma ordem)
 
 1. Uma planta é só do dono; abrir a mesma planta em duas contas volta na Etapa 11.
 2. Visitante: 1 planta por navegador e 30 por IP, por até 60 minutos; ela não vira planta salva ao criar a conta.

@@ -520,7 +520,7 @@ Ao fim da Fase 2, qualquer pessoa, de qualquer lugar, cria conta (ou entra como 
 
 - ASP.NET Core Identity com PostgreSQL (EF Core): cadastro por e-mail com verificação, política de senha, recuperação de senha; login social (Google, Microsoft, GitHub).
 - Modo visitante: planta temporária, sem salvar nem compartilhar, até 60 minutos, com limite por IP.
-- Planta salva: dono, cenário, configurações da Etapa 8, estado e histórico de ensaios. Ao abrir, vira instância; sem ninguém conectado por 30 minutos, hiberna gravando o estado; ao reabrir, continua de onde parou.
+- Planta salva: dono, cenário, configurações da Etapa 8, estado e histórico de ensaios. Ao abrir, vira instância; sem uso, hiberna sozinha gravando o estado (5 minutos sem página nem mestre, 30 com a página aberta e esquecida; D78); ao reabrir, continua de onde parou.
 - Ao reabrir, o servidor tenta devolver a mesma porta Modbus (e a HART-IP, se adotado).
 - Página “Minhas plantas”: criar, renomear, duplicar e excluir.
 - Conta: editar perfil, exportar os próprios dados e excluir a conta.
@@ -528,13 +528,13 @@ Ao fim da Fase 2, qualquer pessoa, de qualquer lugar, cria conta (ou entra como 
 
 **Validação**
 
-- [ ] Cadastro, verificação de e-mail, login, logout e recuperação de senha passam em testes automatizados.
-- [ ] Login com pelo menos um provedor social funciona no servidor publicado (VM da Etapa 9A).
-- [ ] Uma planta salva hiberna e, ao reabrir, retoma o mesmo estado (hash igual ao gravado).
-- [ ] Reabrir uma planta devolve a mesma porta quando ela está livre.
-- [ ] Visitante não consegue salvar nem compartilhar, e a planta temporária expira no tempo definido.
-- [ ] Excluir a conta remove dados pessoais e plantas do usuário (teste).
-- [ ] Restaurar o backup num banco vazio recupera contas e plantas.
+- [x] Cadastro, verificação de e-mail, login, logout e recuperação de senha passam em testes automatizados.
+- [x] Login com pelo menos um provedor social funciona no servidor publicado (VM da Etapa 9A).
+- [x] Uma planta salva hiberna e, ao reabrir, retoma o mesmo estado (hash igual ao gravado).
+- [x] Reabrir uma planta devolve a mesma porta quando ela está livre.
+- [x] Visitante não consegue salvar nem compartilhar, e a planta temporária expira no tempo definido.
+- [x] Excluir a conta remove dados pessoais e plantas do usuário (teste).
+- [x] Restaurar o backup num banco vazio recupera contas e plantas.
 
 ### Etapa 11 — Compartilhamento e operação colaborativa
 
