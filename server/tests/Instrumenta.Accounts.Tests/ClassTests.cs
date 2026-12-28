@@ -87,7 +87,7 @@ public sealed class ClassTests(PostgresServer postgres)
         // Uma planta pessoal aberta não impede a da atividade.
         (await ana.PostAsJsonAsync("/api/plants", new PlantCreateRequest("caldeira", Name: "Minha"), Cancel)).EnsureSuccessStatusCode();
         PlantSummary plant = await ana.OpenAsync(school.Id, activity);
-        Assert.Equal(new PlantActivityInfo(school.Id, "Turma A", activity, null), plant.Activity);
+        Assert.Equal(new PlantActivityInfo(school.Id, "Turma A", activity, "Ana", TrialsLocked: false), plant.Activity);
         Assert.Equal((false, 1, true, true), (plant.Mine, plant.People, plant.Recording, plant.Saved));
         PlantInstance running = factory.Running(plant.Id);
         Assert.Equal((AnalogFormat.Counts10000, true, true), (running.Settings.Io.Format, running.Settings.Io.WatchdogEnabled, running.Settings.Io.DiagnosticsEnabled));

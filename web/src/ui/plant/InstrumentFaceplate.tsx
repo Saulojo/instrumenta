@@ -1,8 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Faceplate } from '../../design/process';
-import type { ForcedInputInfo, StateMessage, WelcomeMessage } from '../../net/contracts.generated';
+import type {
+  ForcedInputInfo,
+  InstrumentFaultInfo,
+  StateMessage,
+  WelcomeMessage,
+} from '../../net/contracts.generated';
 import { ModbusAreas } from '../../net/contracts.generated';
+import { faultDetail } from '../faults';
 import { formatNumber, formatPercent, fractionOfRange, signalLabel } from '../format';
 import { readSignal, transmitterKind } from './signals';
 
@@ -19,6 +25,8 @@ export interface InstrumentFaceplateProps {
   state: StateMessage;
   signal: string;
   forced: readonly ForcedInputInfo[];
+  /** Falha do transmissor, se esta pessoa pode saber dela. */
+  fault?: InstrumentFaultInfo | undefined;
   disabled: boolean;
   onForce: (value: number) => void;
   onRelease: () => void;
@@ -37,6 +45,7 @@ export function InstrumentFaceplate({
   state,
   signal,
   forced,
+  fault,
   disabled,
   onForce,
   onRelease,
@@ -67,6 +76,7 @@ export function InstrumentFaceplate({
   const withUnit = (value: number) => (info.unit ? `${number(value)} ${info.unit}` : number(value));
 
   const facts = [
+    ...(fault ? [{ label: t('faults.label'), value: faultDetail(t, i18n.language, fault) }] : []),
     ...(force ? [{ label: t('faceplate.plantValue'), value: withUnit(reading.engineering) }] : []),
     ...(fraction === null
       ? []
@@ -110,7 +120,7 @@ export function InstrumentFaceplate({
         title={signalLabel(t, welcome.plant.scenarioId, signal)}
         value={number(shown)}
         unit={info.unit}
-        state={force ? 'forced' : 'normal'}
+        state={force ? 'forced' : fault ? 'fault' : 'normal'}
         bar={
           lrv === null || urv === null
             ? undefined

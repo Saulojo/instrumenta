@@ -4,7 +4,7 @@ import { Icon } from '../../design/Icon';
 import { AccountsStatuses } from '../../net/contracts.generated';
 import { useSession } from '../../net/session';
 import { AppLink } from '../AppLink';
-import { docsPath, loginPath, plantsPath, scenariosPath } from '../links';
+import { classesPath, docsPath, loginPath, plantsPath, scenariosPath } from '../links';
 import { AccountMenu } from './AccountMenu';
 import { Logo } from './Logo';
 import { ThemeMenu } from './ThemeMenu';
@@ -15,8 +15,8 @@ export interface GlobalBarProps {
 }
 
 /**
- * Barra global (T02), fora da planta: logotipo (início), Cenários, Minhas plantas (com conta), Documentação (T26),
- * Entrar ou o menu da conta, e o tema. Turmas e o idioma entram com as Etapas 12 e 13.
+ * Barra global (T02), fora da planta: logotipo (início), Cenários, Minhas plantas e Turmas (com conta), Documentação
+ * (T26), Entrar ou o menu da conta, e o tema. O idioma entra com a Etapa 13.
  */
 export function GlobalBar({ path }: GlobalBarProps) {
   const { t } = useTranslation();
@@ -24,6 +24,7 @@ export function GlobalBar({ path }: GlobalBarProps) {
   const account = session?.account ?? null;
   const onScenarios = path === scenariosPath;
   const onPlants = path === plantsPath;
+  const onClasses = path === classesPath || path.startsWith(`${classesPath}/`);
   const onDocs = path === docsPath || path.startsWith(`${docsPath}/`);
   return (
     <header className="global-bar">
@@ -45,6 +46,15 @@ export function GlobalBar({ path }: GlobalBarProps) {
             aria-current={onPlants ? 'page' : undefined}
           >
             {t('nav.myPlants')}
+          </AppLink>
+        )}
+        {account && (
+          <AppLink
+            to={classesPath}
+            className={onClasses ? 'global-bar__link global-bar__link--active' : 'global-bar__link'}
+            aria-current={path === classesPath ? 'page' : undefined}
+          >
+            {t('nav.classes')}
           </AppLink>
         )}
         <AppLink

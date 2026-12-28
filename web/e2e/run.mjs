@@ -13,7 +13,7 @@ const playwright = createRequire(import.meta.url).resolve('@playwright/test/cli'
 
 execFileSync('dotnet', ['build', '-c', 'Release'], { cwd: project, stdio: 'inherit' });
 // Os que medem tempo primeiro; os que abrem mais navegadores, por último.
-const last = ['accounts.spec.ts', 'collaboration.spec.ts'];
+const last = ['accounts.spec.ts', 'collaboration.spec.ts', 'classes.spec.ts'];
 const files = readdirSync(new URL('.', import.meta.url))
   .filter((name) => name.endsWith('.spec.ts'))
   .sort((a, b) => last.indexOf(a) - last.indexOf(b) || a.localeCompare(b));

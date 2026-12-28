@@ -21,6 +21,7 @@ $env:DOCS_IMAGES = "1"; npm.cmd run ui -- docs-images; Remove-Item Env:DOCS_IMAG
 | `configuracoes-formato.png` | Formato analógico, em Configurações (T08) |
 | `monitor.png` | Aba Monitor (T09) |
 | `compartilhar.png` | Diálogo Compartilhar (T15) |
+| `painel-da-turma.png` | Painel do professor (T18) |
 
 ## Capturas dos mestres (a fazer, pelo autor)
 

@@ -326,12 +326,16 @@ export function SettingsTab({ welcome, settings, disabled, onApply }: SettingsTa
       <Section
         id="settings-diagnostics"
         title={t('settings.diagnosticsHeading')}
-        description={t('settings.diagnosticsHint')}
+        description={
+          settings.diagnosticsLocked
+            ? t('settings.diagnosticsLocked')
+            : t('settings.diagnosticsHint')
+        }
       >
         <Checkbox
           label={t('settings.diagnosticsEnabled')}
           checked={draft.diagnosticsEnabled}
-          disabled={disabled}
+          disabled={disabled || settings.diagnosticsLocked}
           data-testid="settings-diagnostics"
           onChange={(e) => set({ diagnosticsEnabled: e.target.checked })}
         />

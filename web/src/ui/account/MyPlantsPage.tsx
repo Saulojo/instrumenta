@@ -39,7 +39,7 @@ type OpenDialog = {
   plant: PlantSummary;
 };
 
-type Filter = 'mine' | 'shared';
+type Filter = 'mine' | 'shared' | 'classes';
 
 /**
  * Minhas plantas (T14): as salvas da conta, em execução ou hibernando, as que outras pessoas compartilharam, a
@@ -120,6 +120,13 @@ function MyPlants({ accountId }: { accountId: string }) {
         { id: 'end', label: t('myPlants.end'), icon: Trash2, onSelect: open('delete') },
       ];
     }
+    if (plant.activity) {
+      // É da atividade (D87): não se exclui, renomeia, duplica nem compartilha.
+      return [
+        { id: 'trials', label: t('myPlants.trials'), icon: Download, onSelect: open('trials') },
+        ...ioMap,
+      ];
+    }
     return [
       { id: 'share', label: t('share.menu'), icon: UserPlus, onSelect: open('share') },
       { id: 'rename', label: t('myPlants.rename'), icon: Pencil, onSelect: open('rename') },
@@ -134,10 +141,18 @@ function MyPlants({ accountId }: { accountId: string }) {
   }
 
   const mine = plants?.filter((p) => p.mine) ?? [];
-  const shared = plants?.filter((p) => !p.mine) ?? [];
+  const shared = plants?.filter((p) => !p.mine && !p.activity) ?? [];
+  const classes = plants?.filter((p) => p.activity) ?? [];
   // Sem escolha, começa pelas próprias; quem só tem plantas de outros já as vê.
-  const active: Filter = filter ?? (mine.length === 0 && shared.length > 0 ? 'shared' : 'mine');
-  const shown = active === 'mine' ? mine : shared;
+  const groups: Record<Filter, PlantSummary[]> = { mine, shared, classes };
+  const filters = (['mine', 'shared', 'classes'] as const).filter(
+    (f) => f === 'mine' || groups[f].length > 0,
+  );
+  const active: Filter =
+    filter && filters.includes(filter)
+      ? filter
+      : (filters.find((f) => groups[f].length > 0) ?? 'mine');
+  const shown = groups[active];
 
   const close = () => setDialog(null);
   return (
@@ -207,23 +222,16 @@ function MyPlants({ accountId }: { accountId: string }) {
           ))}
         </div>
       )}
-      {shared.length > 0 && (
+      {filters.length > 1 && (
         <SegmentedControl<Filter>
           className="my-plants__filter"
           label={t('myPlants.filtersLabel')}
           value={active}
-          options={[
-            {
-              value: 'mine',
-              label: t('myPlants.tabs.mine', { count: mine.length }),
-              testId: 'filter-mine',
-            },
-            {
-              value: 'shared',
-              label: t('myPlants.tabs.shared', { count: shared.length }),
-              testId: 'filter-shared',
-            },
-          ]}
+          options={filters.map((f) => ({
+            value: f,
+            label: t(`myPlants.tabs.${f}`, { count: groups[f].length }),
+            testId: `filter-${f}`,
+          }))}
           onChange={setFilter}
         />
       )}
@@ -247,6 +255,14 @@ function MyPlants({ accountId }: { accountId: string }) {
                 <th scope="row">
                   <AppLink to={plantPath(plant.id)}>{nameOf(plant)}</AppLink>{' '}
                   {!plant.saved && <Chip>{t('myPlants.status.temporary')}</Chip>}
+                  {plant.activity && (
+                    <span className="my-plants__owner">
+                      {t('myPlants.fromClass', {
+                        name: plant.activity.className,
+                        group: plant.activity.group,
+                      })}
+                    </span>
+                  )}
                   {plant.ownerName && (
                     <span className="my-plants__owner">
                       {t('myPlants.from', { name: plant.ownerName })}
@@ -345,7 +361,12 @@ function MyPlants({ accountId }: { accountId: string }) {
         />
       )}
       {dialog?.kind === 'trials' && (
-        <TrialsDialog plantId={dialog.plant.id} name={nameOf(dialog.plant)} onClose={close} />
+        <TrialsDialog
+          plantId={dialog.plant.id}
+          name={nameOf(dialog.plant)}
+          locked={dialog.plant.activity?.trialsLocked}
+          onClose={close}
+        />
       )}
       {dialog?.kind === 'delete' && (
         <ConfirmDialog

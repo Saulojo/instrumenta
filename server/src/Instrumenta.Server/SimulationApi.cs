@@ -177,7 +177,7 @@ internal static class SimulationApi
         [.. instance.Modbus.Pairing.Authorized.Select(a => a.ToString())],
         Mine: caller.Owns(instance),
         People: (instance.Activity is null ? 1 : 0) + instance.Participants.Count,
-        Activity: instance.Activity is { } a ? new PlantActivityInfo(a.ClassId, a.ClassName, a.ActivityId, a.Group) : null);
+        Activity: instance.Activity is { } a ? new PlantActivityInfo(a.ClassId, a.ClassName, a.ActivityId, a.Group, a.DiagnosticsLocked) : null);
 
     private static LoopMetricsResponse ToResponse(LoopMetrics metrics) => new(
         metrics.ThreadCount,

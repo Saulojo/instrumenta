@@ -164,8 +164,9 @@ public static class RedeemedKinds
 /// <param name="ClassId">Turma.</param>
 /// <param name="ClassName">Nome da turma.</param>
 /// <param name="ActivityId">Atividade.</param>
-/// <param name="Group">Nome da equipe; nulo numa planta de um aluno só.</param>
-public sealed record PlantActivityInfo(Guid ClassId, string ClassName, Guid ActivityId, string? Group);
+/// <param name="Group">Nome da equipe ou do aluno que recebeu a planta.</param>
+/// <param name="TrialsLocked">Se o aluno ainda não pode baixar os ensaios (D90).</param>
+public sealed record PlantActivityInfo(Guid ClassId, string ClassName, Guid ActivityId, string Group, bool TrialsLocked);
 
 /// <summary>Uma turma em <see cref="AccountExport"/>.</summary>
 /// <param name="Id">Identificador.</param>

@@ -668,7 +668,8 @@ export interface PlantActivityInfo {
   classId: string;
   className: string;
   activityId: string;
-  group: string | null;
+  group: string;
+  trialsLocked: boolean;
 }
 
 export interface PlantCreateRequest {

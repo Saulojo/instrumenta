@@ -13,9 +13,11 @@ import {
   ModbusAreas,
   type ActiveAlarm,
   type ForcedInputInfo,
+  type InstrumentFaultInfo,
   type StateMessage,
   type WelcomeMessage,
 } from '../../net/contracts.generated';
+import { faultOf } from '../faults';
 import { formatNumber, fractionOfRange, translateDynamic } from '../format';
 import { readSignal } from './signals';
 
@@ -77,6 +79,7 @@ export interface CaldeiraSynopticProps {
   state: StateMessage;
   forced: readonly ForcedInputInfo[];
   alarms: readonly ActiveAlarm[];
+  faults: readonly InstrumentFaultInfo[];
   /** Abre o detalhe do instrumento. */
   onOpen: (signal: string) => void;
 }
@@ -90,6 +93,7 @@ export function CaldeiraSynoptic({
   state,
   forced,
   alarms,
+  faults,
   onOpen,
 }: CaldeiraSynopticProps) {
   const { t, i18n } = useTranslation();
@@ -98,7 +102,11 @@ export function CaldeiraSynoptic({
   const shortLabel = (signal: string) =>
     translateDynamic(t, `synoptic.${scenario}.shortLabels.${tagOf(signal)}`, '');
   const valueState = (signal: string): ValueState =>
-    forced.some((f) => f.signal === signal) ? 'forced' : 'normal';
+    forced.some((f) => f.signal === signal)
+      ? 'forced'
+      : faultOf(faults, signal)
+        ? 'fault'
+        : 'normal';
   const alarmOf = (signal: string): AlarmPriority | undefined => {
     const alarm = alarms.find((a) => a.signal === signal);
     return alarm ? toAlarmPriority(alarm.priority) : undefined;

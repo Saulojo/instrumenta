@@ -20,6 +20,7 @@ describe('documentação (T26): conteúdo', () => {
       'tela-da-planta',
       'contas',
       'compartilhar',
+      'turmas',
       'graficos',
       'monitor-e-log',
       'configuracoes',

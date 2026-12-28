@@ -1,6 +1,7 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { activityId, classId, live } from './classes.fixtures';
 import {
   fixedNow,
   memberSession,
@@ -160,6 +161,15 @@ test('imagem do diálogo Compartilhar (compartilhar.md)', async ({ page }) => {
   await expect(page.getByTestId('share-code')).toHaveCount(2);
   await settle(page);
   await shot(page.getByTestId('share-dialog'), 'compartilhar.png');
+});
+
+test('imagem do painel do professor (turmas.md)', async ({ page }) => {
+  await useTheme(page, 'light');
+  await mockServer(page, { session: memberSession, live });
+  await page.goto(`/classes/${classId}/activities/${activityId}/live`);
+  await expect(page.getByTestId('panel-tile')).toHaveCount(10);
+  await settle(page);
+  await shot(page.getByTestId('class-panel'), 'painel-da-turma.png');
 });
 
 test('imagens de Gráficos, Log e Configurações', async ({ page }) => {

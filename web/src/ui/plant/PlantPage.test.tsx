@@ -412,3 +412,73 @@ describe('planta: avisos (E05, E06)', () => {
     expect(screen.queryByTestId('socket-error')).not.toBeInTheDocument();
   });
 });
+
+describe('planta de uma atividade (Etapa 12)', () => {
+  const activityPlant = {
+    ...welcome.plant,
+    name: 'Malha de nível',
+    saved: true,
+    mine: false,
+    activity: {
+      classId: 'c-1',
+      className: 'Turma A',
+      activityId: 'a-1',
+      group: 'Equipe 03',
+      trialsLocked: true,
+    },
+  };
+  const fault = {
+    signal: 'LT-101',
+    fault: 'openSensor',
+    announced: true,
+    sinceUtc: '2026-12-28T12:00:00Z',
+    author: 'Rita',
+  };
+
+  it('o professor que observa vê a falha escondida e não comanda nada (D91)', () => {
+    const { socket } = renderPlant();
+    act(() => {
+      socket.receive({ ...welcome, observer: true, plant: activityPlant });
+      socket.receive({ type: 'faults', faults: [{ ...fault, announced: false }] });
+      socket.receive(modbus({ pendingRequests: [request] }));
+    });
+    expect(screen.getByTestId('observer-notice')).toHaveTextContent('LT-101 (sensor aberto)');
+    expect(screen.queryByTestId('pairing-dialog')).toBeNull();
+    for (const id of ['pause', 'restart', 'disturbance-FV-103_command']) {
+      expect(screen.getByTestId(id)).toBeDisabled();
+    }
+    fireEvent.click(screen.getByTestId('export-menu'));
+    expect(screen.getByTestId('download-csv')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voltar ao painel da turma' })).toHaveAttribute(
+      'href',
+      '/classes/c-1/activities/a-1/live',
+    );
+    openTool('settings');
+    expect(screen.getByTestId('settings-unit-id')).toBeDisabled();
+  });
+
+  it('o aluno avisado vê o alarme com a falha e quem a injetou; o diagnóstico fica travado (D90)', () => {
+    const { socket } = renderPlant();
+    act(() => {
+      socket.receive({ ...welcome, plant: activityPlant });
+      socket.receive({ ...settings({ diagnosticsEnabled: false }), diagnosticsLocked: true });
+      socket.receive({ type: 'faults', faults: [fault] });
+      socket.receive({
+        type: 'alarms',
+        active: [{ signal: 'fault:LT-101', sinceTime: 10, sinceUtc: fault.sinceUtc, priority: 2 }],
+      });
+    });
+    const alarm = document.querySelector('[data-alarm="fault:LT-101"]');
+    expect(alarm).toHaveTextContent('Falha de instrumento · LT-101');
+    expect(alarm).toHaveTextContent('sensor aberto, injetada por Rita');
+    expect(screen.getByTestId('tag-LT-101')).toHaveAttribute('data-state', 'fault');
+    expect(screen.queryByTestId('share')).toBeNull();
+    expect(screen.getByTestId('plant-menu')).toHaveTextContent('Malha de nível · Equipe 03');
+    fireEvent.click(screen.getByTestId('export-menu'));
+    expect(screen.queryByTestId('download-csv')).toBeNull();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    openTool('settings');
+    expect(screen.getByTestId('settings-diagnostics')).toBeDisabled();
+    expect(screen.getByTestId('settings-unit-id')).toBeEnabled();
+  });
+});

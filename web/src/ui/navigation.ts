@@ -50,3 +50,16 @@ export function ioMapPlantIdFromPath(path: string): string | null {
   const match = /^\/plants\/([^/]+)\/io-map\/?$/.exec(path);
   return match?.[1] ? decodeURIComponent(match[1]) : null;
 }
+
+/** Turma num caminho `/classes/{id}` e a atividade em `/classes/{id}/activities/{id}/live`; nulo nos outros. */
+export function classRouteFromPath(
+  path: string,
+): { classId: string; activityId: string | null } | null {
+  const match = /^\/classes\/([^/]+)(?:\/activities\/([^/]+)\/live)?\/?$/.exec(path);
+  return match?.[1]
+    ? {
+        classId: decodeURIComponent(match[1]),
+        activityId: match[2] ? decodeURIComponent(match[2]) : null,
+      }
+    : null;
+}

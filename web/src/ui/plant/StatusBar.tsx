@@ -1,4 +1,4 @@
-import { Download, Pause, Play, RotateCcw, UserPlus, Users } from 'lucide-react';
+import { Download, Eye, Pause, Play, RotateCcw, UserPlus, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, ConfirmDialog, Mark, MenuButton, type MenuEntry } from '../../design/components';
@@ -17,7 +17,7 @@ export interface StatusBarProps {
   plantId: string;
   view: PlantView;
   master: MasterInfo;
-  /** A planta aceita comandos (WebSocket conectado e estado recebido). */
+  /** A planta aceita comandos (WebSocket conectado, estado recebido e a pessoa não só observa). */
   canCommand: boolean;
   /** Mostrar o estado do WebSocket (só quando há problema e já passou o atraso de reconexão). */
   showSocket: boolean;
@@ -60,14 +60,21 @@ export function StatusBar({
     error: t('plantBar.masterErrors'),
   }[master.state];
 
+  const observer = view.welcome?.observer ?? false;
+  const trialsLocked = !observer && (view.welcome?.plant.activity?.trialsLocked ?? false);
   const exports: MenuEntry[] = [
-    {
-      id: 'recording',
-      label: t('plant.downloadCsv'),
-      href: recordingUrl(plantId),
-      download: true,
-      testId: 'download-csv',
-    },
+    // Com o diagnóstico desligado pelo professor, o ensaio só sai quando a atividade encerra (D90).
+    ...(trialsLocked
+      ? []
+      : [
+          {
+            id: 'recording',
+            label: t('plant.downloadCsv'),
+            href: recordingUrl(plantId),
+            download: true,
+            testId: 'download-csv',
+          },
+        ]),
     {
       id: 'log-csv',
       label: t('plant.logCsv'),
@@ -167,6 +174,13 @@ export function StatusBar({
 
           {view.present.length > 1 && <Present people={view.present} />}
 
+          {observer && (
+            <span className="ui-chip" data-testid="observing">
+              <Icon icon={Eye} size={16} />
+              {t('plantBar.observing')}
+            </span>
+          )}
+
           <span className="plant-status__actions">
             <Button
               size="sm"
@@ -228,7 +242,11 @@ const shownNames = 3;
 function Present({ people }: { people: readonly PresentPersonInfo[] }) {
   const { t, i18n } = useTranslation();
   const names = [...people.filter((p) => p.you), ...people.filter((p) => !p.you)].map((p) =>
-    p.you ? t('plantBar.presentYou') : (p.name ?? t('plantBar.presentVisitor')),
+    p.you
+      ? t('plantBar.presentYou')
+      : p.observing
+        ? t('plantBar.presentObserver', { name: p.name })
+        : (p.name ?? t('plantBar.presentVisitor')),
   );
   const list = new Intl.ListFormat(i18n.language, { type: 'conjunction' });
   const hidden = names.length - shownNames;

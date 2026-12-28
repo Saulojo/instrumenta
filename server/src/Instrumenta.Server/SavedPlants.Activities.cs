@@ -225,13 +225,13 @@ internal sealed partial class SavedPlants
             .Join(database.Classes, a => a.ClassId, c => c.Id, (a, c) => new { Activity = a, Class = c })
             .Join(database.Users, x => x.Class.TeacherId, t => t.Id, (x, t) => new { x.Activity, x.Class, Teacher = t.DisplayName })
             .SingleAsync(cancellationToken);
-        string? team = row.TeamId is null
-            ? null
+        string group = row.TeamId is null
+            ? await database.Users.Where(a => a.Id == row.StudentId).Select(a => a.DisplayName).SingleAsync(cancellationToken)
             : await database.ClassTeams.Where(t => t.Id == row.TeamId).Select(t => t.Name).SingleAsync(cancellationToken);
         return new ActivityContext(
             found.Activity,
             new PlantActivity(
-                found.Class.Id, found.Class.Name, found.Activity.Id, team, Caller.AccountKey(found.Class.TeacherId), !found.Activity.DiagnosticsEnabled),
+                found.Class.Id, found.Class.Name, found.Activity.Id, group, Caller.AccountKey(found.Class.TeacherId), !found.Activity.DiagnosticsEnabled),
             found.Teacher,
             await ParticipantsAsync(database, found.Class.Id, row.Id, cancellationToken),
             await database.ActivityInjections.AsNoTracking()
@@ -252,21 +252,24 @@ internal sealed partial class SavedPlants
     }
 
     /// <summary>A atividade de cada planta da consulta, para as listas.</summary>
-    private static async Task<Dictionary<Guid, PlantActivityInfo>> ActivitiesOfAsync(
+    private async Task<Dictionary<Guid, PlantActivityInfo>> ActivitiesOfAsync(
         AccountsDbContext database, IQueryable<SavedPlant> plants, CancellationToken cancellationToken)
     {
+        DateTimeOffset now = _time.GetUtcNow();
         var rows = await plants
-            .Join(database.Activities, p => p.ActivityId, a => a.Id, (p, a) => new { Plant = p, a.ClassId, ActivityId = a.Id })
+            .Join(database.Activities, p => p.ActivityId, a => a.Id, (p, a) => new { Plant = p, a.ClassId, Activity = a })
             .Join(database.Classes, x => x.ClassId, c => c.Id, (x, c) => new
             {
                 x.Plant.Id,
-                x.ActivityId,
+                ActivityId = x.Activity.Id,
+                Locked = !x.Activity.DiagnosticsEnabled && (x.Activity.ClosesUtc == null || x.Activity.ClosesUtc > now),
                 x.ClassId,
                 ClassName = c.Name,
-                Team = database.ClassTeams.Where(t => t.Id == x.Plant.TeamId).Select(t => t.Name).FirstOrDefault(),
+                Group = database.ClassTeams.Where(t => t.Id == x.Plant.TeamId).Select(t => t.Name).FirstOrDefault()
+                    ?? database.Users.Where(a => a.Id == x.Plant.StudentId).Select(a => a.DisplayName).First(),
             })
             .ToListAsync(cancellationToken);
-        return rows.ToDictionary(r => r.Id, r => new PlantActivityInfo(r.ClassId, r.ClassName, r.ActivityId, r.Team));
+        return rows.ToDictionary(r => r.Id, r => new PlantActivityInfo(r.ClassId, r.ClassName, r.ActivityId, r.Group, r.Locked));
     }
 
     /// <summary>

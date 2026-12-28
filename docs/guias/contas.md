@@ -41,7 +41,7 @@ A planta salva hiberna sozinha quando ninguém a usa: o servidor guarda o estado
 | Página aberta, sem mestre e sem nenhum comando | Hiberna em 30 minutos; a página oferece **Retomar** |
 | Mestre conectado | Continua rodando, mesmo com a página fechada |
 
-Uma conta tem até 3 plantas em execução ao mesmo tempo. A planta compartilhada conta no limite de quem a criou, mesmo que outra pessoa a abra. Ao abrir mais uma, a que está parada há mais tempo hiberna para dar lugar a ela. Se as três estiverem em uso, com página aberta ou mestre conectado, o simulador pede que você libere uma.
+Uma conta tem até 3 plantas em execução ao mesmo tempo. As plantas das atividades de uma turma não contam nesse limite: veja [Turmas](turmas.md). A planta compartilhada conta no limite de quem a criou, mesmo que outra pessoa a abra. Ao abrir mais uma, a que está parada há mais tempo hiberna para dar lugar a ela. Se as três estiverem em uso, com página aberta ou mestre conectado, o simulador pede que você libere uma.
 
 Ao retomar, confira duas coisas:
 
@@ -56,6 +56,6 @@ Se o cenário tiver mudado numa atualização do simulador, o estado guardado po
 
 No menu com o seu nome, em **Conta**, dá para mudar o nome e a senha, ligar outros modos de entrar e baixar os seus dados num arquivo JSON.
 
-**Excluir a conta…** apaga na hora a conta, as plantas que você criou e os ensaios delas, também para as pessoas com quem você as compartilhou. As cópias de segurança do servidor, que ainda têm a conta e as plantas, vencem em 7 dias.
+**Excluir a conta…** apaga na hora a conta, as plantas que você criou e os ensaios delas, também para as pessoas com quem você as compartilhou. Se você é professor, as suas turmas, com as plantas e os ensaios dos alunos, são apagadas junto. As cópias de segurança do servidor, que ainda têm a conta e as plantas, vencem em 7 dias.
 
 Esqueceu a senha? Em **Entrar**, clique em **Esqueci a senha** e use o link que chega por e-mail.

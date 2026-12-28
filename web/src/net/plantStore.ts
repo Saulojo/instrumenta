@@ -2,6 +2,7 @@ import type {
   ActiveAlarm,
   ForcedInputInfo,
   IncompatibleMessage,
+  InstrumentFaultInfo,
   LogEntryInfo,
   ModbusStatusMessage,
   MonitorLayoutMessage,
@@ -55,6 +56,8 @@ export interface PlantView {
   log: readonly LogEntryInfo[];
   /** Quem está com a planta aberta, na ordem em que chegou. */
   present: readonly PresentPersonInfo[];
+  /** Falhas de instrumento que esta conexão pode ver: as avisadas ou, para o professor, todas (D89). */
+  faults: readonly InstrumentFaultInfo[];
   /** Pontos que mais de um mestre está escrevendo (D84). */
   conflicts: readonly WriteConflictInfo[];
   /** Quando a planta de visitante termina, no relógio desta página (ms); nulo numa planta sem prazo. */
@@ -95,6 +98,7 @@ const initialView: PlantView = {
   monitorWrites: [],
   log: [],
   present: [],
+  faults: [],
   conflicts: [],
   expiresAt: null,
 };
@@ -239,6 +243,9 @@ export class PlantStore {
         break;
       case 'presence':
         this.update({ present: message.people });
+        break;
+      case 'faults':
+        this.update({ faults: message.faults });
         break;
       case 'conflicts':
         this.update({ conflicts: message.conflicts });

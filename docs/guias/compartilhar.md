@@ -21,7 +21,7 @@ Abra a planta e clique em **Compartilhar**, na barra de estado, ou use **Ações
 ## Entrar numa planta compartilhada
 
 - **Com um código:** em **Minhas plantas**, digite-o em **Tem um código?** e clique em **Entrar**.
-- **Com um link:** abra-o e clique em **Entrar na planta**. Se você não estiver na sua conta, a página pede para entrar e depois volta ao convite.
+- **Com um link:** abra-o e clique em **Entrar**. Se você não estiver na sua conta, a página pede para entrar e depois volta ao convite.
 - **Com um convite por e-mail:** entre com a conta daquele e-mail e clique em **Aceitar**, em **Minhas plantas**.
 
 A planta passa a aparecer em **Minhas plantas**, em **Compartilhadas comigo**. Para deixá-la, use **Ações → Sair da planta…**
