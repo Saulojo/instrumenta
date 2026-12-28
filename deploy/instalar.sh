@@ -55,9 +55,10 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update
 # Dependências do .NET self-contained no Ubuntu 24.04 (ICU, OpenSSL, zlib) e ferramentas do roteiro.
 apt-get install -y ca-certificates curl gnupg libicu74 libssl3t64 zlib1g \
-  debian-keyring debian-archive-keyring apt-transport-https
+  debian-archive-keyring apt-transport-https
 
 echo "== Caddy (repositório oficial, https://caddyserver.com/docs/install)"
+# Sem o debian-keyring do roteiro oficial (31 MB, chaves dos desenvolvedores do Debian): o repositório tem chave própria.
 if [ ! -f /usr/share/keyrings/caddy-stable-archive-keyring.gpg ]; then
   curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' \
     | gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg

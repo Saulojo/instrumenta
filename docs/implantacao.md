@@ -176,7 +176,7 @@ IP público e domínio. A chave privada fica só com você; os comandos na VM vo
 
 Feito pela primeira vez em 17/12/2026 (VM `instrumenta`, Chile Central), com os comandos abaixo.
 
-**No seu PC** (PowerShell, na pasta do repositório), gere o pacote do servidor, ou baixe-o do CI (**Actions** → a execução do commit a implantar → **Artifacts** → `pacote-linux-x64`, um `.zip` com o `.tar.gz` e o `.sha256`):
+**No seu PC** (PowerShell, na pasta do repositório), gere o pacote do servidor, ou baixe-o do CI (**Actions** → a execução do commit a implantar → **Artifacts** → `pacote-linux-x64`, um `.zip` com o `.tar.gz` e o `.sha256`; só de uma execução inteira verde, porque o pacote sai mesmo que um teste falhe):
 
 ```powershell
 bash deploy/empacotar.sh linux-x64
