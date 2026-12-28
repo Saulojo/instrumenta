@@ -193,6 +193,35 @@ public sealed class RecordingStoreTests : IDisposable
         Assert.DoesNotContain(Names(), n => n.EndsWith(".tmp", StringComparison.Ordinal));
     }
 
+    /// <summary>A exclusão pode cair em qualquer ponto da compactação, até na troca dos nomes: não sobra nada nem há aviso.</summary>
+    [Fact]
+    public void DeletedAtAnyMoment_LeavesNothing_AndIsNotReportedAsAFailure()
+    {
+        var logger = new WarningLogger();
+        var store = new RecordingStore(_directory, AtOnce, logger);
+        _stores.Add(store);
+        store.StartCompaction();
+        var random = new Random(12);
+        for (int n = 0; n < 300; n++)
+        {
+            var plant = Guid.NewGuid();
+            int number = 0;
+            RecordingFile file = store.Create(plant, ref number);
+            file.WriteLine(new string('x', 2_000));
+            Assert.True(file.Complete(TimeSpan.FromSeconds(5)));
+            Thread.SpinWait(random.Next(0, 60_000));
+            store.DeletePlant(plant);
+        }
+
+        string last = NewName();
+        int next = 0;
+        RecordingFile kept = store.Create(Guid.Parse(last[..32]), ref next);
+        Assert.True(kept.Complete(TimeSpan.FromSeconds(5)));
+        store.StopCompaction();
+        Assert.Equal([last], Names().Select(name => name.Replace(".gz", "", StringComparison.Ordinal)));
+        Assert.Empty(logger.Warnings);
+    }
+
     [Fact]
     public void DeletedWhileBeingRecorded_IsNotCompactedLater()
     {

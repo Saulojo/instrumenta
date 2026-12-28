@@ -405,9 +405,14 @@ public sealed partial class RecordingStore
             }
 
             source.Dispose();
-            File.SetLastWriteTimeUtc(temporaryPath, File.GetLastWriteTimeUtc(path));
-            long compressedLength = new FileInfo(temporaryPath).Length;
-            if (Commit(name, () => File.Move(temporaryPath, compressedPath)))
+            long compressedLength = 0;
+            bool done = Commit(name, () =>
+            {
+                File.SetLastWriteTimeUtc(temporaryPath, File.GetLastWriteTimeUtc(path));
+                compressedLength = new FileInfo(temporaryPath).Length;
+                File.Move(temporaryPath, compressedPath);
+            });
+            if (done)
             {
                 SessionsLog.RecordingCompacted(_logger, name, length, compressedLength, Math.Round(Stopwatch.GetElapsedTime(started).TotalMilliseconds));
             }
