@@ -1,0 +1,76 @@
+# Validação — Etapa 12B: Compactação dos ensaios gravados
+
+> **Em andamento.** Falta a parte da VM em produção (critério 6).
+
+- Branch: `etapa-12b-compactacao`
+- Evidências: `docs/validacao/etapa-12b/`
+
+## Ambiente
+
+| Item | Versão |
+| --- | --- |
+| Local | Windows 11 Pro 10.0.26300, 24 processadores lógicos, .NET SDK 10.0.405, Node 26.13.0, PostgreSQL 16.16 |
+| Dependências novas | Nenhuma: gzip e SHA-256 são do próprio .NET |
+
+## Partes
+
+| Parte | O quê |
+| --- | --- |
+| Decisões | D98 a D101 |
+| A | `RecordingStore`: um só lugar para criar, abrir, medir, compactar e excluir ensaios |
+| B | Baixar, listar, exportar e excluir, com o ensaio compactado ou não |
+| C | `simrun carga-turma --gravacoes`: disco e atraso do passo só durante a compactação (`GET /api/simulation/lateness`) |
+| D | `deploy/descompactar-ensaios.sh`, roteiro em `docs/implantacao.md` (3.1) e ensaio dele no CI |
+
+## Critérios
+
+| # | Critério | Como foi verificado | Resultado |
+| --- | --- | --- | --- |
+| 1 | O CSV baixado é idêntico ao original, e a reprodução gera a mesma cópia; o mesmo para cada arquivo do ZIP | `AfterTheUpdate_EveryDownloadIsTheSame_AndDeletingLeavesNothing`: baixa tudo de um servidor que ainda não compacta, sobe outro com o mesmo banco e as mesmas pastas, espera a compactação e baixa de novo: CSV do professor, CSV do aluno com a atividade aberta e ZIP. Compara byte a byte, com nome, tipo e tamanho, e reproduz cada CSV | Passa |
+| 2 | Os ensaios de uma turma ocupam no máximo 40% | `simrun carga-turma`, com 30 alunos; o tamanho original vem do CSV descompactado no ZIP | Passa: 25,2% no PC e na VM (de 4,7 para 1,2 MB) |
+| 3 | Encerrar uma atividade com 30 plantas não atrasa as outras: p99 abaixo de 5 ms, na VM | Mesmo ensaio: encerra a atividade com outras 30 plantas em uso, com página e mestre. Na mesma fila, 85 ensaios antigos, 1 GB | Passa: p99 de 1,31 ms durante os 123 s de compactação, contra 1,19 ms antes (`vm-ensaios-antigos.log`) |
+| 4 | Depois de excluir conta, planta ou turma, não resta arquivo | `DeletingAccountsAndClasses_TakesThePlantsAndTheTrials` e `DeletingTheAccount_RemovesItsPlants_AndOnlyThem`, com e sem compactação; planta e turma no teste do critério 1; `DeletedInTheMiddleOfTheCompaction_LeavesNothing` e `DeletedAtAnyMoment_…` (300 exclusões em momentos sorteados) | Passa |
+| 5 | Interrompido no meio, nenhum ensaio se perde nem fica em dobro | `etapa-12b/queda.py`: o servidor de verdade morto à força 20 vezes, 17 delas no meio de uma compactação, com 40 ensaios. `AfterACrash_NoTrialIsLostOrDoubled` cobre cada estado possível do disco | Passa (`queda-pc.log`) |
+| 6 | Na VM, os ensaios antigos continuam baixando, e a volta foi ensaiada | O roteiro passou no CI, no job de implantação: ensaio compactado, baixado igual, descompactado e excluído. Falta na VM em produção | **Falta** |
+
+## Números
+
+| Medida | PC | VM, com 1 GB de ensaios antigos |
+| --- | --- | --- |
+| Ensaios compactados no período | 30 da atividade e 20 antigos, em 31 s | 30 da atividade e 85 antigos, em 123 s |
+| Disco, os da atividade | 25,2% | 25,2% |
+| Atraso do passo p99, antes e durante | 0,74 e 0,70 ms | 1,19 e 1,31 ms |
+| Atraso máximo durante | 3,5 ms | 5,1 ms |
+| Ciclos descartados; mestres que caíram | 0; 0 | 0; 0 |
+| CPU do servidor durante, com as outras 30 plantas | 30,5% de um núcleo | 48,0% |
+| Memória do processo | 230 MB | 240 MB |
+
+Na VM, o servidor e o banco são temporários, só no loopback (`etapa-12b/medir-na-vm.sh`), sem planta aberta na produção.
+
+A rodada da VM reprovou numa meta que é da Etapa 12, a da CPU com 30 alunos: 68,9% de um núcleo nos primeiros 26 s, medidos antes da compactação, com o servidor recém-iniciado (lá, 54,6% nessa condição e 35% depois de aquecido).
+
+CI: [rodada 52366957461](https://github.com/Saulojo/instrumenta/actions/runs/52366957461), verde em todos os jobs.
+
+| Suíte (PC, 28/12/2026) | Resultado |
+| --- | --- |
+| Testes .NET | 716 de 716 |
+| `npx vitest run` | 237 de 237 |
+| `npm run lint` | sem erros |
+| `npm run e2e` | 21 de 21 |
+
+## Achados
+
+- **Um CSV vazio não vira gzip.** O .NET não escreve nada no gzip de um arquivo de 0 byte, e a conferência o recusava a cada subida. Uma queda antes do cabeçalho deixa um arquivo assim; ele fica como está.
+- **Excluir no instante da troca dos nomes gerava um aviso falso** ("continua em CSV"), visto no log do primeiro ensaio de carga. O ensaio era apagado, como devia. A troca inteira passou para dentro da trava das exclusões, com teste que falhava antes.
+- **O primeiro ensaio de queda era fraco:** as 8 quedas caíam sempre no primeiro arquivo. Refeito com arquivos menores e 20 quedas, espalhadas pela fila.
+- **Um teste lia o ensaio em andamento antes de o gravador escrever**, e falhou só no Linux do CI. Corrigido no teste.
+
+## Limites conhecidos
+
+- Um CSV de 4 GiB ou mais, cerca de 10 dias seguidos de gravação, não é compactado (D100).
+- Uma compactação que falha (disco cheio, por exemplo) deixa o CSV e só é tentada de novo quando o servidor sobe.
+- Durante a compactação, o ensaio ocupa por instantes o espaço das duas formas.
+
+## Decisões
+
+D98 a D101, em `docs/descritivo.md`.
