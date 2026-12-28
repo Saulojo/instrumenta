@@ -1,6 +1,6 @@
 # Validação — Etapa 11: Compartilhamento e operação colaborativa
 
-> **Concluída em 28/12/2026**, com a confirmação do autor. Os seis critérios foram verificados; as decisões viraram D79 a D86 no descritivo. A etapa ainda não foi publicada na VM.
+> **Concluída em 28/12/2026**, com a confirmação do autor. Os seis critérios foram verificados; as decisões viraram D79 a D86 no descritivo. Publicada em <https://instrumentalab.com> no mesmo dia.
 
 - Branch: `etapa-11-compartilhamento`
 - Evidências: `docs/validacao/etapa-11/` e `docs/validacao/img/etapa-11-*.png`
@@ -57,11 +57,23 @@ CI: [rodada 52336510579](https://github.com/Saulojo/instrumenta/actions/runs/523
 - **Um IP não aceito ocupava as 8 conexões da planta.** A partir de uma pergunta do autor, comprovado com 8 conexões de 127.0.0.9: o mestre já autorizado deixava de ser atendido, porque o limite da D38 contava também as conexões à espera do pareamento. Existia desde a Etapa 6. Corrigido pela D86: a espera tem vagas próprias, 8 por planta e 2 por IP. Repetido com `vagas_da_planta.py` e 50 conexões: 2 em espera, e o mestre atendido em 8 de 8 conexões.
 - **Ponta a ponta sobrecarregado no CI.** O arquivo novo levou a 5 servidores ao mesmo tempo numa máquina de 4 processadores, e a escrita no monitor (limite de 200 ms, Etapa 8) mediu 402 ms. As medianas confirmam a disputa: 60 e 72 ms na Etapa 10, com 4 servidores; 97 e 126 ms com 5. O limite ficou como estava, e o `run.mjs` agora roda até 3/4 dos processadores ao mesmo tempo.
 
+## Publicação na VM
+
+Em 28/12/2026, com o pacote `instrumenta-0.1.0-54dc1e8c-linux-x64` (commit do merge do pull request, runtime 10.0.16), por `deploy/atualizar.sh`:
+
+| O quê | Resultado |
+| --- | --- |
+| Backup antes | `instrumenta-20261228T164600Z.dump`, na VM e no Azure, com todas as tabelas |
+| Migração `Sharing` | Aplicada; 2 contas, 1 planta e 3 ensaios antes e depois. Ela roda depois que o servidor já responde: a primeira consulta, logo após a atualização, ainda não via as tabelas novas |
+| Vagas de conexão (D86) | `vagas_da_planta.py` na própria VM: 2 em espera, mestre atendido em 8 de 8 |
+| Pela internet | Planta de visitante, pausa, log e CSV; o link de convite sem conta leva a Entrar, sem o código no endereço |
+| Convite por e-mail, com envio real | Testado pelo autor: a mensagem chegou, e o convite foi aceito (1 acesso concedido no banco) |
+| Registro do servidor | Nenhum erro; os 50 avisos são das conexões recusadas do teste acima |
+
 ## Limites conhecidos
 
 - O log e a presença são só da sessão: somem quando a planta hiberna (D83).
 - O modo "um mestre por vez" é por IP: dois mestres atrás do mesmo IP contam como um. O aviso de conflito, que é por conexão, os percebe.
-- O e-mail de convite foi testado com os e-mails gravados em arquivo; o envio de verdade só será visto na VM.
 
 ## Decisões
 
