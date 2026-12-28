@@ -1,6 +1,6 @@
 # Validação — Etapa 12B: Compactação dos ensaios gravados
 
-> **Em andamento.** Publicada na VM em 28/12/2026. Falta o autor baixar um ensaio antigo pelo site (critério 6).
+> **Concluída em 28/12/2026**, com a confirmação do autor. Os seis critérios foram verificados; as decisões são a D98 a D101. Publicada em <https://instrumentalab.com> no mesmo dia.
 
 - Branch: `etapa-12b-compactacao`
 - Evidências: `docs/validacao/etapa-12b/`
@@ -31,7 +31,7 @@
 | 3 | Encerrar uma atividade com 30 plantas não atrasa as outras: p99 abaixo de 5 ms, na VM | Mesmo ensaio: encerra a atividade com outras 30 plantas em uso, com página e mestre. Duas rodadas: uma aula de 20 minutos, e uma curta com 85 ensaios antigos, 1 GB, na mesma fila | Passa: p99 de 1,85 ms durante a compactação da aula (18 s; `vm-aula-20-min.log`) e de 1,31 ms com os antigos (123 s; `vm-ensaios-antigos.log`) |
 | 4 | Depois de excluir conta, planta ou turma, não resta arquivo | `DeletingAccountsAndClasses_TakesThePlantsAndTheTrials` e `DeletingTheAccount_RemovesItsPlants_AndOnlyThem`, com e sem compactação; planta e turma no teste do critério 1; `DeletedInTheMiddleOfTheCompaction_LeavesNothing` e `DeletedAtAnyMoment_…` (300 exclusões em momentos sorteados) | Passa |
 | 5 | Interrompido no meio, nenhum ensaio se perde nem fica em dobro | `etapa-12b/queda.py`: o servidor de verdade morto à força 20 vezes, 17 delas no meio de uma compactação, com 40 ensaios. `AfterACrash_NoTrialIsLostOrDoubled` cobre cada estado possível do disco | Passa (`queda-pc.log`) |
-| 6 | Na VM, os ensaios antigos continuam baixando, e a volta foi ensaiada | Volta ensaiada pelo roteiro na produção, com os 21 ensaios que já estavam lá: hashes iguais nas quatro conferências (`vm-producao.log`; detalhes em "Publicação na VM"). O CI faz o mesmo roteiro, com download pela API, num servidor de teste. Falta baixar um ensaio antigo pelo site, com a conta do autor | **Falta o download** |
+| 6 | Na VM, os ensaios antigos continuam baixando, e a volta foi ensaiada | Volta ensaiada pelo roteiro na produção, com os 21 ensaios que já estavam lá: hashes iguais nas quatro conferências (`vm-producao.log`; detalhes em "Publicação na VM"). O CI faz o mesmo roteiro, com download pela API, num servidor de teste. O autor baixou um ensaio antigo pelo site, com a própria conta, e confirmou que veio certo | Passa |
 
 ## Números
 
