@@ -57,7 +57,7 @@ public sealed class RecordingStoreTests : IDisposable
         PlantInstance resumed = manager.Create(new CreatePlantRequest("caldeira", Record: true, Id: plant.Id, Resume: plant.FinalState)).Instance!;
         Assert.Equal($"{plant.Id:N}-2.csv", Path.GetFileName(resumed.RecordingPath));
         Step(resumed, 50);
-        Assert.StartsWith("#format=", Encoding.UTF8.GetString(Read(manager.RecordingStore, $"{plant.Id:N}-2.csv")), StringComparison.Ordinal);
+        WaitUntil(() => Read(manager.RecordingStore, $"{plant.Id:N}-2.csv").AsSpan().StartsWith("#format="u8)); // o gravador escreve em paralelo
         manager.End(resumed.Id);
 
         for (int n = 0; n < 3; n++)

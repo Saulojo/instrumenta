@@ -1,0 +1,25 @@
+Criando 31 contas...
+30 plantas abertas em 359 ms. Ligando páginas, mestres e painel...
+Medindo o atraso do painel...
+Injetando em todas...
+Abrindo outras 30 plantas...
+Encerrando a atividade e esperando a compactação...
+
+Servidor: http://127.0.0.1:5300/ (Microsoft Windows 10.0.26300, X64, 24 processadores)
+30 alunos, cada um com planta, página e mestre; 15.8 s medidos; 9595 varreduras, 0 erros
+Todos abriram a planta ao mesmo tempo em 359 ms
+Painel: 15 mensagens, intervalo máx. 1011 ms, 9.5 kB cada
+Laço: atraso p99 0.75 ms, máx. 17.11 ms; 0 ciclos descartados; memória do processo 213 MB
+ZIP: 30 arquivos, 1.0 MB em 86 ms; gravação de 18.3 MB por hora por planta
+Retirar de todas: p50 45 ms, máx. 76 ms
+
+[OK] mudança numa planta até o painel: p50 827 ms, máx. 983 ms em 12 medidas (meta <= 2000 ms)
+[OK] CPU do servidor: 48.4 % de um núcleo (meta < 50 %)
+[OK] injeção em todas até o último mestre ler a falha: p50 31 ms, máx. 123 ms em 5 rodadas de 30 plantas (meta <= 1000 ms)
+[OK] um arquivo por planta, com o nome do aluno
+[OK] nenhum mestre caiu
+Compactação (Etapa 12B): 30 ensaios da atividade em 31.1 s, com outras 30 plantas em uso; 20 ensaios antigos no mesmo período
+CPU do servidor: 33.6 % de um núcleo antes, 30.5 % durante; memória do processo 230 MB
+[OK] disco: de 3.3 para 0.8 MB, 25.2 % (meta <= 40 %)
+[OK] atraso do passo p99: 0.74 ms antes, 0.70 ms durante (máx. 3.5 ms, 93319 passos; meta < 5 ms); 0 ciclos descartados
+[OK] nenhum mestre das outras plantas caiu
