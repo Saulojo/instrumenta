@@ -1,6 +1,6 @@
 # Validação — Etapa 12B: Compactação dos ensaios gravados
 
-> **Em andamento.** Falta a parte da VM em produção (critério 6).
+> **Em andamento.** Publicada na VM em 28/12/2026. Falta o autor baixar um ensaio antigo pelo site (critério 6).
 
 - Branch: `etapa-12b-compactacao`
 - Evidências: `docs/validacao/etapa-12b/`
@@ -31,7 +31,7 @@
 | 3 | Encerrar uma atividade com 30 plantas não atrasa as outras: p99 abaixo de 5 ms, na VM | Mesmo ensaio: encerra a atividade com outras 30 plantas em uso, com página e mestre. Duas rodadas: uma aula de 20 minutos, e uma curta com 85 ensaios antigos, 1 GB, na mesma fila | Passa: p99 de 1,85 ms durante a compactação da aula (18 s; `vm-aula-20-min.log`) e de 1,31 ms com os antigos (123 s; `vm-ensaios-antigos.log`) |
 | 4 | Depois de excluir conta, planta ou turma, não resta arquivo | `DeletingAccountsAndClasses_TakesThePlantsAndTheTrials` e `DeletingTheAccount_RemovesItsPlants_AndOnlyThem`, com e sem compactação; planta e turma no teste do critério 1; `DeletedInTheMiddleOfTheCompaction_LeavesNothing` e `DeletedAtAnyMoment_…` (300 exclusões em momentos sorteados) | Passa |
 | 5 | Interrompido no meio, nenhum ensaio se perde nem fica em dobro | `etapa-12b/queda.py`: o servidor de verdade morto à força 20 vezes, 17 delas no meio de uma compactação, com 40 ensaios. `AfterACrash_NoTrialIsLostOrDoubled` cobre cada estado possível do disco | Passa (`queda-pc.log`) |
-| 6 | Na VM, os ensaios antigos continuam baixando, e a volta foi ensaiada | O roteiro passou no CI, no job de implantação: ensaio compactado, baixado igual, descompactado e excluído. Falta na VM em produção | **Falta** |
+| 6 | Na VM, os ensaios antigos continuam baixando, e a volta foi ensaiada | Volta ensaiada pelo roteiro na produção, com os 21 ensaios que já estavam lá: hashes iguais nas quatro conferências (`vm-producao.log`; detalhes em "Publicação na VM"). O CI faz o mesmo roteiro, com download pela API, num servidor de teste. Falta baixar um ensaio antigo pelo site, com a conta do autor | **Falta o download** |
 
 ## Números
 
@@ -51,7 +51,7 @@ Na VM, o servidor e o banco são temporários, só no loopback (`etapa-12b/medir
 
 A CPU com 30 alunos, meta da Etapa 12 (abaixo de 50% de um núcleo), ficou em 37,2% na aula de 20 minutos. Na rodada curta deu 68,9%, medidos nos primeiros 26 s de um servidor recém-iniciado, antes da compactação: o mesmo efeito visto na Etapa 12 (54,6% ao subir, 35% depois).
 
-CI: [rodada 52366957461](https://github.com/Saulojo/instrumenta/actions/runs/52366957461) (commit `50c0ea8`), verde em todos os jobs.
+CI: [rodada 52371970716](https://github.com/Saulojo/instrumenta/actions/runs/52371970716) (commit `e4a6771`, o do pacote publicado), verde em todos os jobs.
 
 | Suíte (PC, 28/12/2026) | Resultado |
 | --- | --- |
@@ -59,6 +59,20 @@ CI: [rodada 52366957461](https://github.com/Saulojo/instrumenta/actions/runs/523
 | `npx vitest run` | 237 de 237 |
 | `npm run lint` | sem erros |
 | `npm run e2e` | 21 de 21 |
+
+## Publicação na VM
+
+Em 28/12/2026, com o pacote do CI (`instrumenta-0.1.0-e4a67715-linux-x64`, SHA-256 conferido) e sem planta aberta. Antes, os 21 ensaios da produção tiveram o SHA-256 anotado e foram copiados para outra pasta da VM.
+
+| Passo | Resultado |
+| --- | --- |
+| `atualizar.sh`, da `eef246c7` para a `e4a67715` | Cerca de 1 s fora do ar |
+| Compactação, 2 minutos depois de subir | 21 ensaios em 8,5 s, de 122,0 para 23,3 MB (19,1%); 21 hashes iguais |
+| `descompactar-ensaios.sh` e `voltar.sh`, para a `eef246c7` | Cerca de 4 s do começo ao serviço no ar; 21 hashes iguais, com o tamanho, a data, o dono e a permissão de antes |
+| `voltar.sh` de novo, para a `e4a67715` | No ar em cerca de 2 s |
+| Segunda compactação | 21 hashes iguais; nenhum aviso ou erro no log; nenhum reinício inesperado |
+
+Na versão anterior, a conferência foi dos arquivos no disco; nenhum ensaio foi baixado pelo site enquanto ela esteve no ar.
 
 ## Achados
 
