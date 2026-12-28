@@ -1,5 +1,7 @@
+import { Maximize, Minimize } from 'lucide-react';
+import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Panel } from '../../design/components';
+import { Button, Notice, Panel, SegmentedControl } from '../../design/components';
 import {
   AlarmBand,
   toAlarmPriority,
@@ -28,7 +30,11 @@ import { DisturbancePanel } from './DisturbancePanel';
 import { ForcedPanel } from './ForcedPanel';
 import { InstrumentFaceplate } from './InstrumentFaceplate';
 import { NoMasterNotice } from './NoMasterNotice';
+import { processViews, type ProcessView } from './processView';
 import { SignalTable } from './SignalTable';
+
+/** Cena 3D (Etapa 14): o Babylon só é baixado quando ela abre (D107). */
+const SceneView = lazy(() => import('../../scene/SceneView'));
 
 /** Sinais da faixa de tendências, quando o cenário os tem. */
 const trendSignals = ['LT-101', 'PT-101', 'FT-101', 'FT-102'];
@@ -40,6 +46,13 @@ export interface ProcessTabProps {
   /** Sem mestre autorizado conectado (E01). */
   noMaster: boolean;
   canCommand: boolean;
+  /** Sinóptico 2D ou cena 3D (D103). */
+  processView: ProcessView;
+  onProcessView: (view: ProcessView) => void;
+  /** O navegador desenha a cena 3D (WebGL 2). */
+  scene3d: boolean;
+  fullscreen: boolean;
+  onFullscreen: (enabled: boolean) => void;
   /** Instrumento com o detalhe aberto (T07). */
   instrument: string | null;
   onOpenInstrument: (signal: string | null) => void;
@@ -111,6 +124,11 @@ export function ProcessTab({
   view,
   noMaster,
   canCommand,
+  processView,
+  onProcessView,
+  scene3d,
+  fullscreen,
+  onFullscreen,
   instrument,
   onOpenInstrument,
   onOpenConnection,
@@ -139,9 +157,18 @@ export function ProcessTab({
     },
   );
 
+  const shows3d = processView === '3d' && scene3d;
+  // Em tela cheia, a cena fica com o espaço do que a barra de estado já diz: sem mestre e sem alarmes.
+  const immersive = shows3d && fullscreen;
+
   return (
     <div className="process">
-      {noMaster && (
+      {processView === '3d' && !scene3d && (
+        <Notice live="none" title={t('scene.unsupportedTitle')} data-testid="scene-unsupported">
+          {t('scene.unsupported')}
+        </Notice>
+      )}
+      {noMaster && !immersive && (
         <NoMasterNotice
           welcome={welcome}
           modbus={view.modbus}
@@ -150,20 +177,61 @@ export function ProcessTab({
         />
       )}
 
-      <AlarmBand alarms={alarmItems(t, i18n.language, scenarioId, view.alarms, view.faults)} />
+      {(!immersive || view.alarms.length > 0) && (
+        <AlarmBand alarms={alarmItems(t, i18n.language, scenarioId, view.alarms, view.faults)} />
+      )}
 
       <div className="process__main">
         <Panel
-          className="process__synoptic"
+          className={shows3d ? 'process__synoptic process__synoptic--3d' : 'process__synoptic'}
           headingLevel={2}
           title={translateDynamic(
             t,
             `synoptic.${scenarioId}.title`,
             translateDynamic(t, `scenarios.names.${scenarioId}`, scenarioId),
           )}
-          actions={<span className="process__hint">{t('hmi.synopticHint')}</span>}
+          actions={
+            <>
+              {!shows3d && <span className="process__hint">{t('hmi.synopticHint')}</span>}
+              <div title={t('processView.shortcut')}>
+                <SegmentedControl
+                  label={t('processView.label')}
+                  value={processView}
+                  options={processViews.map((id) => ({
+                    value: id,
+                    label: t(`processView.${id}`),
+                    testId: `process-view-${id}`,
+                  }))}
+                  onChange={onProcessView}
+                />
+              </div>
+              {shows3d && (
+                <Button
+                  size="sm"
+                  icon={fullscreen ? Minimize : Maximize}
+                  data-testid="fullscreen"
+                  onClick={() => onFullscreen(!fullscreen)}
+                >
+                  {t(fullscreen ? 'processView.leaveFullscreen' : 'processView.enterFullscreen')}
+                </Button>
+              )}
+            </>
+          }
         >
-          {scenarioId === 'caldeira' ? (
+          {shows3d ? (
+            <Suspense
+              fallback={
+                <p className="scene__status" role="status">
+                  {t('scene.preparing')}
+                </p>
+              }
+            >
+              <SceneView
+                scenarioId={scenarioId}
+                onToggleFullscreen={() => onFullscreen(!fullscreen)}
+              />
+            </Suspense>
+          ) : scenarioId === 'caldeira' ? (
             <CaldeiraSynoptic
               welcome={welcome}
               state={state}

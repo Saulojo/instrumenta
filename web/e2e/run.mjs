@@ -12,8 +12,9 @@ const project = fileURLToPath(new URL('../../server/src/Instrumenta.Server', imp
 const playwright = createRequire(import.meta.url).resolve('@playwright/test/cli');
 
 execFileSync('dotnet', ['build', '-c', 'Release'], { cwd: project, stdio: 'inherit' });
-// Os que medem tempo primeiro; os que abrem mais navegadores, por último.
-const last = ['accounts.spec.ts', 'collaboration.spec.ts', 'classes.spec.ts'];
+// Os que medem tempo primeiro; a cena 3D, que sem placa de vídeo é desenhada pela CPU, e os que abrem mais
+// navegadores, por último.
+const last = ['accounts.spec.ts', 'collaboration.spec.ts', 'classes.spec.ts', 'scene.spec.ts'];
 const files = readdirSync(new URL('.', import.meta.url))
   .filter((name) => name.endsWith('.spec.ts'))
   .sort((a, b) => last.indexOf(a) - last.indexOf(b) || a.localeCompare(b));

@@ -639,6 +639,57 @@
       "faults": "Falhas injetadas: {{faults}}."
     }
   },
+  "scene": {
+    "title": "Planta em 3D",
+    "canvasLabel": "Planta em 3D. Ande com W, A, S e D, olhe com as setas ou o mouse e use Ir para para chegar a um equipamento.",
+    "loading": "Carregando a planta em 3D… {{percent}}%",
+    "preparing": "Montando a cena…",
+    "failed": "Não foi possível carregar a planta em 3D.",
+    "retry": "Tentar de novo",
+    "unsupportedTitle": "Este navegador não mostra a planta em 3D.",
+    "unsupported": "A cena precisa do WebGL 2. Atualize o navegador ou ative a aceleração de hardware nas configurações dele. O sinóptico 2D mostra os mesmos valores.",
+    "camera": "Câmera",
+    "walk": "Andar",
+    "orbit": "Girar em volta",
+    "goTo": "Ir para",
+    "help": {
+      "walk": "Clique na cena para olhar com o mouse",
+      "move": "andar",
+      "look": "olhar",
+      "run": "correr",
+      "release": "soltar o mouse",
+      "orbit": "Arraste para girar e role para aproximar"
+    },
+    "places": {
+      "caldeira": {
+        "TB-101": "Tubulão",
+        "Q-101": "Queimador",
+        "P-101": "Bomba de alimentação",
+        "HV-101": "Bloqueio da água",
+        "FV-101": "Válvula de água",
+        "FT-101": "Vazão de água",
+        "HV-104": "Bloqueio do gás",
+        "FV-102": "Válvula de combustível",
+        "HV-103": "Purga do tubulão",
+        "HV-102": "Bloqueio do vapor",
+        "FT-102": "Vazão de vapor",
+        "FV-103": "Válvula de vapor",
+        "LG-101": "Visor de nível",
+        "LT-101": "Transmissor de nível",
+        "PT-101": "Transmissor de pressão",
+        "PSV-101": "Válvula de alívio",
+        "PAINEL": "Painel de campo"
+      }
+    }
+  },
+  "processView": {
+    "label": "Vista do processo",
+    "2d": "2D",
+    "3d": "3D",
+    "shortcut": "Alt+2 e Alt+3 trocam a vista",
+    "enterFullscreen": "Tela cheia",
+    "leaveFullscreen": "Sair da tela cheia"
+  },
   "nav": {
     "label": "Menu principal",
     "homeLink": "Instrumenta, página inicial",

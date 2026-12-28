@@ -38,7 +38,21 @@ export default defineConfig({
     locale: 'pt-BR',
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], locale: 'pt-BR' } }],
+  projects: [
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        locale: 'pt-BR',
+        // E2E_GPU=1: com a placa de vídeo, para medir a cena 3D como quem usa o site a vê. O padrão
+        // desenha pela CPU, como no CI.
+        ...(process.env.E2E_GPU && {
+          viewport: { width: 1920, height: 1080 },
+          launchOptions: { args: ['--ignore-gpu-blocklist', '--enable-gpu', '--use-angle=d3d11'] },
+        }),
+      },
+    },
+  ],
   webServer: {
     // O servidor e um PostgreSQL só destes testes (Etapa 10).
     command: `node e2e/server.mjs ${port} ${databasePort} "${mailDir}"`,

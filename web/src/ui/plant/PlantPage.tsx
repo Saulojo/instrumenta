@@ -36,6 +36,8 @@ import { transmitters } from './signals';
 import { StatusBar } from './StatusBar';
 import { TabLauncher } from './TabLauncher';
 import { tabIcons, type PlantTabId } from './tabs';
+import { useProcessView } from './processView';
+import { useFullscreen } from './useFullscreen';
 import { usePlantTabs } from './usePlantTabs';
 import { VisitorNotice } from './VisitorTime';
 
@@ -68,6 +70,8 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
   const [store] = useState(() => new PlantStore(plantId, storeOptions));
   const view = useSyncExternalStore(store.subscribe, store.getSnapshot);
   const tabs = usePlantTabs(plantId);
+  const process = useProcessView();
+  const [fullscreen, setFullscreen] = useFullscreen();
   const [instrument, setInstrument] = useState<string | null>(null);
   const [dismissedPairing, setDismissedPairing] = useState<string | null>(null);
   const [frozenSince, setFrozenSince] = useState<Date | null>(null);
@@ -121,6 +125,15 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
 
   const pending = view.modbus?.pendingRequests[0] ?? null;
   const pairingOpen = pending !== null && connected && !observer && dismissedPairing !== pending.id;
+
+  // O pedido precisa do mouse: quem está olhando em volta na cena 3D o recebe de volta.
+  useEffect(() => {
+    if (pairingOpen && document.pointerLockElement) document.exitPointerLock();
+  }, [pairingOpen]);
+
+  // Em tela cheia, a cena ocupa tudo menos a barra de estado, os avisos e os alarmes.
+  const immersive =
+    fullscreen && tabs.active === 'process' && process.view === '3d' && process.supported;
   const replaces =
     view.settings?.settings.masterPolicy === 'single' ? (view.modbus?.authorizedMasters ?? []) : [];
 
@@ -192,7 +205,7 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
   }));
 
   return (
-    <div className="plant" data-plant-id={plantId}>
+    <div className={immersive ? 'plant plant--immersive' : 'plant'} data-plant-id={plantId}>
       <h1 className="ui-visually-hidden">{plantName}</h1>
       <header className="plant__top">
         <TabStrip
@@ -385,6 +398,11 @@ function PlantScreen({ plantId, storeOptions }: PlantPageProps) {
                       view={{ ...view, welcome, state }}
                       noMaster={master.state === 'none' || master.state === 'pending'}
                       canCommand={canCommand}
+                      processView={process.view}
+                      onProcessView={process.setView}
+                      scene3d={process.supported}
+                      fullscreen={fullscreen}
+                      onFullscreen={setFullscreen}
                       instrument={instrument}
                       onOpenInstrument={openInstrument}
                       onOpenConnection={() => tabs.select('connection')}

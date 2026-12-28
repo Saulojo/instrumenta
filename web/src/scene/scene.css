@@ -1,0 +1,136 @@
+/* Cena 3D na aba Processo (T20, Etapa 14A). */
+.scene {
+  position: relative;
+  height: clamp(24rem, 68vh, 54rem);
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.scene__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* O contorno de foco fica na moldura: no canvas, ela o cortaria. */
+.scene__canvas:focus-visible {
+  outline: none;
+}
+
+.scene__cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: var(--color-surface-sunken);
+}
+
+.scene__status {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.scene__progress {
+  width: min(20rem, 80%);
+  accent-color: var(--color-accent);
+}
+
+.scene__tools {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.scene__tools .ui-segmented {
+  background: var(--color-surface);
+}
+
+.scene__places .ui-menu {
+  max-height: 20rem;
+  overflow-y: auto;
+}
+
+.scene__help {
+  position: absolute;
+  bottom: var(--space-3);
+  left: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  max-width: calc(100% - 2 * var(--space-3));
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: var(--line-width-border) solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-xs);
+  color: var(--color-text);
+  background: var(--color-surface);
+  pointer-events: none;
+}
+
+.scene__key {
+  display: inline-block;
+  min-width: 1.25rem;
+  margin-right: var(--space-1);
+  padding: 0 var(--space-1);
+  border: var(--line-width-border) solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-family-mono);
+  text-align: center;
+}
+
+/* Tela cheia: ficam a barra de estado, os avisos, os alarmes e a cena. */
+.plant--immersive {
+  height: 100vh;
+  overflow: hidden;
+}
+
+.plant--immersive .ui-tabstrip,
+.plant--immersive .process__side,
+.plant--immersive .process__trends {
+  display: none;
+}
+
+.plant--immersive .plant__main,
+.plant--immersive .plant__content,
+.plant--immersive .process,
+.plant--immersive .process__main,
+.plant--immersive .process__synoptic {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.plant--immersive .plant__main {
+  padding: var(--space-2);
+}
+
+.plant--immersive .process__main {
+  flex-flow: row nowrap;
+  align-items: stretch;
+}
+
+.plant--immersive .process__synoptic {
+  flex-direction: column;
+}
+
+.plant--immersive .scene {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 12rem;
+}
+
+.scene:has(.scene__canvas:focus-visible) {
+  outline: var(--line-width-focus) solid var(--color-focus);
+  outline-offset: var(--line-width-focus);
+}
