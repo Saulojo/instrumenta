@@ -402,7 +402,7 @@ internal static class NetworkLoadCommand
             || !Uri.TryCreate(serverText, UriKind.Absolute, out server)
             || (server.Scheme != Uri.UriSchemeHttps && server.Scheme != Uri.UriSchemeHttp))
         {
-            error = "--servidor: informe o endereço do site, por exemplo https://instrumenta.chilecentral.cloudapp.azure.com.";
+            error = "--servidor: informe o endereço do site, por exemplo https://instrumentalab.com.";
             return false;
         }
 

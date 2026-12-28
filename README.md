@@ -7,7 +7,7 @@
 
 Simulador de plantas industriais de processo contínuo que roda no navegador, para ensino e pesquisa em automação, instrumentação e controle. A planta roda no servidor e é controlada por qualquer mestre Modbus TCP (CLP real, PLCSIM Advanced, CODESYS, OpenPLC, SCADA ou script). Os instrumentos falam HART. Projeto de iniciação científica na Universidade Federal de Uberlândia (UFU).
 
-- Site: <https://instrumenta.chilecentral.cloudapp.azure.com> (hospedagem de desenvolvimento)
+- Site: <https://instrumentalab.com>
 - Requisitos, decisões e arquitetura: [docs/descritivo.md](docs/descritivo.md)
 - Etapas e critérios de validação: [docs/plano.md](docs/plano.md)
 - Evidências de cada etapa: [docs/validacao/](docs/validacao/)
