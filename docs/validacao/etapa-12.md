@@ -1,6 +1,6 @@
 # Validação — Etapa 12: Turmas e painel do professor
 
-> **Situação em 28/12/2026:** os cinco critérios foram verificados, o de desempenho também na VM, e o CI passou. Falta a confirmação do autor.
+> **Concluída em 28/12/2026**, com a confirmação do autor. Os cinco critérios foram verificados, o de desempenho também na VM; as decisões são a D87 a D97. Falta publicar na VM.
 
 - Branch: `etapa-12-turmas`
 - Evidências: `docs/validacao/etapa-12/` e `docs/validacao/img/etapa-12-*.png`
@@ -21,7 +21,7 @@
 | B | `e6de3ca` | Turmas, equipes, atividades e as plantas delas (migração `Classes`) |
 | C | `023790a` | Observador, painel ao vivo, injeções, encerrar, reiniciar e exportar (WebSocket versão 7) |
 | D | `ff4d9e1` | Telas T16 a T19, modo observador, guia "Turmas" |
-| E | — | `simrun carga-turma` e esta validação |
+| E | `55a3d09`, `a7d2d32` | `simrun carga-turma`, medidas no PC e na VM e esta validação |
 
 ## Critérios
 
@@ -85,7 +85,7 @@ dotnet run -c Release --project server/src/Instrumenta.SimRun -- carga-turma --s
 
 ## Achados
 
-- **O ensaio ocupa mais disco do que o estimado no plano** (10 MB por hora). O heartbeat muda a cada varredura do mestre, e cada mudança é uma linha. Uma turma de 30 em 2 horas de aula grava cerca de 1 GB, num disco de 64 GB. No ZIP, o mesmo conteúdo fica com cerca de um terço do tamanho.
+- **O ensaio ocupa mais disco do que o estimado no plano** (10 MB por hora). O heartbeat muda a cada varredura do mestre, e cada mudança é uma linha. Uma turma de 30 em 2 horas de aula grava cerca de 1 GB, num disco de 64 GB. No ZIP, o mesmo conteúdo fica com cerca de um terço do tamanho. A compactação virou a Etapa 12B do plano.
 - **As primeiras rodadas com 100 alunos falharam por defeito do ensaio, e não do servidor.** Mestres e páginas simulados congelavam sem erro: o ensaio reservava 4 MB por página e passava do limite de memória dado a ele na VM. Corrigido, os 100 passaram; e uma parte do ensaio que pare agora o reprova na hora.
 - **O painel não pode contar como espera o que a planta já recebeu.** A primeira versão contava, para uma planta hibernada, as injeções de antes de ela hibernar. A planta agora guarda no banco a última que recebeu (`InjectionCursor`), antes de a migração ser publicada.
 - **O CSV do aluno entregava a falha escondida.** Com o diagnóstico ligado, ele pode baixar o ensaio com a atividade aberta, e a coluna `LT-101_fault` dizia tudo. Agora o arquivo dele sai no formato 3, sem as colunas, sem as linhas que só marcavam a mudança e sem a falha no estado inicial, e continua reproduzível (`TheStudentsCsv_DoesNotRevealAHiddenFault_UntilTheActivityCloses`). Encerrada a atividade, ele baixa o arquivo inteiro.
