@@ -1,7 +1,10 @@
-import { useState } from 'react';
+import { Download } from 'lucide-react';
+import { memo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Chip, Mark, Table } from '../../design/components';
+import { ButtonLink, Chip, Mark, Table } from '../../design/components';
+import { logCsvUrl } from '../../net/api';
 import { LogEventKinds, type LogEntryInfo } from '../../net/contracts.generated';
+import { logActionLimit, logEventLimit } from '../../net/plantStore';
 import { describeLogEntry, logArgument } from '../logText';
 
 /** Argumentos do evento mostrados em colunas próprias. */
@@ -15,6 +18,7 @@ export const logFilters = [
   'exceptions',
   'settings',
   'plant',
+  'people',
 ] as const;
 export type LogFilter = (typeof logFilters)[number];
 
@@ -25,6 +29,7 @@ export function logGroup(kind: string): Exclude<LogFilter, 'all'> {
     case LogEventKinds.connectionRefused:
     case LogEventKinds.connectionClosed:
     case LogEventKinds.connectionLimit:
+    case LogEventKinds.writeConflict:
       return 'connections';
     case LogEventKinds.pairingRequested:
     case LogEventKinds.pairingAccepted:
@@ -38,24 +43,30 @@ export function logGroup(kind: string): Exclude<LogFilter, 'all'> {
       return 'exceptions';
     case LogEventKinds.settingChanged:
       return 'settings';
+    case LogEventKinds.inviteCreated:
+    case LogEventKinds.inviteRevoked:
+    case LogEventKinds.personJoined:
+    case LogEventKinds.personLeft:
+    case LogEventKinds.personRemoved:
+      return 'people';
     default:
       return 'plant';
   }
 }
 
 export interface LogTabProps {
+  plantId: string;
   scenarioId: string;
   log: readonly LogEntryInfo[];
-  /** Eventos guardados no máximo (o servidor guarda os mesmos). */
-  limit: number;
 }
 
 /**
- * Log de comunicação (T10, RF05): conexões, pareamentos, exceções Modbus, mudanças de configuração e eventos
- * da planta, do mais novo para o mais antigo, com filtro por tipo. Exceções levam a marca EXCEÇÃO (texto e
+ * Log da planta (T10, RF05): conexões, pareamentos, exceções Modbus e o que cada pessoa fez, com o autor, do mais
+ * novo para o mais antigo, com filtro por tipo e CSV. Exceções levam a marca EXCEÇÃO (texto e
  * borda, sem cor de alarme). Eventos repetidos aparecem uma vez, com a contagem.
+ * Só redesenha quando o log muda, e não a cada estado da planta: são até 1.500 linhas.
  */
-export function LogTab({ scenarioId, log, limit }: LogTabProps) {
+export const LogTab = memo(function LogTab({ plantId, scenarioId, log }: LogTabProps) {
   const { t, i18n } = useTranslation();
   const [filter, setFilter] = useState<LogFilter>('all');
   const time = new Intl.DateTimeFormat(i18n.language, {
@@ -89,7 +100,19 @@ export function LogTab({ scenarioId, log, limit }: LogTabProps) {
             </button>
           ))}
         </div>
-        <span className="log-tab__window">{t('log.window', { count: limit })}</span>
+        <span className="log-tab__window">
+          {t('log.window', { actions: logActionLimit, events: logEventLimit })}
+        </span>
+        <ButtonLink
+          size="sm"
+          icon={Download}
+          className="log-tab__export"
+          href={logCsvUrl(plantId)}
+          download
+          data-testid="log-export"
+        >
+          {t('log.export')}
+        </ButtonLink>
       </div>
 
       {entries.length === 0 ? (
@@ -136,4 +159,4 @@ export function LogTab({ scenarioId, log, limit }: LogTabProps) {
       )}
     </div>
   );
-}
+});

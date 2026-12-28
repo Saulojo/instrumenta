@@ -9,6 +9,7 @@ import './design/motion.css';
 import './ui/site.css';
 import './ui/about/about.css';
 import './ui/account/account.css';
+import './ui/share/share.css';
 import './ui/plant/plant.css';
 import './ui/docs/docs.css';
 import { applyTheme } from './design/theme';

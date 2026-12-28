@@ -29,11 +29,12 @@ export class ModbusMaster {
     });
   }
 
-  static connect(port: number, host = '127.0.0.1'): Promise<ModbusMaster> {
+  /** `localAddress` escolhe o IP de origem (ex.: 127.0.0.2), para dois mestres diferentes na mesma máquina. */
+  static connect(port: number, localAddress = '127.0.0.1'): Promise<ModbusMaster> {
     const master = new ModbusMaster();
     return new Promise((resolve, reject) => {
       master.socket.once('error', reject);
-      master.socket.connect(port, host, () => resolve(master));
+      master.socket.connect({ port, host: '127.0.0.1', localAddress }, () => resolve(master));
     });
   }
 

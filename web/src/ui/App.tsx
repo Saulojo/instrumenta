@@ -14,6 +14,7 @@ import {
   accountPath,
   confirmEmailPath,
   docsPath,
+  joinPath,
   loginPath,
   plantsPath,
   resetPasswordPath,
@@ -22,6 +23,7 @@ import {
 import { ioMapPlantIdFromPath, plantIdFromPath, usePath } from './navigation';
 import { PlantPage } from './plant/PlantPage';
 import { ScenariosPage } from './scenarios/ScenariosPage';
+import { JoinPage } from './share/JoinPage';
 import { SiteLayout } from './shell/SiteLayout';
 
 /** A documentação (e o leitor de Markdown) só é baixada quando alguém a abre. */
@@ -32,7 +34,7 @@ export const accountsRetryMs = 10_000;
 
 /**
  * Rotas: `/` início (T01), `/scenarios` cenários (T03), `/login` entrar e criar conta (T13), `/plants` minhas
- * plantas (T14), `/account` a conta (e as páginas dos links dos e-mails), `/docs` e `/docs/{guia}` a documentação (T26), `/about` sobre (T27),
+ * plantas (T14), `/join` entrar com um código de convite, `/account` a conta (e as páginas dos links dos e-mails), `/docs` e `/docs/{guia}` a documentação (T26), `/about` sobre (T27),
  * `/plants/{id}` a planta e `/plants/{id}/io-map` o mapa de I/O para imprimir. Fora da planta, barra global e rodapé (T02); na planta, a barra de abas (D49).
  */
 export function App() {
@@ -87,6 +89,8 @@ function sitePage(path: string): ReactNode {
       return <LoginPage />;
     case plantsPath:
       return <MyPlantsPage />;
+    case joinPath:
+      return <JoinPage />;
     case accountPath:
       return <AccountPage />;
     case confirmEmailPath:

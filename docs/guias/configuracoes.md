@@ -10,7 +10,7 @@ Abra pelo **+** da barra de abas.
 
    ![Barra de alterações não aplicadas](img/configuracoes-pendentes.png "As alterações só valem depois de Aplicar")
 
-2. Clique em **Aplicar**. Um aviso confirma o que passou a valer, e o log registra a mudança com o seu IP. Para voltar ao que estava, clique em **Desfazer**.
+2. Clique em **Aplicar**. Um aviso confirma o que passou a valer, e o log registra a mudança com o seu nome (ou, sem conta, com o seu IP). Para voltar ao que estava, clique em **Desfazer**.
 
 Se outra pessoa mudar as configurações da mesma planta, a tela mostra os valores novos na hora.
 
@@ -48,8 +48,8 @@ Use o watchdog para testar o que acontece quando o mestre para.
 
 ## Mestres permitidos
 
-- **Vários ao mesmo tempo** (padrão): mais de um mestre pode ficar conectado e escrevendo.
-- **Um por vez**: aceitar um mestre novo desconecta o anterior. O pedido de conexão avisa qual mestre vai sair.
+- **Vários ao mesmo tempo** (padrão): mais de um mestre pode ficar conectado e escrevendo. Se dois escreverem no mesmo registrador, a página avisa; veja [Compartilhar uma planta](compartilhar.md#dois-mestres-na-mesma-planta).
+- **Um por vez**: aceitar um mestre novo desconecta o anterior. O pedido de conexão avisa qual mestre vai sair. A regra vale por endereço IP: dois mestres atrás do mesmo IP (por exemplo, na mesma rede do laboratório) contam como um.
 
 ## Bloco de diagnóstico
 

@@ -7,11 +7,13 @@ import type {
   MonitorLayoutMessage,
   MonitorMessage,
   MonitorWriteInfo,
+  PresentPersonInfo,
   ServerMessage,
   SettingsMessage,
   StateMessage,
   UpdateSettingsCommand,
   WelcomeMessage,
+  WriteConflictInfo,
 } from './contracts.generated';
 import { SessionHistory, type SessionHistoryOptions, type TrendPoint } from './sessionHistory';
 import {
@@ -49,8 +51,12 @@ export interface PlantView {
   monitor: MonitorMessage | null;
   /** Última escrita conhecida em cada linha do monitor. */
   monitorWrites: readonly MonitorWriteInfo[];
-  /** Log de comunicação, do mais antigo ao mais novo (até `logLimit` eventos). */
+  /** Log da planta, do mais antigo ao mais novo (até `logLimit` eventos). */
   log: readonly LogEntryInfo[];
+  /** Quem está com a planta aberta, na ordem em que chegou. */
+  present: readonly PresentPersonInfo[];
+  /** Pontos que mais de um mestre está escrevendo (D84). */
+  conflicts: readonly WriteConflictInfo[];
   /** Quando a planta de visitante termina, no relógio desta página (ms); nulo numa planta sem prazo. */
   expiresAt: number | null;
 }
@@ -58,8 +64,12 @@ export interface PlantView {
 /** Campos de configuração que a tela pode mudar; os ausentes ficam como estão. */
 export type SettingsChanges = Partial<Omit<UpdateSettingsCommand, 'type'>>;
 
-/** Eventos do log guardados na IHM, no máximo (o servidor guarda os mesmos 500). */
-export const logLimit = 500;
+/** Ações de pessoas e eventos do Modbus que o servidor guarda no log, no máximo (D83). */
+export const logActionLimit = 1000;
+export const logEventLimit = 500;
+
+/** Eventos do log guardados na IHM, no máximo. */
+export const logLimit = logActionLimit + logEventLimit;
 
 export interface PlantStoreOptions extends PlantSocketOptions {
   /** URL do WebSocket; por padrão, a da planta no host da página. */
@@ -84,6 +94,8 @@ const initialView: PlantView = {
   monitor: null,
   monitorWrites: [],
   log: [],
+  present: [],
+  conflicts: [],
   expiresAt: null,
 };
 
@@ -224,6 +236,12 @@ export class PlantStore {
         break;
       case 'log':
         this.update({ log: mergeLog(message.reset ? [] : this.view.log, message.entries) });
+        break;
+      case 'presence':
+        this.update({ present: message.people });
+        break;
+      case 'conflicts':
+        this.update({ conflicts: message.conflicts });
         break;
       case 'state':
         this.addState(message);

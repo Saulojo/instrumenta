@@ -90,9 +90,11 @@ describe('Log (T10)', () => {
   ];
 
   it('filtra por tipo e marca as exceções com EXCEÇÃO', () => {
-    render(<LogTab scenarioId="caldeira" log={log} limit={500} />);
+    render(<LogTab plantId="p-1" scenarioId="caldeira" log={log} />);
     expect(screen.getAllByTestId('log-entry')).toHaveLength(3);
     expect(screen.getByTestId('log-filter-exceptions')).toHaveTextContent('Exceções Modbus · 1');
+    expect(screen.getByTestId('log-export')).toHaveAttribute('href', '/api/plants/p-1/log.csv');
+    expect(screen.getByTestId('log')).toHaveTextContent('últimas 1.000 ações');
 
     fireEvent.click(screen.getByTestId('log-filter-exceptions'));
     expect(screen.getByTestId('log-filter-exceptions')).toHaveAttribute('aria-pressed', 'true');
@@ -108,6 +110,9 @@ describe('Log (T10)', () => {
     expect(logGroup('connection-closed')).toBe('connections');
     expect(logGroup('master-revoked')).toBe('pairing');
     expect(logGroup('restarted')).toBe('plant');
+    expect(logGroup('disturbance-changed')).toBe('plant');
+    expect(logGroup('write-conflict')).toBe('connections');
+    expect(logGroup('person-joined')).toBe('people');
   });
 });
 

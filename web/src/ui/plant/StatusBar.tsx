@@ -1,11 +1,12 @@
-import { Download, Pause, Play, RotateCcw } from 'lucide-react';
+import { Download, Pause, Play, RotateCcw, UserPlus, Users } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, ConfirmDialog, Mark, MenuButton, type MenuEntry } from '../../design/components';
 import { cx } from '../../design/components/cx';
 import { Icon } from '../../design/Icon';
 import { AlarmPriorityIcon, toAlarmPriority } from '../../design/process';
-import { ioMapCsvUrl, recordingUrl } from '../../net/api';
+import { ioMapCsvUrl, logCsvUrl, recordingUrl } from '../../net/api';
+import type { PresentPersonInfo } from '../../net/contracts.generated';
 import type { PlantView } from '../../net/plantStore';
 import { formatNumber } from '../format';
 import { ioMapPath } from '../navigation';
@@ -25,6 +26,8 @@ export interface StatusBarProps {
   onPause: () => void;
   onResume: () => void;
   onRestart: () => void;
+  /** Compartilhar: só numa planta salva. */
+  onShare?: (() => void) | undefined;
 }
 
 /**
@@ -42,6 +45,7 @@ export function StatusBar({
   onPause,
   onResume,
   onRestart,
+  onShare,
 }: StatusBarProps) {
   const { t, i18n } = useTranslation();
   const [confirming, setConfirming] = useState(false);
@@ -63,6 +67,13 @@ export function StatusBar({
       href: recordingUrl(plantId),
       download: true,
       testId: 'download-csv',
+    },
+    {
+      id: 'log-csv',
+      label: t('plant.logCsv'),
+      href: logCsvUrl(plantId),
+      download: true,
+      testId: 'log-csv',
     },
     {
       id: 'io-map-csv',
@@ -154,6 +165,8 @@ export function StatusBar({
 
           {view.expiresAt !== null && <VisitorTimeLeft expiresAt={view.expiresAt} />}
 
+          {view.present.length > 1 && <Present people={view.present} />}
+
           <span className="plant-status__actions">
             <Button
               size="sm"
@@ -182,6 +195,11 @@ export function StatusBar({
             >
               {t('plantBar.export')}
             </MenuButton>
+            {onShare && (
+              <Button size="sm" icon={UserPlus} data-testid="share" onClick={onShare}>
+                {t('share.open')}
+              </Button>
+            )}
           </span>
         </>
       )}
@@ -200,5 +218,34 @@ export function StatusBar({
         <p>{t('plant.restartConfirm')}</p>
       </ConfirmDialog>
     </div>
+  );
+}
+
+/** Nomes mostrados na barra; os outros viram uma contagem. */
+const shownNames = 3;
+
+/** Quem está com a planta aberta agora: você primeiro, depois os outros, por ordem de chegada. */
+function Present({ people }: { people: readonly PresentPersonInfo[] }) {
+  const { t, i18n } = useTranslation();
+  const names = [...people.filter((p) => p.you), ...people.filter((p) => !p.you)].map((p) =>
+    p.you ? t('plantBar.presentYou') : (p.name ?? t('plantBar.presentVisitor')),
+  );
+  const list = new Intl.ListFormat(i18n.language, { type: 'conjunction' });
+  const hidden = names.length - shownNames;
+  const text = list.format(
+    hidden > 0
+      ? [...names.slice(0, shownNames), t('plantBar.presentMore', { count: hidden })]
+      : names,
+  );
+  return (
+    <span
+      className="plant-status__fact plant-status__people"
+      data-testid="present"
+      data-count={people.length}
+      title={list.format(names)}
+    >
+      <Icon icon={Users} size={16} />
+      {t('plantBar.present')}: <strong>{text}</strong>
+    </span>
   );
 }

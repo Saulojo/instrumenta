@@ -8,6 +8,7 @@ import {
   plantPath,
   reviewShot,
   settle,
+  sharing,
   useTheme,
   type Messages,
   type MockOptions,
@@ -126,7 +127,35 @@ const plants = [
   modbusPort: 15001,
   saved: true,
   expiresUtc: null,
+  mine: id !== 'p-2',
+  people: id === 'p-1' ? 3 : id === 'p-2' ? 2 : 1,
+  ownerName: id === 'p-2' ? 'Lucas Moreira' : null,
 }));
+
+const invites = [
+  { id: 'i-1', plantName: 'Grupo do TCC', invitedBy: 'Lucas Moreira', expiresUtc: ahead(500_000) },
+];
+
+const present = {
+  type: 'presence',
+  people: [
+    { accountId: memberSession.account.id, name: 'Ana Souza', you: true },
+    { accountId: 'bia', name: 'Bia Lima', you: false },
+  ],
+};
+const conflicts = {
+  type: 'conflicts',
+  conflicts: [
+    {
+      area: 'holding-register',
+      address: 0,
+      classicAddress: 40001,
+      signal: 'FV-101_command',
+      writers: ['200.18.4.42', '200.18.4.57'],
+      sinceUtc: ago(12),
+    },
+  ],
+};
 
 const trials = [0, 1, 2].map((n) => ({
   id: `t-${n}`,
@@ -310,7 +339,7 @@ const screens: readonly Screen[] = [
     name: 't14-minhas-plantas',
     path: '/plants',
     themes: ['light', 'dark'],
-    mock: { session: memberSession, api: { '/api/plants': plants } },
+    mock: { session: memberSession, api: { '/api/plants': plants, '/api/invites': invites } },
     act: async (page) => {
       await page.getByTestId('plant-actions-p-1').click();
       // O menu inteiro à vista: nem a tabela nem a janela o cortam.
@@ -328,6 +357,42 @@ const screens: readonly Screen[] = [
       await page.getByTestId('plant-actions-p-1').click();
       await page.getByRole('menuitem', { name: 'Ensaios gravados…' }).click();
       await expect(page.getByTestId('trial')).toHaveCount(3);
+    },
+  },
+  {
+    name: 't15-compartilhar',
+    path: plantPath,
+    plant: true,
+    themes: ['light', 'dark'],
+    mock: {
+      session: memberSession,
+      edit: savedPlant,
+      extra: [present],
+      api: { '/sharing': sharing },
+    },
+    act: async (page) => {
+      await page.getByTestId('share').click();
+      await expect(page.getByTestId('share-person')).toHaveCount(3);
+      await expect(page.getByTestId('share-code')).toHaveCount(2);
+    },
+  },
+  {
+    name: 't15-entrar-com-codigo',
+    path: '/join#4K9T-TQ2H',
+    mock: { session: memberSession },
+    act: async (page) => {
+      await expect(page.getByTestId('join-code')).toHaveValue('4K9T-TQ2H');
+    },
+  },
+  {
+    name: 't09-conflito',
+    path: `${plantPath}#monitor`,
+    plant: true,
+    themes: ['light', 'dark'],
+    mock: { session: memberSession, edit: savedPlant, extra: [present, conflicts] },
+    act: async (page) => {
+      await expect(page.getByTestId('write-conflict')).toBeVisible();
+      await expect(page.getByTestId('present')).toHaveText('Na planta: você e Bia Lima');
     },
   },
   {
@@ -370,6 +435,16 @@ const screens: readonly Screen[] = [
     mock: { refuse: 'visitor-time-over' },
     act: async (page) => {
       await expect(page.getByTestId('socket-error')).toBeVisible();
+    },
+  },
+  {
+    name: 'e06-sem-acesso',
+    path: plantPath,
+    mock: { session: memberSession, refuse: 'access-removed' },
+    act: async (page) => {
+      await expect(
+        page.getByRole('heading', { name: 'Você não tem mais acesso a esta planta' }),
+      ).toBeVisible();
     },
   },
   {

@@ -23,7 +23,7 @@ A página da planta segue a norma ISA-101 de IHMs de alto desempenho:
 - um alarme tem cor, forma e número da prioridade, nunca só a cor;
 - nada pisca.
 
-Só quem criou a planta a abre: a sua conta ou, sem conta, o navegador em que ela foi criada. Você pode abri-la em mais de uma aba, e todas mostram o mesmo estado.
+Só quem criou a planta a abre (a sua conta ou, sem conta, o navegador em que ela foi criada) e, na planta de uma conta, quem recebeu um convite; veja [Compartilhar uma planta](compartilhar.md). Você pode abri-la em mais de uma aba, e todas mostram o mesmo estado.
 
 ## Quanto tempo a planta dura
 

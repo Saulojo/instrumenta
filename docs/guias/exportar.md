@@ -1,6 +1,6 @@
 # Exportar dados
 
-Você pode levar para fora da página o ensaio completo da planta, o mapa de I/O e trechos dos gráficos. Tudo sai em formatos abertos: CSV para planilhas e scripts, PDF para imprimir.
+Você pode levar para fora da página o ensaio completo da planta, o log, o mapa de I/O e trechos dos gráficos. Tudo sai em formatos abertos: CSV para planilhas e scripts, PDF para imprimir.
 
 ![Menu Exportar, na barra de estado](img/exportar.png "Menu Exportar")
 
@@ -12,6 +12,10 @@ Na barra de estado, **Exportar → Baixar ensaio (CSV)** baixa o registro da pla
 - o tempo simulado, o que o mestre escreveu (coils e holding registers, como chegaram), as configurações de comunicação, as entradas e as saídas da planta em unidades do SI e o estado do watchdog.
 
 O arquivo começa com um cabeçalho que diz o cenário e a amostragem. Ele registra exatamente o que aconteceu: reproduzido no servidor, gera o mesmo resultado.
+
+## Baixar o log
+
+**Exportar → Log da planta (CSV)**, ou **Baixar CSV** na aba **Log**, baixa os eventos da sessão, do mais antigo ao mais novo: horário (UTC), tipo do evento, autor e detalhes. O log recomeça vazio quando a planta hiberna. Veja [Monitor e log](monitor-e-log.md#log).
 
 ## Exportar o mapa de I/O
 

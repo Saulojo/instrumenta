@@ -40,7 +40,8 @@ export function PlantGone({ plantId, status, errorCode, incompatible, saved }: P
   // Sem conta, a planta de uma conta "não existe": oferece entrar e voltar para cá.
   const signIn =
     (ended || timeOver) && session?.accounts === AccountsStatuses.enabled && !session.account;
-  const final = ended || timeOver;
+  const removed = errorCode === SocketErrorCodes.accessRemoved;
+  const final = ended || timeOver || removed;
 
   const title = updated
     ? t('notices.updatedTitle')
@@ -50,7 +51,9 @@ export function PlantGone({ plantId, status, errorCode, incompatible, saved }: P
         ? t('notices.timeOverTitle')
         : ended
           ? t('notices.endedTitle')
-          : t('notices.failedTitle');
+          : removed
+            ? t('notices.removedTitle')
+            : t('notices.failedTitle');
 
   const text = hibernated
     ? t('notices.hibernatedText')
@@ -58,9 +61,11 @@ export function PlantGone({ plantId, status, errorCode, incompatible, saved }: P
       ? t('notices.timeOverText')
       : ended
         ? t('notices.endedText')
-        : errorCode
-          ? socketErrorText(t, errorCode)
-          : t('connection.status.failed');
+        : removed
+          ? t('notices.removedText')
+          : errorCode
+            ? socketErrorText(t, errorCode)
+            : t('connection.status.failed');
 
   async function startOver() {
     if (await restart.run(async () => void (await openPlant(plantId, true)))) {

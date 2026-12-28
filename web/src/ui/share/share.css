@@ -1,0 +1,146 @@
+/* Compartilhar (T15), entrar com código e quem está na planta (Etapa 11). Só tokens. */
+.share {
+  width: min(44rem, 100%);
+}
+
+.share__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.share__body p {
+  margin: 0;
+}
+
+.share__intro,
+.share__meta {
+  color: var(--color-text-muted);
+}
+
+.share__meta {
+  font-weight: var(--font-weight-regular);
+}
+
+.share__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-end;
+}
+
+.share__email {
+  flex: 1 1 16rem;
+}
+
+.share__email .ui-input {
+  width: 100%;
+}
+
+.share__sent:empty {
+  display: none;
+}
+
+.share__codes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.share__heading {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-bold);
+}
+
+.share__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.share__code,
+.share__person {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  padding: var(--space-2) 0;
+  border-bottom: var(--line-width-border) solid var(--color-border);
+}
+
+.share__code-text {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+}
+
+.share__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.share__name {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.code-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: flex-end;
+}
+
+.code-form .ui-input {
+  width: 9rem;
+}
+
+.my-plants__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: flex-end;
+}
+
+.my-plants__filter {
+  align-self: flex-start;
+}
+
+.my-plants__invites p {
+  margin: 0;
+}
+
+.my-plants__owner {
+  display: block;
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
+}
+
+.my-plants__invites {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Quem está na planta, na barra de estado. */
+.plant-status__people {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.plant-conflicts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.log-tab__export {
+  margin-left: auto;
+}

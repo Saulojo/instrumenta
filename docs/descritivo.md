@@ -214,7 +214,7 @@ Dentro de cada sessão, planta, Modbus, HART e soft-PLC leem e escrevem a mesma 
 | `Instrumenta.Modbus` | Servidor Modbus TCP de uma planta, ligado à imagem de I/O; registro de quem escreveu cada registrador. |
 | `Instrumenta.Hart` | Quadros e comandos HART, modelo de instrumento, transportes (HART-IP, serial). |
 | `Instrumenta.Sessions` | Instâncias em execução, laço de tempo real, alocação de portas, pareamento, hibernação, gravação e reprodução. |
-| `Instrumenta.Accounts` | Contas (ASP.NET Core Identity), plantas salvas, compartilhamento e papéis, turmas, limites de uso; acesso ao PostgreSQL via EF Core. |
+| `Instrumenta.Accounts` | Contas (ASP.NET Core Identity), plantas salvas, compartilhamento, turmas, limites de uso; acesso ao PostgreSQL via EF Core. |
 | `Instrumenta.Contracts` | Mensagens cliente–servidor; fonte dos tipos TypeScript gerados. |
 | `Instrumenta.Server` | Host ASP.NET Core: arquivos estáticos, WebSocket, API REST, autenticação. |
 | `Instrumenta.SimRun` | Linha de comando que roda um cenário sem servidor, para testes e validação, e faz o ensaio de carga contra um servidor publicado (`carga-rede`, Etapa 9A). |

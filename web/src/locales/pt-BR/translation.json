@@ -205,7 +205,8 @@
       "log": "Log"
     },
     "restartTitle": "Reiniciar a planta?",
-    "restartYes": "Reiniciar"
+    "restartYes": "Reiniciar",
+    "logCsv": "Log da planta (CSV)"
   },
   "modbus": {
     "server": "Servidor",
@@ -300,7 +301,7 @@
     "masterPolicy": "Mestres permitidos",
     "apply": "Aplicar",
     "discard": "Desfazer",
-    "hint": "As mudanças valem no passo seguinte, sem reiniciar a planta, e vão para o log de comunicação. Valem enquanto a planta existir.",
+    "hint": "As mudanças valem no passo seguinte, sem reiniciar a planta, e vão para o log da planta. Valem enquanto a planta existir.",
     "singleHint": "No modo um por vez, aceitar outro mestre desconecta o anterior.",
     "values": {
       "format": {
@@ -400,7 +401,7 @@
     "release": "Liberar"
   },
   "log": {
-    "heading": "Log de comunicação",
+    "heading": "Log da planta",
     "empty": "Nenhum evento ainda.",
     "count": "×{{count}}",
     "columns": {
@@ -428,7 +429,17 @@
       "paused": "Planta pausada no passo {{step}}.",
       "resumed": "Planta retomada no passo {{step}}.",
       "restarted": "Planta reiniciada (reinício {{run}}).",
-      "plant-created": "Planta criada a partir do cenário {{scenario}}."
+      "started-over": "Planta recomeçada do estado inicial do cenário.",
+      "disturbance-changed": "{{signal}} mudado para {{value}}.",
+      "write-conflict": "{{first}} e {{second}} escreveram em {{signal}} ao mesmo tempo.",
+      "plant-renamed": "Planta renomeada para “{{name}}”.",
+      "invite-created-code": "Código de convite criado.",
+      "invite-created-email": "Convite por e-mail enviado.",
+      "invite-revoked-code": "Código de convite revogado.",
+      "invite-revoked-email": "Convite por e-mail cancelado.",
+      "person-joined": "{{author}} entrou no grupo da planta.",
+      "person-left": "{{author}} saiu do grupo da planta.",
+      "person-removed": "{{person}} perdeu o acesso à planta."
     },
     "settings": {
       "format": "Formato analógico",
@@ -459,10 +470,12 @@
       "pairing": "Pareamento",
       "exceptions": "Exceções Modbus · {{count}}",
       "settings": "Configuração",
-      "plant": "Planta"
+      "plant": "Planta",
+      "people": "Pessoas"
     },
-    "window": "Últimos {{count}} eventos · os novos entram no topo",
-    "exceptionMark": "EXCEÇÃO"
+    "window": "Guarda as últimas {{actions, number}} ações e os últimos {{events, number}} eventos do Modbus desta sessão · os novos entram no topo",
+    "exceptionMark": "EXCEÇÃO",
+    "export": "Baixar CSV"
   },
   "ioMap": {
     "heading": "Mapa de I/O · {{scenario}}",
@@ -534,7 +547,11 @@
     "leaveSavedHint": "Pode fechar a página: a planta fica salva e hiberna em 5 minutos. Com um mestre conectado, ela continua rodando.",
     "visitorTimeLeft_one": "Visitante · {{count}} min restante",
     "visitorTimeLeft_other": "Visitante · {{count}} min restantes",
-    "visitorLastMinute": "Visitante · menos de 1 min restante"
+    "visitorLastMinute": "Visitante · menos de 1 min restante",
+    "present": "Na planta",
+    "presentYou": "você",
+    "presentVisitor": "visitante",
+    "presentMore": "mais {{count}}"
   },
   "faceplate": {
     "close": "Fechar detalhe",
@@ -729,7 +746,7 @@
       },
       "log": {
         "name": "Log",
-        "description": "Conexões, pareamentos, exceções, mudanças"
+        "description": "Quem fez o quê, conexões, exceções; CSV"
       },
       "ioMap": {
         "name": "Mapa de I/O",
@@ -750,7 +767,7 @@
     "visitorEnding": "Esta planta temporária está perto do fim.",
     "visitorEndingText": "Sem conta, a planta dura até 60 minutos. Se precisar dos dados, baixe o ensaio em Exportar. Plantas criadas com conta ficam salvas e voltam de onde pararam.",
     "portChanged": "A porta Modbus mudou de {{old}} para {{new}}.",
-    "portChangedText": "A porta anterior estava em uso. Mude a porta no seu mestre.",
+    "portChangedText": "Mude a porta também no seu mestre, para ele voltar a conectar.",
     "signInText": "Se a planta foi criada com a sua conta, entre para abri-la.",
     "timeOverTitle": "O tempo da planta de visitante acabou",
     "timeOverText": "Sem conta, a planta dura até 60 minutos. Plantas criadas com conta ficam salvas e voltam de onde pararam.",
@@ -758,7 +775,9 @@
     "hibernatedText": "Ela ficou um tempo sem uso, e o estado foi salvo. Ao retomar, ela continua de onde parou.",
     "resume": "Retomar",
     "restartFromStart": "Recomeçar do início",
-    "mismatchText": "Você pode recomeçar do estado inicial do cenário. O nome e os ensaios gravados continuam, mas o estado salvo é perdido."
+    "mismatchText": "Você pode recomeçar do estado inicial do cenário. O nome e os ensaios gravados continuam, mas o estado salvo é perdido.",
+    "removedTitle": "Você não tem mais acesso a esta planta",
+    "removedText": "Você saiu dela ou quem a criou retirou o seu acesso. Para voltar, peça outro convite."
   },
   "charts": {
     "controls": "Controles dos gráficos",
@@ -846,7 +865,7 @@
     "title": "Entrar ou criar conta",
     "signIn": "Entrar",
     "signUp": "Criar conta",
-    "intro": "Com conta, suas plantas ficam salvas e voltam de onde pararam.",
+    "intro": "Com conta, suas plantas ficam salvas, voltam de onde pararam e podem ser compartilhadas.",
     "continueWith": "Continuar com {{provider}}",
     "providers": {
       "google": "Google",
@@ -894,7 +913,8 @@
       "plant": "Planta",
       "status": "Situação",
       "master": "Mestre",
-      "lastActivity": "Última atividade"
+      "lastActivity": "Última atividade",
+      "people": "Pessoas"
     },
     "status": {
       "hibernated": "Hibernando",
@@ -933,7 +953,29 @@
     "recording": "gravando",
     "download": "Baixar CSV",
     "kilobytes": "{{value}} kB",
-    "duplicateYes": "Duplicar"
+    "duplicateYes": "Duplicar",
+    "haveCode": "Tem um código?",
+    "codePlaceholder": "4K9T-TQ2H",
+    "enterCode": "Entrar",
+    "filtersLabel": "Filtrar plantas",
+    "tabs": {
+      "mine": "Minhas · {{count}}",
+      "shared": "Compartilhadas comigo · {{count}}"
+    },
+    "from": "de {{name}}",
+    "people": {
+      "onlyYou": "só você",
+      "youAndMore_one": "você e mais {{count}}",
+      "youAndMore_other": "você e mais {{count}}"
+    },
+    "invite": "<strong>{{name}}</strong> convidou você para a planta <strong>{{plant}}</strong>.",
+    "acceptInvite": "Aceitar",
+    "declineInvite": "Recusar",
+    "leave": "Sair da planta…",
+    "leaveTitle": "Sair desta planta?",
+    "leaveText": "Ela some da sua lista e continua com as outras pessoas. Para voltar, você precisa de outro convite.",
+    "leaveYes": "Sair",
+    "deleteShared": "As outras pessoas também perdem a planta."
   },
   "account": {
     "heading": "Conta",
@@ -953,14 +995,69 @@
     "link": "Ligar {{provider}}",
     "unlink": "Desligar {{provider}}",
     "data": "Seus dados",
-    "exportText": "Baixe num arquivo JSON tudo o que o servidor guarda sobre você: a conta, as plantas e a lista de ensaios. Os CSV dos ensaios são baixados em Minhas plantas.",
+    "exportText": "Baixe num arquivo JSON tudo o que o servidor guarda sobre você: a conta, as plantas, os convites e a lista de ensaios. Os CSV dos ensaios são baixados em Minhas plantas.",
     "export": "Baixar os meus dados",
     "delete": "Excluir a conta",
-    "deleteText": "Apaga a conta, as plantas salvas e os ensaios. Não dá para desfazer. As cópias de segurança do servidor vencem em 7 dias.",
+    "deleteText": "Apaga a conta, as plantas que você criou e os ensaios delas, também para as pessoas com quem você as compartilhou. Você sai das plantas dos outros. Não dá para desfazer. As cópias de segurança do servidor vencem em 7 dias.",
     "deleteOpen": "Excluir a conta…",
     "deleteTitle": "Excluir a conta?",
     "deleteConfirmPassword": "Digite a sua senha para confirmar",
     "deleteConfirmEmail": "Digite o e-mail da conta para confirmar",
     "deleteYes": "Excluir a conta"
+  },
+  "conflicts": {
+    "title": "Mais de um mestre está escrevendo no mesmo registrador",
+    "text": "Vale a última escrita, e o comando pode oscilar. Deixe cada registrador com um mestre só ou, em Configurações, permita um mestre por vez.",
+    "mark": "CONFLITO"
+  },
+  "share": {
+    "open": "Compartilhar",
+    "menu": "Compartilhar…",
+    "title": "Compartilhar “{{plant}}”",
+    "intro": "Quem entra pode fazer o mesmo que você: operar, parear mestres, configurar e compartilhar. Só quem criou a planta a exclui e remove pessoas.",
+    "inviteLabel": "Convidar por e-mail",
+    "invitePlaceholder": "e-mail de quem já tem conta",
+    "invite": "Convidar",
+    "invited": "Convite registrado para {{email}}. Se houver uma conta com esse e-mail, a pessoa recebe um aviso e aceita em Minhas plantas.",
+    "byCode": "Ou por código",
+    "usesLegend": "Quantas vezes o código pode ser usado",
+    "usesOne": "1 vez",
+    "usesMany": "Várias vezes",
+    "validity": "Validade",
+    "validities": {
+      "day": "24 horas",
+      "week": "7 dias",
+      "untilRevoked": "Até alguém revogar"
+    },
+    "generate": "Gerar código",
+    "activeCodes": "Códigos ativos",
+    "codeOne": "1 uso",
+    "codeMany": "vários usos",
+    "expires": "vale até {{when}}",
+    "untilRevoked": "vale até alguém revogar",
+    "copyCode": "Copiar código",
+    "copyLink": "Copiar link",
+    "codeCopied": "Código copiado",
+    "linkCopied": "Link copiado",
+    "revokeCode": "Revogar o código {{code}}",
+    "codeHelp": "Quem recebe o código digita-o em Minhas plantas, em “Tem um código?”, ou abre o link.",
+    "people": "Pessoas com acesso",
+    "peopleCount": "{{count}} de até {{max}}",
+    "you": "{{name}} (você)",
+    "creator": "criou a planta",
+    "here": "na planta agora",
+    "remove": "Remover",
+    "removeTitle": "Remover {{name}}?",
+    "removeText": "A pessoa perde o acesso na hora, mesmo com a planta aberta. Os códigos ativos da planta também deixam de valer, para ela não voltar com um deles.",
+    "invitePending": "convite por responder",
+    "emailBy": "Convite por e-mail de {{name}}",
+    "cancelInvite": "Cancelar convite",
+    "removePerson": "Remover {{name}}"
+  },
+  "join": {
+    "title": "Entrar numa planta compartilhada",
+    "text": "Com o código, você opera a planta junto com quem a compartilhou. Ela passa a aparecer em Minhas plantas.",
+    "codeLabel": "Código do convite",
+    "submit": "Entrar na planta"
   }
 }

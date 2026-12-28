@@ -1,7 +1,16 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fixedNow, mockServer, plantPath, settle, useTheme, type Messages } from './harness';
+import {
+  fixedNow,
+  memberSession,
+  mockServer,
+  plantPath,
+  settle,
+  sharing,
+  useTheme,
+  type Messages,
+} from './harness';
 
 /**
  * Imagens dos guias (documentação, T26): as telas do Instrumenta que os guias citam, com os dados fixos,
@@ -137,6 +146,20 @@ test('imagens da tela da planta (tela-da-planta.md, exportar.md)', async ({ page
   await page.getByTestId('export-menu').click();
   await settle(page);
   await shot(page.locator('.plant-status .ui-popover'), 'exportar.png');
+});
+
+test('imagem do diálogo Compartilhar (compartilhar.md)', async ({ page }) => {
+  await useTheme(page, 'light');
+  await mockServer(page, {
+    session: memberSession,
+    edit: (m) => Object.assign(m.welcome.plant, { name: 'Bancada 3', saved: true }),
+    api: { '/sharing': sharing },
+  });
+  await page.goto(plantPath);
+  await page.getByTestId('share').click();
+  await expect(page.getByTestId('share-code')).toHaveCount(2);
+  await settle(page);
+  await shot(page.getByTestId('share-dialog'), 'compartilhar.png');
 });
 
 test('imagens de Gráficos, Log e Configurações', async ({ page }) => {

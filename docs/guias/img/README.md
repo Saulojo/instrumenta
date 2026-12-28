@@ -20,6 +20,7 @@ $env:DOCS_IMAGES = "1"; npm.cmd run ui -- docs-images; Remove-Item Env:DOCS_IMAG
 | `conexao.png` | Aba Conexão (T05) |
 | `configuracoes-formato.png` | Formato analógico, em Configurações (T08) |
 | `monitor.png` | Aba Monitor (T09) |
+| `compartilhar.png` | Diálogo Compartilhar (T15) |
 
 ## Capturas dos mestres (a fazer, pelo autor)
 

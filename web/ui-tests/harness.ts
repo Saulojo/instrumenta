@@ -34,15 +34,42 @@ export const memberSession = {
   },
 };
 
+/** Compartilhamento de exemplo (T15): três pessoas, dois códigos e um convite por e-mail. */
+const invite = (id: string, code: string | null, singleUse: boolean, hours: number | null) => ({
+  id,
+  code,
+  email: code ? null : 'caio@exemplo.org',
+  singleUse,
+  createdBy: 'Ana Souza',
+  createdUtc: new Date(fixedNow.getTime() - 600_000).toISOString(),
+  expiresUtc:
+    hours === null ? null : new Date(fixedNow.getTime() + hours * 3_600_000).toISOString(),
+});
+export const sharing = {
+  mine: true,
+  people: [
+    { accountId: memberSession.account.id, name: 'Ana Souza', owner: true, you: true },
+    { accountId: 'bia', name: 'Bia Lima', owner: false, you: false },
+    { accountId: 'davi', name: 'Davi Nogueira', owner: false, you: false },
+  ],
+  invites: [
+    invite('c-1', '4K9T-TQ2H', true, 24),
+    invite('c-2', '7M3X-0PZR', false, null),
+    invite('e-1', null, true, 168),
+  ],
+  maxPeople: 20,
+};
 export interface MockOptions {
   /** Quem usa o site; o padrão é um visitante. */
   session?: typeof visitorSession;
   /** Outras respostas da API: o caminho e o JSON. */
   api?: Record<string, unknown>;
+  /** Quem está na planta e os conflitos entre mestres (Etapa 11), depois das mensagens gravadas. */
+  extra?: Message[];
   /** Muda as mensagens antes de mandar (alarmes, forçados, pedido de pareamento…). */
   edit?: (messages: Messages) => void;
   /** Responde ao hello com `incompatible` ou com um erro fatal, em vez do welcome. */
-  refuse?: 'incompatible' | 'ended' | 'visitor-time-over';
+  refuse?: 'incompatible' | 'ended' | 'visitor-time-over' | 'access-removed';
 }
 
 /** Troca a API e o WebSocket da planta por dados fixos. */
@@ -50,6 +77,7 @@ export async function mockServer(page: Page, options: MockOptions = {}): Promise
   const messages = structuredClone(fixture.messages);
   options.edit?.(messages);
   await page.clock.setFixedTime(fixedNow);
+  await page.route('**/api/invites', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/health', (route) => route.fulfill({ json: fixture.health }));
   await page.route('**/api/account/session', (route) =>
     route.fulfill({ json: options.session ?? visitorSession }),
@@ -66,7 +94,7 @@ export async function mockServer(page: Page, options: MockOptions = {}): Promise
       const message = JSON.parse(String(raw)) as { type: string; enabled?: boolean };
       if (message.type === 'hello') {
         if (options.refuse === 'incompatible') {
-          send({ type: 'incompatible', serverProtocolVersion: 6, clientProtocolVersion: 5 });
+          send({ type: 'incompatible', serverProtocolVersion: 7, clientProtocolVersion: 6 });
           ws.close();
           return;
         }
@@ -88,6 +116,7 @@ export async function mockServer(page: Page, options: MockOptions = {}): Promise
         ] as const) {
           send(messages[type]);
         }
+        for (const message of options.extra ?? []) send(message);
         // O mesmo estado a cada segundo: a página não dá a conexão como morta (3 s sem mensagens).
         timer = setInterval(() => send(messages.state), 1000);
       } else if (message.type === 'subscribeMonitor' && message.enabled) {

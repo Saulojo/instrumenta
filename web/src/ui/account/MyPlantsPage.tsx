@@ -1,21 +1,31 @@
-import { Copy, Download, FileText, Pencil, Trash2 } from 'lucide-react';
+import { Copy, Download, FileText, LogOut, Pencil, Trash2, UserPlus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import {
+  Button,
   Chip,
   ConfirmDialog,
   MenuButton,
   Notice,
+  SegmentedControl,
   Table,
   type MenuEntry,
 } from '../../design/components';
 import { deletePlant, duplicatePlant, errorCode, fetchPlants, renamePlant } from '../../net/api';
-import { ApiErrorCodes, PlantStatuses, type PlantSummary } from '../../net/contracts.generated';
+import {
+  ApiErrorCodes,
+  PlantStatuses,
+  type PlantSummary,
+  type ReceivedInvite,
+} from '../../net/contracts.generated';
 import { refreshSession } from '../../net/session';
+import { acceptInvite, declineInvite, fetchInvites, removePerson } from '../../net/sharing';
 import { AppLink } from '../AppLink';
 import { apiErrorText, translateDynamic } from '../format';
 import { plantsPath, scenariosPath } from '../links';
-import { ioMapPath, plantPath } from '../navigation';
+import { ioMapPath, navigate, plantPath } from '../navigation';
+import { CodeForm } from '../share/CodeForm';
+import { ShareDialog } from '../share/ShareDialog';
 import { PlantNameDialog } from './PlantNameDialog';
 import { RequireAccount } from './RequireAccount';
 import { TrialsDialog } from './TrialsDialog';
@@ -24,25 +34,40 @@ import { useAction } from './useAction';
 /** Intervalo para atualizar a lista: situação, mestres e última atividade mudam no servidor. */
 const refreshMs = 15_000;
 
-type OpenDialog = { kind: 'rename' | 'duplicate' | 'trials' | 'delete'; plant: PlantSummary };
+type OpenDialog = {
+  kind: 'share' | 'rename' | 'duplicate' | 'trials' | 'delete' | 'leave';
+  plant: PlantSummary;
+};
 
-/** Minhas plantas (T14): as salvas da conta, em execução ou hibernando, e a temporária deste navegador. */
+type Filter = 'mine' | 'shared';
+
+/**
+ * Minhas plantas (T14): as salvas da conta, em execução ou hibernando, as que outras pessoas compartilharam, a
+ * temporária deste navegador e os convites por responder. O código de convite entra aqui também.
+ */
 export function MyPlantsPage() {
-  return <RequireAccount path={plantsPath}>{() => <MyPlants />}</RequireAccount>;
+  return (
+    <RequireAccount path={plantsPath}>
+      {(account) => <MyPlants accountId={account.id} />}
+    </RequireAccount>
+  );
 }
 
-function MyPlants() {
+function MyPlants({ accountId }: { accountId: string }) {
   const { t, i18n } = useTranslation();
   const [plants, setPlants] = useState<PlantSummary[] | null>(null);
+  const [invites, setInvites] = useState<ReceivedInvite[]>([]);
+  const [filter, setFilter] = useState<Filter | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const action = useAction();
 
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
-      const list = await fetchPlants(signal);
+      const [list, received] = await Promise.all([fetchPlants(signal), fetchInvites(signal)]);
       if (signal?.aborted) return;
       setPlants(list);
+      setInvites(received);
       setLoadError(null);
     } catch (reason) {
       if (!signal?.aborted) setLoadError(errorCode(reason));
@@ -96,23 +121,35 @@ function MyPlants() {
       ];
     }
     return [
+      { id: 'share', label: t('share.menu'), icon: UserPlus, onSelect: open('share') },
       { id: 'rename', label: t('myPlants.rename'), icon: Pencil, onSelect: open('rename') },
       { id: 'duplicate', label: t('myPlants.duplicate'), icon: Copy, onSelect: open('duplicate') },
       { id: 'trials', label: t('myPlants.trials'), icon: Download, onSelect: open('trials') },
       ...ioMap,
       'separator',
-      { id: 'delete', label: t('myPlants.delete'), icon: Trash2, onSelect: open('delete') },
+      plant.mine
+        ? { id: 'delete', label: t('myPlants.delete'), icon: Trash2, onSelect: open('delete') }
+        : { id: 'leave', label: t('myPlants.leave'), icon: LogOut, onSelect: open('leave') },
     ];
   }
+
+  const mine = plants?.filter((p) => p.mine) ?? [];
+  const shared = plants?.filter((p) => !p.mine) ?? [];
+  // Sem escolha, começa pelas próprias; quem só tem plantas de outros já as vê.
+  const active: Filter = filter ?? (mine.length === 0 && shared.length > 0 ? 'shared' : 'mine');
+  const shown = active === 'mine' ? mine : shared;
 
   const close = () => setDialog(null);
   return (
     <div className="page my-plants">
       <header className="page__header my-plants__header">
         <h1 className="page__title">{t('myPlants.heading')}</h1>
-        <AppLink to={scenariosPath} className="ui-button ui-button--primary">
-          {t('myPlants.newPlant')}
-        </AppLink>
+        <div className="my-plants__tools">
+          <CodeForm />
+          <AppLink to={scenariosPath} className="ui-button ui-button--primary">
+            {t('myPlants.newPlant')}
+          </AppLink>
+        </div>
       </header>
       {error && (
         <Notice
@@ -128,9 +165,71 @@ function MyPlants() {
           {apiErrorText(t, error)}
         </Notice>
       )}
+      {invites.length > 0 && (
+        <div className="my-plants__invites">
+          {invites.map((invite) => (
+            <Notice
+              key={invite.id}
+              icon={UserPlus}
+              data-testid="received-invite"
+              actions={
+                <>
+                  <Button
+                    size="sm"
+                    disabled={action.busy}
+                    onClick={() => void perform(() => declineInvite(invite.id))}
+                  >
+                    {t('myPlants.declineInvite')}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    disabled={action.busy}
+                    onClick={() =>
+                      void perform(async () => {
+                        navigate(plantPath((await acceptInvite(invite.id)).plantId));
+                      })
+                    }
+                  >
+                    {t('myPlants.acceptInvite')}
+                  </Button>
+                </>
+              }
+            >
+              <p>
+                <Trans
+                  i18nKey="myPlants.invite"
+                  values={{ name: invite.invitedBy, plant: invite.plantName }}
+                  components={{ strong: <strong /> }}
+                />
+              </p>
+            </Notice>
+          ))}
+        </div>
+      )}
+      {shared.length > 0 && (
+        <SegmentedControl<Filter>
+          className="my-plants__filter"
+          label={t('myPlants.filtersLabel')}
+          value={active}
+          options={[
+            {
+              value: 'mine',
+              label: t('myPlants.tabs.mine', { count: mine.length }),
+              testId: 'filter-mine',
+            },
+            {
+              value: 'shared',
+              label: t('myPlants.tabs.shared', { count: shared.length }),
+              testId: 'filter-shared',
+            },
+          ]}
+          onChange={setFilter}
+        />
+      )}
       {!plants && !loadError && <p role="status">{t('common.loading')}</p>}
-      {plants?.length === 0 && <p>{t('myPlants.empty')}</p>}
-      {plants && plants.length > 0 && (
+      {plants && shown.length === 0 && <p>{t('myPlants.empty')}</p>}
+      {shown.length > 0 && (
         <Table caption={t('myPlants.heading')} captionHidden>
           <thead>
             <tr>
@@ -138,15 +237,21 @@ function MyPlants() {
               <th scope="col">{t('myPlants.columns.status')}</th>
               <th scope="col">{t('myPlants.columns.master')}</th>
               <th scope="col">{t('myPlants.columns.lastActivity')}</th>
+              <th scope="col">{t('myPlants.columns.people')}</th>
               <th scope="col">{t('common.actions')}</th>
             </tr>
           </thead>
           <tbody>
-            {plants.map((plant) => (
+            {shown.map((plant) => (
               <tr key={plant.id} data-testid="plant-row" data-status={plant.status}>
                 <th scope="row">
                   <AppLink to={plantPath(plant.id)}>{nameOf(plant)}</AppLink>{' '}
                   {!plant.saved && <Chip>{t('myPlants.status.temporary')}</Chip>}
+                  {plant.ownerName && (
+                    <span className="my-plants__owner">
+                      {t('myPlants.from', { name: plant.ownerName })}
+                    </span>
+                  )}
                 </th>
                 <td>
                   {plant.status === PlantStatuses.hibernated
@@ -157,6 +262,11 @@ function MyPlants() {
                   {plant.masters.length > 0 ? plant.masters.join(', ') : t('myPlants.masterNone')}
                 </td>
                 <td>{date.format(new Date(plant.lastActivityUtc))}</td>
+                <td>
+                  {plant.people > 1
+                    ? t('myPlants.people.youAndMore', { count: plant.people - 1 })
+                    : t('myPlants.people.onlyYou')}
+                </td>
                 <td>
                   <span className="my-plants__actions">
                     <AppLink
@@ -184,6 +294,31 @@ function MyPlants() {
       )}
       <p className="page__intro">{t('myPlants.hibernateHint')}</p>
 
+      {dialog?.kind === 'share' && (
+        <ShareDialog
+          plantId={dialog.plant.id}
+          plantName={nameOf(dialog.plant)}
+          onClose={() => {
+            close();
+            void load();
+          }}
+        />
+      )}
+      {dialog?.kind === 'leave' && (
+        <ConfirmDialog
+          open
+          title={t('myPlants.leaveTitle')}
+          confirmLabel={t('myPlants.leaveYes')}
+          onCancel={close}
+          onConfirm={() => {
+            close();
+            void perform(() => removePerson(dialog.plant.id, accountId));
+          }}
+          data-testid="leave-plant-dialog"
+        >
+          <p>{t('myPlants.leaveText')}</p>
+        </ConfirmDialog>
+      )}
       {dialog?.kind === 'rename' && (
         <PlantNameDialog
           title={t('myPlants.renameTitle')}
@@ -235,6 +370,7 @@ function MyPlants() {
               t('myPlants.endText')
             )}
           </p>
+          {dialog.plant.people > 1 && <p>{t('myPlants.deleteShared')}</p>}
         </ConfirmDialog>
       )}
     </div>

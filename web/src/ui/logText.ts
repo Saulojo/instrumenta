@@ -37,7 +37,7 @@ export function settingValue(
 }
 
 /**
- * Frase de um evento do log de comunicação, montada só com os arquivos de idioma (RNF11): o servidor manda o
+ * Frase de um evento do log da planta, montada só com os arquivos de idioma (RNF11): o servidor manda o
  * tipo e os argumentos.
  */
 export function describeLogEntry(
@@ -66,6 +66,17 @@ export function describeLogEntry(
       args.new = settingValue(t, language, setting, args.new ?? '');
       break;
     }
+    case 'disturbance-changed':
+      args.signal = signalLabel(t, scenarioId, args.signal ?? '');
+      args.value = `${plainNumber(language, Number(args.value))} ${args.unit ?? ''}`.trim();
+      break;
+    case 'write-conflict':
+      args.signal = signalLabel(t, scenarioId, args.signal ?? '');
+      break;
+    case 'invite-created':
+    case 'invite-revoked':
+      key = `${key}-${args.by ?? 'code'}`;
+      break;
     case 'input-forced':
     case 'input-released': {
       const area = args.area ?? '';

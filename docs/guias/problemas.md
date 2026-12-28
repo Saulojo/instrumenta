@@ -42,7 +42,7 @@ A barra de estado mostra **Mestre com exceções Modbus**, e o log (filtro **Exc
 
 ## A página diz que a planta não existe mais
 
-- Se a planta é da sua conta, entre: sem isso, a página não a mostra. Ela também não abre para outra pessoa que receba o endereço.
+- Se a planta é da sua conta, entre: sem isso, a página não a mostra. Ela também não abre para outra pessoa que receba só o endereço: mande um convite (veja [Compartilhar uma planta](compartilhar.md)).
 - A planta de visitante dura até 60 minutos, ou 30 minutos sem ninguém nem mestre conectado, e só abre no navegador em que foi criada. Abra outra em **Cenários**; a porta pode mudar, então confira no mestre.
 
 Para as plantas durarem mais, veja [Contas e plantas salvas](contas.md).
