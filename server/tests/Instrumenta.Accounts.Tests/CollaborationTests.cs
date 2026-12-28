@@ -153,6 +153,32 @@ public sealed class CollaborationTests(PostgresServer postgres, ITestOutputHelpe
     }
 
     /// <summary>
+    /// D86, na planta inteira: um IP não aceito abre conexões sem parar, e o mestre autorizado conecta e comanda. Na página
+    /// aparece um pedido só, e no log, uma linha agrupada.
+    /// </summary>
+    [Fact]
+    public async Task AFloodFromAnUnknownAddress_DoesNotKeepTheMasterOut()
+    {
+        await using Shared shared = await ShareAsync();
+        await using PlantSocketClient ana = await shared.PageAsync(shared.Ana);
+        shared.Instance.Modbus.Pairing.Authorize(IPAddress.Parse("127.0.0.1"));
+        var flood = new List<RawModbusClient>();
+        for (int n = 0; n < 30; n++)
+        {
+            flood.Add(await shared.MasterAsync("127.0.0.9"));
+        }
+
+        using RawModbusClient master = await shared.MasterAsync("127.0.0.1");
+        await master.RequestAsync(1, 0x06, 0x00, 0x00, 0x10, 0x00);
+        Assert.Equal("127.0.0.1", shared.Instance.Modbus.Device.Writes.Get(IO.ModbusArea.HoldingRegister, 0)?.Author);
+        ModbusStatusMessage status = await ana.NextAsync<ModbusStatusMessage>(m => m.PendingRequests.Count > 0);
+        Assert.Equal("127.0.0.9", Assert.Single(status.PendingRequests).Address);
+        PlantEvent limit = Assert.Single(shared.Instance.Events.All(), e => e.Kind == PlantEventKinds.ConnectionLimit);
+        Assert.Equal(28, limit.Count);
+        flood.ForEach(c => c.Dispose());
+    }
+
+    /// <summary>
     /// Critério 5: todo comando da página e toda ação da API viram uma linha com o autor. Um comando novo no protocolo faz
     /// este teste falhar até alguém dizer como ele aparece no log.
     /// </summary>

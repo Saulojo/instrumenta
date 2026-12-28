@@ -97,7 +97,12 @@ public sealed class PlantModbus : IDisposable
         var pairing = new MasterPairing(plantId, options, attachClient, events, time, logger);
         var observer = new ModbusEventObserver(events);
         var device = new ModbusDevice(io.Image, options.DefaultUnitId, time, io.Map.HeartbeatRegister);
-        var serverOptions = new ModbusServerOptions { MaxConnections = options.MaxConnections };
+        var serverOptions = new ModbusServerOptions
+        {
+            MaxConnections = options.MaxConnections,
+            MaxPendingConnections = options.MaxPendingConnections,
+            MaxPendingPerAddress = options.MaxPendingPerAddress,
+        };
         IPAddress bindAddress = options.ParsedBindAddress;
         ModbusTcpServer? server = null;
 

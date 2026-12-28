@@ -413,7 +413,7 @@
       "connection-authorized": "Mestre {{address}} conectado (porta de origem {{port}}).",
       "connection-refused": "Conexão de {{address}} fechada pelo pareamento.",
       "connection-closed": "Conexão de {{address}} fechada depois de {{requests}} requisições.",
-      "connection-limit": "Conexão de {{address}} recusada: a planta já tem o máximo de conexões.",
+      "connection-limit": "Conexão de {{address}} recusada: limite de conexões.",
       "pairing-requested": "Pedido de pareamento de {{address}}.",
       "pairing-accepted": "Pareamento de {{address}} aceito.",
       "pairing-refused": "Pareamento de {{address}} recusado.",

@@ -22,6 +22,7 @@ O texto do plano ainda pedia papéis (dono, operador, observador), que a D46 tin
 | A | `c337eed` | Tabelas `plant_members` e `plant_invites`, convites por código e por e-mail, revogação na hora |
 | B | `31134c8` | Presença, conflito entre mestres, log com o autor de todas as ações e CSV (WebSocket versão 6) |
 | C | `3265452` | Telas T15, T14 e `/join`, avisos, guia "Compartilhar uma planta" |
+| Conexões | depois da validação | Vagas separadas para mestres e para quem espera (D86); ponta a ponta em lotes no CI |
 
 ## Critérios
 
@@ -40,22 +41,21 @@ O texto do plano ainda pedia papéis (dono, operador, observador), que a D46 tin
 
 | Suíte (PC, 28/12/2026) | Resultado |
 | --- | --- |
-| `dotnet test` | 654 de 654 |
+| `dotnet test` | 658 de 658 |
 | `npx vitest run` | 222 de 222 |
 | `npm run lint` | sem erros |
-| `npm run e2e` | 20 testes; ver a observação abaixo |
+| `npm run e2e` | 20 de 20 |
 | Telas com o axe | todas passam, com 6 capturas novas; a comparação com as de referência roda no CI |
 
-Observação sobre o ponta a ponta: na última rodada completa, 19 dos 20 passaram, e a falha era do teste novo (mandava duas requisições ao mesmo tempo por um mestre que só faz uma). Corrigido, o arquivo dele passou inteiro (3 de 3). A rodada completa depois da correção é a do CI.
-
-CI: [rodada 52333252142](https://github.com/Saulojo/instrumenta/actions/runs/52333252142) (commit `3265452`), 13 de 13 verificações, em Windows, Linux x64 e Linux ARM, com o ponta a ponta completo. Ela gerou as capturas de referência (6 novas e 16 mudadas), conferidas antes de entrar no repositório; a rodada seguinte já compara com elas.
+CI: [rodada 52333252142](https://github.com/Saulojo/instrumenta/actions/runs/52333252142) (commit `3265452`), 13 de 13 verificações, em Windows, Linux x64 e Linux ARM, com o ponta a ponta completo. Ela gerou as capturas de referência (6 novas e 16 mudadas), conferidas antes de entrar no repositório; as rodadas seguintes comparam com elas.
 
 ## Achados
 
 - **Configurações apagava o que a pessoa ainda não tinha aplicado.** Quando chegava uma configuração nova do servidor, a tela descartava o rascunho inteiro. Existia desde a Etapa D2 e apareceu como uma falha intermitente no ponta a ponta; com várias pessoas na planta, a mudança de uma apagaria o que a outra digita. Agora ficam os campos mexidos, e só eles vão ao servidor.
 - **Distúrbios não entravam no log.** Agora entram, e arrastar o controle vira uma linha só.
 - **Nomes escritos por usuários.** No e-mail de convite, um nome que pareça um endereço não aparece, para o site não mandar links de terceiros. No CSV, um nome que comece com `=` não vira fórmula na planilha.
-- **Um IP pode ocupar as 8 conexões de uma planta sem ser aceito.** A partir de uma pergunta do autor, comprovado com 8 conexões de 127.0.0.9: o mestre já autorizado deixou de ser atendido, porque o limite da D38 conta também as conexões que esperam o pareamento. Quem fizer isso não lê nem comanda nada, mas impede o mestre de conectar, por até 60 s de cada vez. Existe desde a Etapa 6 e **não foi corrigido nesta etapa**.
+- **Um IP não aceito ocupava as 8 conexões da planta.** A partir de uma pergunta do autor, comprovado com 8 conexões de 127.0.0.9: o mestre já autorizado deixava de ser atendido, porque o limite da D38 contava também as conexões à espera do pareamento. Existia desde a Etapa 6. Corrigido pela D86: a espera tem vagas próprias, 8 por planta e 2 por IP. Repetido com `vagas_da_planta.py` e 50 conexões: 2 em espera, e o mestre atendido em 8 de 8 conexões.
+- **Ponta a ponta sobrecarregado no CI.** O arquivo novo levou a 5 servidores ao mesmo tempo numa máquina de 4 processadores, e a escrita no monitor (limite de 200 ms, Etapa 8) mediu 402 ms. As medianas confirmam a disputa: 60 e 72 ms na Etapa 10, com 4 servidores; 97 e 126 ms com 5. O limite ficou como estava, e o `run.mjs` agora roda até 3/4 dos processadores ao mesmo tempo.
 
 ## Limites conhecidos
 
@@ -65,4 +65,4 @@ CI: [rodada 52333252142](https://github.com/Saulojo/instrumenta/actions/runs/523
 
 ## Decisões
 
-D79 a D85, em `docs/descritivo.md`. Nos textos, a pedido do autor (28/12/2026): "Entrar numa planta compartilhada", sem a palavra "colega", e o aviso de porta trocada não diz mais que a anterior estava em uso.
+D79 a D86, em `docs/descritivo.md`. Nos textos, a pedido do autor (28/12/2026): "Entrar numa planta compartilhada", sem a palavra "colega", e o aviso de porta trocada não diz mais que a anterior estava em uso.

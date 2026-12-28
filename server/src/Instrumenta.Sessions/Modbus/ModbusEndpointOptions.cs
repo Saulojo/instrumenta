@@ -35,8 +35,14 @@ public sealed record ModbusEndpointOptions
     /// <summary>Pedidos de pareamento pendentes por planta (IPs diferentes); acima disso, a conexão é fechada.</summary>
     public int MaxPendingRequests { get; init; } = 8;
 
-    /// <summary>Conexões por planta, pendentes ou autorizadas.</summary>
+    /// <summary>Conexões de mestres autorizados por planta.</summary>
     public int MaxConnections { get; init; } = 8;
+
+    /// <summary>Conexões à espera do pareamento por planta, à parte das dos mestres autorizados (D86).</summary>
+    public int MaxPendingConnections { get; init; } = 8;
+
+    /// <summary>Conexões à espera do pareamento do mesmo IP, por planta.</summary>
+    public int MaxPendingPerAddress { get; init; } = 2;
 
     /// <summary>Intervalo entre verificações dos pedidos de pareamento vencidos.</summary>
     public TimeSpan PairingCheckInterval { get; init; } = TimeSpan.FromSeconds(1);
@@ -64,6 +70,8 @@ public sealed record ModbusEndpointOptions
         ArgumentOutOfRangeException.ThrowIfLessThan(RefusalCooldown, TimeSpan.Zero, nameof(RefusalCooldown));
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxPendingRequests, 1, nameof(MaxPendingRequests));
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxConnections, 1, nameof(MaxConnections));
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxPendingConnections, 1, nameof(MaxPendingConnections));
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxPendingPerAddress, 1, nameof(MaxPendingPerAddress));
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(PairingCheckInterval, TimeSpan.Zero, nameof(PairingCheckInterval));
         ArgumentOutOfRangeException.ThrowIfLessThan(PreferredPortWait, TimeSpan.Zero, nameof(PreferredPortWait));
         ArgumentOutOfRangeException.ThrowIfGreaterThan(PreferredPortWait, TimeSpan.FromSeconds(5), nameof(PreferredPortWait));

@@ -38,8 +38,8 @@ internal static partial class ModbusLog
     public static partial void ConnectionClosed(ILogger logger, long connectionId, EndPoint remote, long requests);
 
     [LoggerMessage(EventId = 2014, Level = LogLevel.Warning,
-        Message = "Conexão Modbus de {Remote} recusada na porta {Port}: limite de {MaxConnections} conexões atingido.")]
-    public static partial void ConnectionLimitReached(ILogger logger, EndPoint remote, int port, int maxConnections);
+        Message = "Conexão Modbus de {Remote} recusada na porta {Port}: limite de conexões atingido.")]
+    public static partial void ConnectionLimitReached(ILogger logger, EndPoint remote, int port);
 
     [LoggerMessage(EventId = 2015, Level = LogLevel.Warning,
         Message = "Conexão Modbus {ConnectionId} de {Remote} fechada: quadro inválido (protocolo {ProtocolId}, comprimento {Length}).")]

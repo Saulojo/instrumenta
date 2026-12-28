@@ -47,7 +47,7 @@ public sealed class ModbusObserverTests : IDisposable
         }
 
         var limited = new RecordingObserver();
-        ModbusTcpServer full = Start(new TestGate(GateMode.Hold), limited, new ModbusServerOptions { MaxConnections = 1 });
+        ModbusTcpServer full = Start(new TestGate(GateMode.Hold), limited, new ModbusServerOptions { MaxPendingConnections = 1 });
         RawModbusClient first = await RawModbusClient.ConnectAsync(full.LocalEndPoint!);
         _disposables.Add(first);
         await WaitUntil(() => full.Connections.Count == 1);

@@ -9,8 +9,16 @@ namespace Instrumenta.Modbus;
 /// <summary>Limites do servidor Modbus de uma planta.</summary>
 public sealed record ModbusServerOptions
 {
-    /// <summary>Conexões ao mesmo tempo (pendentes ou autorizadas); as excedentes são fechadas na hora.</summary>
+    /// <summary>Conexões de mestres autorizados ao mesmo tempo; as excedentes são fechadas na hora.</summary>
     public int MaxConnections { get; init; } = 8;
+
+    /// <summary>
+    /// Conexões à espera do pareamento. Têm vagas próprias: quem não foi aceito não toma o lugar de um mestre (D86).
+    /// </summary>
+    public int MaxPendingConnections { get; init; } = 8;
+
+    /// <summary>Conexões à espera do pareamento vindas do mesmo IP.</summary>
+    public int MaxPendingPerAddress { get; init; } = 2;
 
     /// <summary>Tempo sem tráfego até o TCP sondar o mestre (keepalive), para derrubar conexões mortas.</summary>
     public TimeSpan KeepAliveTime { get; init; } = TimeSpan.FromSeconds(30);
@@ -18,6 +26,8 @@ public sealed record ModbusServerOptions
     internal void Validate()
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxConnections, 1, nameof(MaxConnections));
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxPendingConnections, 1, nameof(MaxPendingConnections));
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxPendingPerAddress, 1, nameof(MaxPendingPerAddress));
         ArgumentOutOfRangeException.ThrowIfLessThan(KeepAliveTime, TimeSpan.FromSeconds(1), nameof(KeepAliveTime));
     }
 }
@@ -58,6 +68,9 @@ public sealed class ModbusTcpServer : IDisposable
     private readonly CancellationTokenSource _stopping = new();
     private readonly ConcurrentDictionary<long, Connection> _connections = new();
     private readonly Lock _gateLock = new();
+
+    /// <summary>Conta e ocupa as vagas de uma vez só.</summary>
+    private readonly Lock _slotLock = new();
     private Socket? _listener;
     private long _nextConnectionId;
     private bool _disposed;
@@ -224,20 +237,55 @@ public sealed class ModbusTcpServer : IDisposable
     private void Accept(Socket socket)
     {
         var remote = (IPEndPoint)socket.RemoteEndPoint!;
-        if (_connections.Count >= _options.MaxConnections)
+        IPAddress address = Normalize(remote.Address);
+        bool master = _gate.IsAuthorized(address);
+        long id = Interlocked.Increment(ref _nextConnectionId);
+        Connection? connection = null;
+        lock (_slotLock)
         {
-            ModbusLog.ConnectionLimitReached(_logger, remote, LocalEndPoint!.Port, _options.MaxConnections);
-            _observer?.ConnectionLimitReached(remote);
+            Connection[] pending = [.. _connections.Values.Where(c => !c.IsMaster)];
+            bool full = master
+                ? _connections.Count - pending.Length >= _options.MaxConnections
+                : pending.Length >= _options.MaxPendingConnections
+                    || pending.Count(c => c.Address.Equals(address)) >= _options.MaxPendingPerAddress;
+            if (!full)
+            {
+                connection = new Connection(id, socket, remote, _time.GetUtcNow(), _stopping.Token) { IsMaster = master };
+                _connections[id] = connection;
+            }
+        }
+
+        if (connection is null)
+        {
+            ReportLimit(remote);
             socket.Dispose();
             return;
         }
 
         ConfigureSocket(socket);
-        long id = Interlocked.Increment(ref _nextConnectionId);
-        var connection = new Connection(id, socket, remote, _time.GetUtcNow(), _stopping.Token);
-        _connections[id] = connection;
         ModbusLog.ConnectionOpened(_logger, id, remote, LocalEndPoint!.Port);
         connection.Task = Task.Run(() => ServeAsync(connection));
+    }
+
+    /// <summary>A conexão que esperava foi aceita: passa a ocupar uma vaga de mestre, se houver. Falso se não há.</summary>
+    private bool TakeMasterSlot(Connection connection)
+    {
+        lock (_slotLock)
+        {
+            if (!connection.IsMaster && _connections.Values.Count(c => c.IsMaster) >= _options.MaxConnections)
+            {
+                return false;
+            }
+
+            connection.IsMaster = true;
+            return true;
+        }
+    }
+
+    private void ReportLimit(IPEndPoint remote)
+    {
+        ModbusLog.ConnectionLimitReached(_logger, remote, LocalEndPoint!.Port);
+        _observer?.ConnectionLimitReached(remote);
     }
 
     private void ConfigureSocket(Socket socket)
@@ -298,6 +346,12 @@ public sealed class ModbusTcpServer : IDisposable
             {
                 ModbusLog.ConnectionRefused(_logger, connection.Id, connection.Remote);
                 _observer?.ConnectionRefused(connection.Id, connection.Remote);
+                return;
+            }
+
+            if (!TakeMasterSlot(connection))
+            {
+                ReportLimit(connection.Remote);
                 return;
             }
 
@@ -444,6 +498,9 @@ public sealed class ModbusTcpServer : IDisposable
         public IPAddress Address { get; }
 
         public DateTimeOffset ConnectedUtc { get; }
+
+        /// <summary>Ocupa uma vaga de mestre, e não uma de espera. Protegido por <see cref="_slotLock"/>.</summary>
+        public bool IsMaster { get; set; }
 
         public CancellationToken Token { get; }
 

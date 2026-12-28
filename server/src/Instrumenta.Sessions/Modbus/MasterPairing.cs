@@ -141,6 +141,15 @@ public sealed class MasterPairing : IConnectionGate
         }
     }
 
+    public bool IsAuthorized(IPAddress remoteAddress)
+    {
+        ArgumentNullException.ThrowIfNull(remoteAddress);
+        lock (_gate)
+        {
+            return _authorized.Contains(ModbusTcpServer.Normalize(remoteAddress));
+        }
+    }
+
     public async Task<IDisposable?> AuthorizeAsync(IPAddress remoteAddress, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(remoteAddress);
