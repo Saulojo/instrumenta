@@ -103,6 +103,7 @@ jobs:
           grep -q '/Instrumenta.Server$' conteudo.txt
           grep -q '/wwwroot/index.html$' conteudo.txt
           grep -q '/scenarios/caldeira/scenario.json$' conteudo.txt
+          grep -q '/scenarios/caldeira/model.glb$' conteudo.txt
           grep -q '/VERSAO$' conteudo.txt
           (cd artifacts && sha256sum -c instrumenta-*-${{ matrix.rid }}.tar.gz.sha256)
 

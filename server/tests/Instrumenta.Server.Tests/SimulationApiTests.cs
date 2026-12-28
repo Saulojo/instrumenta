@@ -31,6 +31,39 @@ public class SimulationApiTests
     }
 
     [Fact]
+    public async Task Model_IsServedWithItsHashInTheAddress_AndCachedForever()
+    {
+        using var factory = new SimulationFactory();
+        using HttpClient client = factory.CreateClient();
+        ScenarioSummary[]? scenarios = await client.GetFromJsonAsync<ScenarioSummary[]>("/api/scenarios", Cancel);
+        ScenarioModelInfo model = Assert.Single(scenarios!, s => s.Id == "caldeira").Model!;
+
+        HttpResponseMessage response = await client.GetAsync(model.Url, Cancel);
+        byte[] content = await response.Content.ReadAsByteArrayAsync(Cancel);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("model/gltf-binary", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("public, max-age=31536000, immutable", response.Headers.GetValues("Cache-Control").Single());
+        Assert.Equal(model.Bytes, content.Length);
+        Assert.Equal($"/api/scenarios/caldeira/model/{Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(content))}.glb", model.Url);
+    }
+
+    [Theory]
+    [InlineData("/api/scenarios/caldeira/model/0000.glb")]
+    [InlineData("/api/scenarios/outro/model/0000.glb")]
+    [InlineData("/api/scenarios/caldeira/model/..%2Fscenario.glb")]
+    public async Task Model_WithAnotherAddress_IsNotFound(string address)
+    {
+        using var factory = new SimulationFactory();
+        using HttpClient client = factory.CreateClient();
+
+        HttpResponseMessage response = await client.GetAsync(address, Cancel);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.False(response.Headers.TryGetValues("Cache-Control", out _));
+    }
+
+    [Fact]
     public async Task CreateQueryAndEnd_APlant()
     {
         using var factory = new SimulationFactory();

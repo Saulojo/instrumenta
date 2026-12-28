@@ -28,7 +28,7 @@ app.UseForwardedHeaders(ProxyHeaders.CreateOptions());
 
 // Build do web (Vite) copiado para wwwroot.
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(ImmutableFiles.Options);
 
 // WebSocket da planta (Etapa 7), na mesma porta do site: /api/plants/{id}/ws.
 app.UseWebSockets();

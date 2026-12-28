@@ -9,6 +9,7 @@ namespace Instrumenta.Contracts;
 /// <param name="Io">Resumo do mapa Modbus (Etapa D2, cartão do cenário em T03); nulo se o cenário não tem mapa.</param>
 /// <param name="Transmitters">Transmissores em que se pode injetar uma falha (D89).</param>
 /// <param name="Disturbances">Distúrbios que a IHM pode mudar.</param>
+/// <param name="Model">Modelo 3D (Etapa 14A); nulo se o cenário não tem um.</param>
 public sealed record ScenarioSummary(
     string Id,
     double StepSeconds,
@@ -17,7 +18,13 @@ public sealed record ScenarioSummary(
     IReadOnlyList<string> Outputs,
     ScenarioIoSummary? Io,
     IReadOnlyList<string> Transmitters,
-    IReadOnlyList<DisturbanceInfo> Disturbances);
+    IReadOnlyList<DisturbanceInfo> Disturbances,
+    ScenarioModelInfo? Model);
+
+/// <summary>Modelo 3D de um cenário (Etapa 14A).</summary>
+/// <param name="Url">Endereço do arquivo <c>.glb</c>. Leva o hash do conteúdo: muda quando o arquivo muda, e pode ficar no cache para sempre.</param>
+/// <param name="Bytes">Tamanho do arquivo, para a tela de carregamento.</param>
+public sealed record ScenarioModelInfo(string Url, long Bytes);
 
 /// <summary>
 /// Quantos pontos o mapa Modbus de um cenário tem em cada área, contando os do watchdog (estado na entrada
