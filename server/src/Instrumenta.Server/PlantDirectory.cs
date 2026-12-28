@@ -31,6 +31,28 @@ internal sealed class PlantDirectory
     /// <summary>Planta em execução que quem pede pode usar; nula se não estiver em execução ou ele não tiver acesso.</summary>
     public PlantInstance? Find(Caller caller, Guid id) => _manager.TryGet(id, out PlantInstance? plant) && caller.CanUse(plant) ? plant : null;
 
+    /// <summary>O mesmo, também para o professor que observa a planta (D91): só para o que não muda nada nela.</summary>
+    public PlantInstance? View(Caller caller, Guid id) =>
+        _manager.TryGet(id, out PlantInstance? plant) && (caller.CanUse(plant) || caller.CanObserve(plant)) ? plant : null;
+
+    /// <summary>
+    /// A planta para a página: em execução, retomada se quem pede a opera, ou só observada, se é o professor da turma.
+    /// </summary>
+    public async Task<PlantResult> OpenPageAsync(Caller caller, Guid id, CancellationToken cancellationToken)
+    {
+        if (View(caller, id) is { } running)
+        {
+            return running;
+        }
+
+        PlantResult opened = await OpenAsync(caller, id, fromStart: false, cancellationToken);
+        return opened.Error == ApiErrorCodes.PlantNotFound
+            && caller.AccountId is Guid account && _saved is not null
+            && await _saved.TeachesAsync(id, account, cancellationToken)
+                ? SocketErrorCodes.PlantAsleep
+                : opened;
+    }
+
     /// <summary>Plantas salvas da conta, as compartilhadas com ela e a planta de visitante deste navegador, se houver.</summary>
     public async Task<IReadOnlyList<PlantSummary>> ListAsync(Caller caller, CancellationToken cancellationToken)
     {

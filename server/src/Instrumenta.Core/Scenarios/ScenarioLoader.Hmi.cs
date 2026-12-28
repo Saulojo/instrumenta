@@ -5,7 +5,8 @@ namespace Instrumenta.Core.Scenarios;
 /// <summary>Leitura e conferência da seção <c>hmi</c> (distúrbios e alarmes da IHM web, D39).</summary>
 public static partial class ScenarioLoader
 {
-    private static readonly string[] HmiProperties = ["disturbances", "alarms"];
+    private static readonly string[] HmiProperties = ["disturbances", "alarms", "overview"];
+    private const int MaxOverviewSignals = 4;
     private static readonly string[] DisturbanceProperties = ["input", "min", "max", "unit", "unitFactor"];
     private static readonly string[] AlarmProperties = ["signal", "priority"];
 
@@ -46,6 +47,8 @@ public static partial class ScenarioLoader
         var disturbances = ReadHmiList(hmi, "disturbances", errors, (e, p) => ReadDisturbance(e, p, inputNames, commanded, errors));
         var alarms = ReadHmiList(hmi, "alarms", errors, (e, p) => ReadAlarm(e, p, outputNames, errors));
 
+        List<string> overview = ReadOverview(hmi, io, errors);
+
         CheckUniqueNames(disturbances, "hmi.disturbances", "input", d => d.Input, errors);
         CheckUniqueNames(alarms, "hmi.alarms", "signal", a => a.Signal, errors);
 
@@ -54,7 +57,51 @@ public static partial class ScenarioLoader
             return null;
         }
 
-        return new HmiDefinition([.. disturbances.Select(d => d!)], [.. alarms.Select(a => a!)]);
+        return new HmiDefinition([.. disturbances.Select(d => d!)], [.. alarms.Select(a => a!)], overview);
+    }
+
+    /// <summary>Medições do painel da turma: sinais dos input registers, que têm unidade e faixa.</summary>
+    private static List<string> ReadOverview(JsonElement hmi, IoDefinition? io, List<ScenarioError> errors)
+    {
+        const string Path = "hmi.overview";
+        var signals = new List<string>();
+        if (!hmi.TryGetProperty("overview", out JsonElement array))
+        {
+            return signals;
+        }
+
+        if (array.ValueKind != JsonValueKind.Array)
+        {
+            errors.Add(new ScenarioError(Path, $"esperada uma lista; recebido {Describe(array)}."));
+            return signals;
+        }
+
+        foreach (JsonElement element in array.EnumerateArray())
+        {
+            string path = $"{Path}[{signals.Count}]";
+            string? signal = element.ValueKind == JsonValueKind.String ? element.GetString() : null;
+            if (signal is null)
+            {
+                errors.Add(new ScenarioError(path, $"esperado o nome de um sinal; recebido {Describe(element)}."));
+            }
+            else if (io is not null && !io.InputRegisters.Any(p => p.Signal == signal))
+            {
+                errors.Add(new ScenarioError(path, $"'{signal}' não está nos input registers do mapa Modbus."));
+            }
+            else if (signals.Contains(signal))
+            {
+                errors.Add(new ScenarioError(path, $"'{signal}' repetido."));
+            }
+
+            signals.Add(signal ?? "");
+        }
+
+        if (signals.Count > MaxOverviewSignals)
+        {
+            errors.Add(new ScenarioError(Path, $"no máximo {MaxOverviewSignals} sinais; recebidos {signals.Count}."));
+        }
+
+        return signals;
     }
 
     private static List<T?> ReadHmiList<T>(JsonElement hmi, string name, List<ScenarioError> errors, Func<JsonElement, string, T?> readItem)

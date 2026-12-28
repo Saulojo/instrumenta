@@ -148,6 +148,7 @@
       { "signal": "LSHH-101", "priority": 2 },
       { "signal": "PSH-101", "priority": 2 },
       { "signal": "PSV-101_open", "priority": 3 }
-    ]
+    ],
+    "overview": ["LT-101", "PT-101"]
   }
 }

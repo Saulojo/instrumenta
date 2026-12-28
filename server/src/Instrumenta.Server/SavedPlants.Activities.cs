@@ -1,5 +1,6 @@
 using Instrumenta.Accounts.Data;
 using Instrumenta.Contracts;
+using Instrumenta.Core.Scenarios;
 using Instrumenta.IO;
 using Instrumenta.Sessions;
 using Microsoft.EntityFrameworkCore;
@@ -283,6 +284,98 @@ internal sealed partial class SavedPlants
     internal static IQueryable<SavedPlant> TaughtBy(AccountsDbContext database, Guid accountId) =>
         database.Plants.Where(p => database.Activities.Any(a => a.Id == p.ActivityId
             && database.Classes.Any(c => c.Id == a.ClassId && c.TeacherId == accountId)));
+
+    /// <summary>Se a planta é de uma atividade de uma turma da conta.</summary>
+    internal async Task<bool> TeachesAsync(Guid id, Guid accountId, CancellationToken cancellationToken)
+    {
+        await using AsyncServiceScope scope = _scopes.CreateAsyncScope();
+        return await TaughtBy(Database(scope), accountId).AnyAsync(p => p.Id == id, cancellationToken);
+    }
+
+    /// <summary>
+    /// Reinicia todas as plantas da atividade (D41): as que rodam, na hora; as hibernadas, no estado guardado, que passa a
+    /// ser o do início. As falhas saem. Com a trava da turma, que impede uma planta de abrir no meio.
+    /// </summary>
+    internal async Task RestartActivityAsync(AccountsDbContext database, Guid activityId, string teacher, CancellationToken cancellationToken)
+    {
+        var rows = await database.Plants.Where(p => p.ActivityId == activityId).Select(p => new { p.Id, p.ScenarioId }).ToListAsync(cancellationToken);
+        var asleep = new List<Guid>();
+        foreach (var row in rows)
+        {
+            if (_manager.TryGet(row.Id, out PlantInstance? plant) && plant.Restart(teacher))
+            {
+                foreach (PlantFault fault in plant.Faults)
+                {
+                    plant.RemoveFault(fault.Signal, teacher);
+                }
+
+                Capture(plant);
+            }
+            else
+            {
+                asleep.Add(row.Id);
+            }
+        }
+
+        // Uma que acabou de encerrar ainda pode ter o estado por gravar: espera, para não ser sobrescrita depois.
+        while (asleep.Exists(_manager.IsEnding))
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(10), cancellationToken);
+        }
+
+        await FlushAsync(cancellationToken);
+        foreach (SavedPlant row in await database.Plants.Where(p => asleep.Contains(p.Id) && p.State != null).ToListAsync(cancellationToken))
+        {
+            PlantSavedState? state = null;
+            try
+            {
+                state = _manager.Catalog.TryGet(row.ScenarioId, out ScenarioEntry? scenario)
+                    ? PlantSavedState.FromJson(row.State!).Restarted(scenario.Definition)
+                    : null;
+            }
+            catch (CheckpointMismatchException ex)
+            {
+                LogStateMismatch(_logger, row.Id, ex.Message); // começa do início, com a configuração da atividade
+            }
+
+            row.State = state?.ToJson();
+            row.StateHash = state?.StateHash;
+            row.StateUtc = _time.GetUtcNow();
+        }
+
+        await database.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>Hiberna as plantas em execução que passaram do prazo, sem esperar a próxima verificação.</summary>
+    internal void EndExpired() => _manager.ExpireIdle();
+
+    /// <summary>
+    /// Ensaios de uma atividade, de cada planta do mais antigo ao mais novo, com o caminho do arquivo e o nome do aluno ou da
+    /// equipe. Inclui os que ainda estão sendo gravados.
+    /// </summary>
+    internal async Task<IReadOnlyList<(string Group, IReadOnlyList<string> Files)>> ActivityTrialsAsync(
+        AccountsDbContext database, Guid activityId, CancellationToken cancellationToken)
+    {
+        foreach (PlantInstance plant in RunningInActivity(activityId))
+        {
+            Capture(plant);
+        }
+
+        await FlushAsync(cancellationToken);
+        var rows = await database.Plants
+            .Where(p => p.ActivityId == activityId)
+            .Select(p => new
+            {
+                Group = p.TeamId != null
+                    ? database.ClassTeams.Where(t => t.Id == p.TeamId).Select(t => t.Name).First()
+                    : database.Users.Where(a => a.Id == p.StudentId).Select(a => a.DisplayName).First(),
+                Files = p.Trials.OrderBy(t => t.StartedUtc).Select(t => t.FileName).ToList(),
+            })
+            .ToListAsync(cancellationToken);
+        return [.. rows
+            .OrderBy(r => r.Group, StringComparer.CurrentCultureIgnoreCase)
+            .Select(r => (r.Group, (IReadOnlyList<string>)[.. r.Files.Select(TrialPath).Where(File.Exists)]))];
+    }
 
     /// <summary>Por que uma operação só de plantas de conta não achou a planta: ela é de uma atividade ou não existe.</summary>
     internal async Task<string> NotFoundAsync(Guid id, Guid accountId, CancellationToken cancellationToken)

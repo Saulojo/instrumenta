@@ -25,11 +25,15 @@ namespace Instrumenta.Contracts;
 /// Versão 6 (Etapa 11): quem está na planta (<see cref="PresenceMessage"/>), os conflitos entre mestres
 /// (<see cref="ConflictsMessage"/>) e o log com as ações de todos. Quem perde o acesso é desconectado.
 /// </para>
+/// <para>
+/// Versão 7 (Etapa 12): falhas de instrumento (<see cref="FaultsMessage"/>), o professor que observa sem comandar
+/// (<see cref="WelcomeMessage.Observer"/>) e a trava do bloco de diagnóstico.
+/// </para>
 /// </summary>
 public static class PlantSocketProtocol
 {
     /// <summary>Versão do protocolo; muda a cada alteração incompatível das mensagens.</summary>
-    public const int Version = 6;
+    public const int Version = 7;
 
     /// <summary>Caminho do WebSocket; <c>{id}</c> é o identificador da planta.</summary>
     public const string Path = "/api/plants/{id}/ws";
@@ -127,6 +131,7 @@ public sealed record SubscribeMonitorCommand(bool Enabled) : ClientMessage;
 [JsonDerivedType(typeof(LogMessage), "log")]
 [JsonDerivedType(typeof(PresenceMessage), "presence")]
 [JsonDerivedType(typeof(ConflictsMessage), "conflicts")]
+[JsonDerivedType(typeof(FaultsMessage), "faults")]
 public abstract record ServerMessage;
 
 /// <summary>Resposta ao <see cref="HelloMessage"/>: a planta e o que a IHM precisa para mostrá-la.</summary>
@@ -144,6 +149,7 @@ public abstract record ServerMessage;
 /// Tempo até a planta de visitante encerrar, contado pelo relógio do servidor; nulo numa planta sem prazo.
 /// </param>
 /// <param name="PreviousPort">Porta Modbus que a planta tinha antes de hibernar, se não estava mais livre; ou nulo.</param>
+/// <param name="Observer">Se esta conexão só observa: é do professor da turma, e o servidor recusa os comandos (D91).</param>
 public sealed record WelcomeMessage(
     int ProtocolVersion,
     string ServerVersion,
@@ -156,7 +162,8 @@ public sealed record WelcomeMessage(
     IReadOnlyList<DisturbanceInfo> Disturbances,
     IReadOnlyList<string> Alarms,
     double? RemainingSeconds,
-    int? PreviousPort) : ServerMessage;
+    int? PreviousPort,
+    bool Observer) : ServerMessage;
 
 /// <summary>A versão do cliente não é a do servidor; o servidor fecha a conexão em seguida.</summary>
 /// <param name="ServerProtocolVersion">Versão que o servidor fala.</param>
@@ -204,6 +211,12 @@ public static class SocketErrorCodes
 
     /// <summary>O professor desligou o bloco de diagnóstico nesta atividade (D90).</summary>
     public const string DiagnosticsLocked = "diagnostics-locked";
+
+    /// <summary>Quem observa não comanda (D91).</summary>
+    public const string Observing = "observing";
+
+    /// <summary>O professor só observa plantas em execução, e esta não está.</summary>
+    public const string PlantAsleep = "plant-asleep";
 }
 
 /// <summary>Estado da planta num passo; valores em SI (D06), na ordem do <see cref="WelcomeMessage"/>.</summary>
@@ -388,7 +401,8 @@ public sealed record PlantSettingsInfo(
 /// <summary>Configurações: enviadas no início e sempre que mudam (por qualquer cliente).</summary>
 /// <param name="Settings">Configurações pedidas (as de I/O valem a partir do passo seguinte).</param>
 /// <param name="MaxWatchdogTimeoutSeconds">Maior tempo limite do watchdog aceito.</param>
-public sealed record SettingsMessage(PlantSettingsInfo Settings, double MaxWatchdogTimeoutSeconds) : ServerMessage;
+/// <param name="DiagnosticsLocked">Se o professor desligou o bloco de diagnóstico, e ele não pode ser religado (D90).</param>
+public sealed record SettingsMessage(PlantSettingsInfo Settings, double MaxWatchdogTimeoutSeconds, bool DiagnosticsLocked) : ServerMessage;
 
 /// <summary>Uma entrada forçada.</summary>
 /// <param name="Area"><see cref="ModbusAreas.DiscreteInput"/> ou <see cref="ModbusAreas.InputRegister"/>.</param>
@@ -460,7 +474,22 @@ public sealed record PresenceMessage(IReadOnlyList<PresentPersonInfo> People) : 
 /// <param name="AccountId">Conta, a mesma de <see cref="PlantPerson"/>; nula para um visitante.</param>
 /// <param name="Name">Nome de exibição; nulo para um visitante.</param>
 /// <param name="You">Se é quem recebe a mensagem.</param>
-public sealed record PresentPersonInfo(Guid? AccountId, string? Name, bool You);
+/// <param name="Observing">Se só observa: o professor da turma (D91).</param>
+public sealed record PresentPersonInfo(Guid? AccountId, string? Name, bool You, bool Observing);
+
+/// <summary>
+/// Falhas de instrumento em vigor (D89): enviado no início e sempre que mudam. Quem opera a planta recebe só as avisadas;
+/// quem observa, todas.
+/// </summary>
+public sealed record FaultsMessage(IReadOnlyList<InstrumentFaultInfo> Faults) : ServerMessage;
+
+/// <summary>Uma falha de instrumento.</summary>
+/// <param name="Signal">Transmissor.</param>
+/// <param name="Fault">Falha (<see cref="InstrumentFaults"/>).</param>
+/// <param name="Announced">Se quem opera a planta foi avisado.</param>
+/// <param name="SinceUtc">Quando entrou.</param>
+/// <param name="Author">Quem injetou.</param>
+public sealed record InstrumentFaultInfo(string Signal, string Fault, bool Announced, DateTimeOffset SinceUtc, string? Author);
 
 /// <summary>
 /// Pontos que mais de um mestre está escrevendo (D84): enviado no início e sempre que um conflito começa, termina ou

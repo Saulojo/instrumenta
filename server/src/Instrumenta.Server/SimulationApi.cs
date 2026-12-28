@@ -58,7 +58,7 @@ internal static class SimulationApi
 
     private static IResult GetState(Guid id, HttpContext context, PlantDirectory directory)
     {
-        if (directory.Find(Caller.Of(context), id) is not { } instance)
+        if (directory.View(Caller.Of(context), id) is not { } instance)
         {
             return PlantNotFound();
         }
@@ -83,12 +83,12 @@ internal static class SimulationApi
 
     private static IResult GetRecording(Guid id, HttpContext context, PlantDirectory directory)
     {
-        if (directory.Find(Caller.Of(context), id) is not { } instance)
+        if (directory.View(Caller.Of(context), id) is not { } instance)
         {
             return PlantNotFound();
         }
 
-        if (instance.Activity?.DiagnosticsLocked == true)
+        if (instance.Activity?.DiagnosticsLocked == true && Caller.Of(context).CanUse(instance))
         {
             return ToError(ApiErrorCodes.TrialsLocked);
         }

@@ -87,6 +87,11 @@ internal static class ContractMapping
         new([.. plant.Conflicts().Select(c => new WriteConflictInfo(
             Area(c.Point.Area), c.Point.Address, c.Point.ClassicAddress, c.Point.Signal, c.Conflict.Writers, c.Conflict.SinceUtc))]);
 
+    /// <summary>Falhas em vigor; as não avisadas, só para quem observa (D89).</summary>
+    public static IReadOnlyList<InstrumentFaultInfo> Faults(PlantInstance plant, bool observer) =>
+        [.. plant.Faults.Where(f => observer || f.Announced)
+            .Select(f => new InstrumentFaultInfo(f.Signal, SettingText.Of(f.Fault), f.Announced, f.SinceUtc, f.Author))];
+
     public static LogEntryInfo LogEntry(PlantEvent entry) => new(
         entry.Id,
         entry.Sequence,

@@ -44,6 +44,29 @@ internal static class ClassesApi
             PlantResult result = await plants.OpenActivityAsync(id, activityId, Account(context), caller.Author, context.RequestAborted);
             return result.Plant is { } plant ? Results.Ok(SimulationApi.ToSummary(plant, caller)) : SimulationApi.ToError(result.Error!);
         });
+        activity.MapPost("/injections", async (Guid id, Guid activityId, InjectionRequest request, HttpContext context, ClassDirectory directory) =>
+        {
+            (InjectionResult? result, string? error) = await directory.InjectAsync(id, activityId, Account(context), request, context.RequestAborted);
+            return result is null ? SimulationApi.ToError(error!) : Results.Ok(result);
+        });
+        activity.MapPost("/close", async (Guid id, Guid activityId, HttpContext context, ClassDirectory directory) =>
+            ToResult(await directory.CloseActivityAsync(id, activityId, Account(context), context.RequestAborted)));
+        activity.MapPost("/restart", async (Guid id, Guid activityId, HttpContext context, ClassDirectory directory) =>
+            ToResult(await directory.RestartActivityAsync(id, activityId, Account(context), context.RequestAborted)));
+        activity.MapGet("/trials.zip", async (Guid id, Guid activityId, bool? all, HttpContext context, ClassDirectory directory) =>
+        {
+            var (name, files, error) = await directory.TrialsAsync(id, activityId, Account(context), all == true, context.RequestAborted);
+            return error is not null
+                ? SimulationApi.ToError(error)
+                : files.Count == 0
+                    ? SimulationApi.ToError(ApiErrorCodes.RecordingNotFound)
+                    // O ZipArchive ainda faz algumas escritas síncronas, que o corpo da resposta recusa e o BodyWriter aceita.
+                    : Results.Stream(
+                        _ => TrialArchive.WriteAsync(context.Response.BodyWriter.AsStream(leaveOpen: true), files, context.RequestAborted),
+                        "application/zip",
+                        name + ".zip");
+        });
+        activity.Map("/live", ActivityLiveSocket.HandleAsync);
     }
 
     /// <summary>Quem fez o pedido; o filtro do grupo garante que é uma conta.</summary>

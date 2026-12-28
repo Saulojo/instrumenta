@@ -723,6 +723,7 @@ internal sealed partial class SavedPlants : BackgroundService
                     .SetProperty(p => p.LastActivityUtc, lastActivity)
                     .SetProperty(p => p.State, json)
                     .SetProperty(p => p.StateHash, state.StateHash)
+                    .SetProperty(p => p.InjectionCursor, state.InjectionCursor)
                     .SetProperty(p => p.StateUtc, now),
                 cancellationToken);
         }

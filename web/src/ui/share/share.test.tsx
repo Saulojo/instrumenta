@@ -256,7 +256,12 @@ describe('na planta com outras pessoas', () => {
     });
     return socket;
   }
-  const person = (name: string | null, you = false) => ({ accountId: name, name, you });
+  const person = (name: string | null, you = false) => ({
+    accountId: name,
+    name,
+    you,
+    observing: false,
+  });
 
   it('diz quem está na planta quando há mais alguém', () => {
     act(() => setSession(memberSession));

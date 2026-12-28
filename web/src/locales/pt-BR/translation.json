@@ -103,6 +103,7 @@
       "activity-scheduled": "Esta atividade ainda não começou.",
       "activity-closed": "Esta atividade já encerrou.",
       "no-team": "Esta atividade é por equipe, e você ainda não está em nenhuma. Peça ao professor.",
+      "invalid-injection": "Confira a falha ou o distúrbio escolhido.",
       "trials-locked": "Os ensaios desta atividade ficam disponíveis quando ela encerrar."
     },
     "socket": {
@@ -128,7 +129,9 @@
       "access-removed": "Você não tem mais acesso a esta planta.",
       "activity-scheduled": "Esta atividade ainda não começou.",
       "activity-closed": "Esta atividade já encerrou.",
-      "diagnostics-locked": "O professor desligou o bloco de diagnóstico nesta atividade."
+      "diagnostics-locked": "O professor desligou o bloco de diagnóstico nesta atividade.",
+      "observing": "Você está observando esta planta e não pode comandá-la.",
+      "plant-asleep": "Esta planta não está em execução. Ela só pode ser observada enquanto o aluno a usa."
     }
   },
   "connection": {

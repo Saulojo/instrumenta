@@ -26,6 +26,13 @@ namespace Instrumenta.Accounts.Data.Migrations
                 type: "uuid",
                 nullable: true);
 
+            migrationBuilder.AddColumn<long>(
+                name: "InjectionCursor",
+                table: "plants",
+                type: "bigint",
+                nullable: false,
+                defaultValue: 0L);
+
             migrationBuilder.AddColumn<Guid>(
                 name: "StudentId",
                 table: "plants",
@@ -320,6 +327,10 @@ namespace Instrumenta.Accounts.Data.Migrations
 
             migrationBuilder.DropColumn(
                 name: "ActivityId",
+                table: "plants");
+
+            migrationBuilder.DropColumn(
+                name: "InjectionCursor",
                 table: "plants");
 
             migrationBuilder.DropColumn(

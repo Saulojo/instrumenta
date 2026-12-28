@@ -69,6 +69,18 @@ export interface ActivityLiveCounts {
   withAlarm: number;
 }
 
+export interface ActivityLiveMessage {
+  protocolVersion: number;
+  className: string;
+  activityName: string;
+  scenarioId: string;
+  perTeam: boolean;
+  status: string;
+  closesUtc: string | null;
+  signals: LiveSignal[];
+  groups: LiveGroup[];
+}
+
 export interface ActivityRequest {
   name: string | null;
   scenarioId: string | null;
@@ -147,6 +159,7 @@ export const ApiErrorCodes = {
   activityScheduled: 'activity-scheduled',
   activityClosed: 'activity-closed',
   noTeam: 'no-team',
+  invalidInjection: 'invalid-injection',
   trialsLocked: 'trials-locked',
   accountsUnavailable: 'accounts-unavailable',
   emailUnavailable: 'email-unavailable',
@@ -302,6 +315,11 @@ export interface FaultSpec {
   announced: boolean;
 }
 
+export interface FaultsMessage {
+  type: 'faults';
+  faults: InstrumentFaultInfo[];
+}
+
 export interface ForceInputCommand {
   type: 'forceInput';
   area: string;
@@ -355,6 +373,29 @@ export interface IncompatibleMessage {
   clientProtocolVersion: number;
 }
 
+export interface InjectionRequest {
+  plantId: string | null;
+  signal: string | null;
+  fault: string | null;
+  durationSeconds: number | null;
+  announced: boolean;
+  input: string | null;
+  value: number | null;
+}
+
+export interface InjectionResult {
+  applied: number;
+  waiting: number;
+}
+
+export interface InstrumentFaultInfo {
+  signal: string;
+  fault: string;
+  announced: boolean;
+  sinceUtc: string;
+  author: string | null;
+}
+
 export const InstrumentFaults = {
   openSensor: 'openSensor',
   drift: 'drift',
@@ -398,6 +439,36 @@ export interface JoinedPlant {
   plantId: string;
   name: string;
 }
+
+export interface LiveAlarm {
+  signal: string;
+  priority: number;
+}
+
+export interface LiveGroup {
+  key: string;
+  name: string;
+  members: string[];
+  plantId: string | null;
+  status: string;
+  masters: string[];
+  alarms: LiveAlarm[];
+  values: number[];
+  faults: InstrumentFaultInfo[];
+  waiting: number;
+  lastActivityUtc: string | null;
+}
+
+export interface LiveSignal {
+  name: string;
+  unit: string;
+  lrv: number;
+  urv: number;
+}
+
+export const LiveStatuses = {
+  notOpened: 'not-opened',
+} as const;
 
 export interface LogArgumentInfo {
   name: string;
@@ -645,7 +716,7 @@ export interface PlantSettingsInfo {
 }
 
 export const PlantSocketProtocol = {
-  version: 6,
+  version: 7,
   path: '/api/plants/{id}/ws',
 } as const;
 
@@ -697,6 +768,7 @@ export interface PresentPersonInfo {
   accountId: string | null;
   name: string | null;
   you: boolean;
+  observing: boolean;
 }
 
 export interface RealTimeStats {
@@ -797,7 +869,8 @@ export type ServerMessage =
   | MonitorMessage
   | LogMessage
   | PresenceMessage
-  | ConflictsMessage;
+  | ConflictsMessage
+  | FaultsMessage;
 
 export interface SessionResponse {
   accounts: string;
@@ -816,6 +889,7 @@ export interface SettingsMessage {
   type: 'settings';
   settings: PlantSettingsInfo;
   maxWatchdogTimeoutSeconds: number;
+  diagnosticsLocked: boolean;
 }
 
 export interface SharingResponse {
@@ -869,6 +943,8 @@ export const SocketErrorCodes = {
   activityScheduled: 'activity-scheduled',
   activityClosed: 'activity-closed',
   diagnosticsLocked: 'diagnostics-locked',
+  observing: 'observing',
+  plantAsleep: 'plant-asleep',
 } as const;
 
 export interface SocketErrorMessage {
@@ -945,6 +1021,7 @@ export interface WelcomeMessage {
   alarms: string[];
   remainingSeconds: number | null;
   previousPort: number | null;
+  observer: boolean;
 }
 
 export const WordOrders = {

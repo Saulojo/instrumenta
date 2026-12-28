@@ -19,7 +19,7 @@ internal static class LogApi
 
     private static IResult GetCsv(Guid id, HttpContext context, PlantDirectory directory, TimeProvider time)
     {
-        if (directory.Find(Caller.Of(context), id) is not { } plant)
+        if (directory.View(Caller.Of(context), id) is not { } plant)
         {
             return SimulationApi.PlantNotFound();
         }
@@ -28,7 +28,7 @@ internal static class LogApi
         string name = string.Create(CultureInfo.InvariantCulture, $"{plant.ScenarioId}-log-{time.GetUtcNow():yyyyMMdd-HHmmss}.csv");
 
         // Com a marca de UTF-8, o Excel lê os acentos dos nomes.
-        return Results.File([.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(ToCsv(plant.Events.All()))], "text/csv; charset=utf-8", name);
+        return Results.File([.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(ToCsv(plant.Events.All().Where(e => !e.Restricted || Caller.Of(context).CanObserve(plant))))], "text/csv; charset=utf-8", name);
     }
 
     internal static string ToCsv(IEnumerable<PlantEvent> events)

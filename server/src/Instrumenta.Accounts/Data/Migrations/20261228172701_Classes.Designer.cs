@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Instrumenta.Accounts.Data.Migrations
 {
     [DbContext(typeof(AccountsDbContext))]
-    [Migration("20261228172030_Classes")]
+    [Migration("20261228172701_Classes")]
     partial class Classes
     {
         /// <inheritdoc />
@@ -311,6 +311,9 @@ namespace Instrumenta.Accounts.Data.Migrations
 
                     b.Property<DateTimeOffset>("CreatedUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("InjectionCursor")
+                        .HasColumnType("bigint");
 
                     b.Property<DateTimeOffset>("LastActivityUtc")
                         .HasColumnType("timestamp with time zone");

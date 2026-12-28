@@ -58,7 +58,7 @@ internal static class PlantSocketEndpoint
             new WebSocketAcceptContext { KeepAliveInterval = options.KeepAliveInterval, KeepAliveTimeout = options.KeepAliveTimeout });
 
         Caller caller = Caller.Of(context);
-        var session = new PlantSocketSession(socket, id, cancel => directory.OpenAsync(caller, id, fromStart: false, cancel), options, logger, caller, time);
+        var session = new PlantSocketSession(socket, id, cancel => directory.OpenPageAsync(caller, id, cancel), options, logger, caller, time);
         await session.RunAsync(context.RequestAborted);
     }
 }
@@ -102,6 +102,7 @@ internal sealed partial class PlantSocketSession(
 
     private int _monitorEnabled;
     private int _monitorReset;
+    private bool _observer;
 
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { AllowOutOfOrderMetadataProperties = true };
 
@@ -140,8 +141,10 @@ internal sealed partial class PlantSocketSession(
             return;
         }
 
-        using IDisposable client = plant.AttachClient();
-        using IDisposable page = plant.Presence.Enter(_person, caller.Name);
+        // O professor que observa não mantém a planta acordada (D91).
+        _observer = !caller.CanUse(plant);
+        using IDisposable? client = _observer ? null : plant.AttachClient();
+        using IDisposable page = plant.Presence.Enter(_person, caller.Name, _observer);
         using PlantSubscription subscription = plant.Subscribe();
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(aborted);
         LogOpened(logger, plantId);
@@ -227,6 +230,7 @@ internal sealed partial class PlantSocketSession(
         byte[]? settings = null;
         byte[]? forced = null;
         byte[]? conflicts = null;
+        byte[]? faults = null;
         IReadOnlyList<PresentPerson>? present = null;
         long logSequence = -1;
         long count = 0;
@@ -235,7 +239,7 @@ internal sealed partial class PlantSocketSession(
         await foreach (PlantSnapshot snapshot in subscription.Reader.ReadAllAsync(cancel))
         {
             // A pessoa pode ter saído ou sido removida da planta com a página aberta (D82).
-            if (!caller.CanUse(plant))
+            if (!HasAccess(plant))
             {
                 await SendFatalAsync(SocketErrorCodes.AccessRemoved, cancel);
                 return;
@@ -254,21 +258,24 @@ internal sealed partial class PlantSocketSession(
             // quando muda.
             modbus = await SendIfChangedAsync(ContractMapping.ModbusStatus(plant.Modbus), modbus, cancel);
             settings = await SendIfChangedAsync(
-                new SettingsMessage(ContractMapping.Settings(plant.Settings), PlantInstance.MaxWatchdogTimeoutSeconds), settings, cancel);
+                new SettingsMessage(ContractMapping.Settings(plant.Settings), PlantInstance.MaxWatchdogTimeoutSeconds, plant.Activity?.DiagnosticsLocked == true),
+                settings,
+                cancel);
             forced = await SendIfChangedAsync(ContractMapping.Forced(plant.Io.GetForced()), forced, cancel);
 
+            faults = await SendIfChangedAsync(new FaultsMessage(ContractMapping.Faults(plant, _observer)), faults, cancel);
             conflicts = await SendIfChangedAsync(ContractMapping.Conflicts(plant), conflicts, cancel);
             if (plant.Presence.People is { } people && !ReferenceEquals(people, present))
             {
                 present = people;
-                await SendAsync(new PresenceMessage([.. people.Select(p => new PresentPersonInfo(Caller.AccountOf(p.Key), p.Name, p.Key == _person))]), cancel);
+                await SendAsync(new PresenceMessage([.. people.Select(p => new PresentPersonInfo(Caller.AccountOf(p.Key), p.Name, p.Key == _person, p.Observing))]), cancel);
             }
 
             if (logSequence < 0)
             {
                 IReadOnlyList<PlantEvent> all = plant.Events.All();
                 logSequence = all.Count > 0 ? all[^1].Sequence : 0;
-                await SendAsync(new LogMessage([.. all.Select(ContractMapping.LogEntry)], Reset: true), cancel);
+                await SendAsync(LogOf(all, reset: true), cancel);
             }
             else if (count % LogEverySnapshots == 0)
             {
@@ -276,7 +283,10 @@ internal sealed partial class PlantSocketSession(
                 if (fresh.Count > 0)
                 {
                     logSequence = fresh[^1].Sequence;
-                    await SendAsync(new LogMessage([.. fresh.Select(ContractMapping.LogEntry)], Reset: false), cancel);
+                    if (LogOf(fresh, reset: false) is { Entries.Count: > 0 } log)
+                    {
+                        await SendAsync(log, cancel);
+                    }
                 }
             }
 
@@ -337,13 +347,17 @@ internal sealed partial class PlantSocketSession(
                     break; // o cliente fechou
                 }
 
-                if (!caller.CanUse(plant))
+                if (!HasAccess(plant))
                 {
                     continue; // não executa; a tarefa que envia avisa e fecha
                 }
 
-                plant.Touch();
-                string? error = Execute(plant, message);
+                if (!_observer)
+                {
+                    plant.Touch();
+                }
+
+                string? error = _observer && message is not SubscribeMonitorCommand ? SocketErrorCodes.Observing : Execute(plant, message);
                 if (error is not null)
                 {
                     await SendAsync(new SocketErrorMessage(error, Fatal: false), stop.Token);
@@ -358,6 +372,13 @@ internal sealed partial class PlantSocketSession(
             await stop.CancelAsync();
         }
     }
+
+    /// <summary>Quem observava e virou aluno (ou o contrário) reconecta com o outro papel.</summary>
+    private bool HasAccess(PlantInstance plant) => _observer ? caller.CanObserve(plant) : caller.CanUse(plant);
+
+    /// <summary>Eventos para esta conexão: uma falha sem aviso só aparece para quem observa (D89).</summary>
+    private LogMessage LogOf(IReadOnlyList<PlantEvent> events, bool reset) =>
+        new([.. events.Where(e => _observer || !e.Restricted).Select(ContractMapping.LogEntry)], reset);
 
     /// <summary>Executa um comando; devolve o código de erro, ou nulo se deu certo.</summary>
     private string? Execute(PlantInstance plant, ClientMessage message) => message switch
@@ -545,7 +566,8 @@ internal sealed partial class PlantSocketSession(
             [.. disturbances.Select(d => new DisturbanceInfo(d.Input, d.Min, d.Max, d.Unit, d.UnitFactor))],
             plant.AlarmSignals,
             plant.Activity is null && plant.ExpiresUtc is DateTimeOffset expires ? Math.Max(0, (expires - time.GetUtcNow()).TotalSeconds) : null,
-            plant.PreviousPort);
+            plant.PreviousPort,
+            _observer);
     }
 
     private static SignalInfo InputInfo(string name, IoMap map, IReadOnlyList<DisturbanceDefinition> disturbances)

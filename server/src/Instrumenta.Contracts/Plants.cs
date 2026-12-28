@@ -301,6 +301,9 @@ public static class ApiErrorCodes
     /// <summary>A atividade é por equipe, e o professor ainda não pôs o aluno em nenhuma.</summary>
     public const string NoTeam = "no-team";
 
+    /// <summary>Falha, distúrbio, duração ou planta que não serve para a atividade.</summary>
+    public const string InvalidInjection = "invalid-injection";
+
     /// <summary>O ensaio só pode ser baixado depois que a atividade encerrar (D90).</summary>
     public const string TrialsLocked = "trials-locked";
 

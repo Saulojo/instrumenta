@@ -274,7 +274,7 @@ public sealed class CollaborationTests(PostgresServer postgres, ITestOutputHelpe
     {
         await using Shared shared = await ShareAsync();
         await using PlantSocketClient ana = await shared.PageAsync(shared.Ana);
-        Assert.Equal([new PresentPersonInfo((await AccountsFactory.SessionAsync(shared.Ana))!.Id, "Ana", true)], (await ana.NextAsync<PresenceMessage>()).People);
+        Assert.Equal([new PresentPersonInfo((await AccountsFactory.SessionAsync(shared.Ana))!.Id, "Ana", true, false)], (await ana.NextAsync<PresenceMessage>()).People);
 
         var watch = Stopwatch.StartNew();
         PlantSocketClient bia = await shared.PageAsync(shared.Bia);

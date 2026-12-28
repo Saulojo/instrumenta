@@ -6,9 +6,13 @@ namespace Instrumenta.Core.Scenarios;
 /// </summary>
 /// <param name="Disturbances">Entradas externas que o operador muda pela IHM (cargas e distúrbios).</param>
 /// <param name="Alarms">Saídas externas que viram alarme quando ativas (≥ 0,5).</param>
+/// <param name="Overview">
+/// Medições que o painel da turma mostra em cada planta (D97); vazia para as duas primeiras do mapa de I/O.
+/// </param>
 public sealed record HmiDefinition(
     IReadOnlyList<DisturbanceDefinition> Disturbances,
-    IReadOnlyList<AlarmDefinition> Alarms);
+    IReadOnlyList<AlarmDefinition> Alarms,
+    IReadOnlyList<string> Overview);
 
 /// <summary>
 /// Distúrbio comandado pela IHM: uma entrada externa que o mapa Modbus não comanda, limitada a

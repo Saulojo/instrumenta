@@ -309,6 +309,9 @@ namespace Instrumenta.Accounts.Data.Migrations
                     b.Property<DateTimeOffset>("CreatedUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<long>("InjectionCursor")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTimeOffset>("LastActivityUtc")
                         .HasColumnType("timestamp with time zone");
 

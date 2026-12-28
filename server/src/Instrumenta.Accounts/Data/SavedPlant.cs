@@ -43,6 +43,9 @@ public sealed class SavedPlant
     /// </summary>
     public string? State { get; set; }
 
+    /// <summary>Última ação do professor que o estado gravado já tem (<see cref="ActivityInjection.Sequence"/>, D92).</summary>
+    public long InjectionCursor { get; set; }
+
     /// <summary>Hash do estado gravado, o mesmo que está dentro de <see cref="State"/>.</summary>
     public string? StateHash { get; set; }
 
