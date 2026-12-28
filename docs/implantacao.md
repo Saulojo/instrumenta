@@ -348,7 +348,7 @@ As senhas e os segredos vão só no `/etc/instrumenta/instrumenta.env`, digitado
    Accounts__Mail__From="Instrumenta <nao-responda@instrumentalab.com>"
    ```
 
-7. Reinicie, crie uma conta no site e confira três coisas: o e-mail chegou, não caiu no spam e o botão dele leva a (pare o mouse em cima para ver) `https://instrumentalab.com/`. Se o link for de outro endereço, o rastreamento de cliques do Brevo está ligado: desligue-o, porque o link leva o código da conta. Se nada chegar, `journalctl -u instrumenta -n 50` mostra a recusa do Brevo.
+7. Reinicie, crie uma conta no site e confira três coisas: o e-mail chegou, não caiu no spam e o botão leva a `https://instrumentalab.com/` (pare o mouse em cima dele para ver). Se for outro endereço, o rastreamento de cliques do Brevo está ligado: desligue-o, porque o link leva o código da conta. Se nada chegar, `journalctl -u instrumenta -n 50` mostra a recusa do Brevo.
 
 **GitHub.** Em **Settings** → **Developer settings** → **OAuth apps** → **New OAuth App**:
 

@@ -611,8 +611,9 @@
     "guidesLink": "Guias de conexão passo a passo",
     "footer": {
       "guides": "Documentação",
-      "institution": "Projeto de iniciação científica da Universidade Federal de Uberlândia (UFU)",
-      "status": "Servidor no ar · versão {{version}}",
+      "source": "Código-fonte",
+      "status": "Servidor no ar",
+      "version": "Versão {{version}}",
       "statusLoading": "Consultando o servidor…",
       "statusDown": "Servidor fora do ar"
     },

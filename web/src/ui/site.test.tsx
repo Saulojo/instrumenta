@@ -71,15 +71,17 @@ describe('rodapé', () => {
         load={() => Promise.resolve({ version: '0.1.0+abc123', serverTimeUtc: '2026-11-11' })}
       />,
     );
-    expect(await screen.findByTestId('health-version')).toHaveTextContent(
-      'Servidor no ar · versão 0.1.0+abc123',
-    );
+    const status = await screen.findByTestId('health-version');
+    expect(status).toHaveTextContent(/^Servidor no ar$/);
+    expect(status).toHaveAttribute('title', 'Versão 0.1.0+abc123');
   });
 
-  it('cita a UFU (D60)', () => {
+  it('leva à documentação e ao código', () => {
     render(<SiteFooter load={() => new Promise(() => {})} />);
-    expect(screen.getByTestId('footer-institution')).toHaveTextContent(
-      'Universidade Federal de Uberlândia (UFU)',
+    expect(screen.getByRole('link', { name: 'Documentação' })).toHaveAttribute('href', '/docs');
+    expect(screen.getByRole('link', { name: 'Código-fonte' })).toHaveAttribute(
+      'href',
+      'https://github.com/Saulojo/instrumenta',
     );
   });
 

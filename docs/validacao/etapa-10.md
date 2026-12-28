@@ -74,3 +74,5 @@ CI: [rodada 52021518962](https://github.com/Saulojo/instrumenta/actions/runs/520
 9. Protocolo do WebSocket versão 5.
 10. PostgreSQL na própria VM, só pelo socket local e sem senha (autenticação *peer*).
 11. Domínio próprio `instrumentalab.com`, escolhido pelo autor em 26/12/2026; `www` e o nome do Azure levam a ele.
+12. Muda a D60: o site não cita mais a UFU nem o projeto de iniciação científica, a pedido do autor em 28/12/2026. A menção continua no README e no material de divulgação (edital do PIVIC). No rodapé entrou o código-fonte, e a versão só aparece ao parar o mouse no estado do servidor.
+13. E-mails em texto e HTML, com botão e o endereço por extenso, sem imagens, com as cores dos tokens (28/12/2026).
