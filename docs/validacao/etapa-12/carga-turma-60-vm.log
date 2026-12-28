@@ -1,0 +1,18 @@
+Criando 61 contas...
+60 plantas abertas em 603 ms. Ligando páginas, mestres e painel...
+Medindo o atraso do painel...
+Injetando em todas...
+
+Servidor: http://127.0.0.1:5480/ (Ubuntu 24.04.5 LTS, X64, 2 processadores)
+60 alunos, cada um com planta, página e mestre; 45.6 s medidos; 55546 varreduras, 0 erros
+Todos abriram a planta ao mesmo tempo em 603 ms
+Painel: 45 mensagens, intervalo máx. 1006 ms, 18.7 kB cada
+Laço: atraso p99 1.64 ms, máx. 59.89 ms; 0 ciclos descartados; memória do processo 227 MB
+ZIP: 60 arquivos, 5.6 MB em 419 ms; gravação de 18.0 MB por hora por planta
+Retirar de todas: p50 38 ms, máx. 69 ms
+
+[OK] mudança numa planta até o painel: p50 791 ms, máx. 995 ms em 42 medidas (meta <= 2000 ms)
+[OK] CPU do servidor: 49.1 % de um núcleo (meta < 50 %)
+[OK] injeção em todas até o último mestre ler a falha: p50 37 ms, máx. 69 ms em 5 rodadas de 60 plantas (meta <= 1000 ms)
+[OK] um arquivo por planta, com o nome do aluno
+[OK] nenhum mestre caiu

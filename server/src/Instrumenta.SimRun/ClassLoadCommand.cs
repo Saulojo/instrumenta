@@ -26,7 +26,7 @@ internal static partial class ClassLoadCommand
     public const string Name = "carga-turma";
 
     public const string Usage =
-        "  simrun carga-turma --servidor <http://host:porta> --correio <pasta dos .eml> [--modbus <host>] [--alunos 30] [--segundos 40] [--relatorio <rel.json>]";
+        "  simrun carga-turma --servidor <http://host:porta> --correio <pasta dos .eml> [--modbus <host>] [--alunos 30] [--segundos 40] [--parcelas sim] [--relatorio <rel.json>]";
 
     public const double MaxPanelDelayMs = 2000;
     public const double MaxInjectionDelayMs = 1000;
@@ -46,7 +46,7 @@ internal static partial class ClassLoadCommand
 
     public static int Run(string[] args, TextWriter stdout, TextWriter stderr)
     {
-        if (!CommandArgs.TryParse(args, ["--servidor", "--correio", "--modbus", "--alunos", "--segundos", "--relatorio"], out CommandArgs? parsed, out string? error)
+        if (!CommandArgs.TryParse(args, ["--servidor", "--correio", "--modbus", "--alunos", "--segundos", "--parcelas", "--relatorio"], out CommandArgs? parsed, out string? error)
             || !Uri.TryCreate(parsed.Get("--servidor"), UriKind.Absolute, out Uri? server)
             || parsed.Get("--correio") is not string mail
             || !int.TryParse(parsed.Get("--alunos") ?? "30", NumberStyles.None, CultureInfo.InvariantCulture, out int students) || students < 1
@@ -60,7 +60,7 @@ internal static partial class ClassLoadCommand
         ClassLoadReport report;
         try
         {
-            report = RunAsync(server, parsed.Get("--modbus") ?? server.Host, mail, students, seconds, stdout).GetAwaiter().GetResult();
+            report = RunAsync(server, parsed.Get("--modbus") ?? server.Host, mail, students, seconds, parsed.Get("--parcelas") is not null, stdout).GetAwaiter().GetResult();
         }
         catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or TimeoutException or WebSocketException)
         {
@@ -77,7 +77,7 @@ internal static partial class ClassLoadCommand
         return report.AllMet ? SimRunApp.ExitOk : SimRunApp.ExitFailed;
     }
 
-    private static async Task<ClassLoadReport> RunAsync(Uri server, string modbusHost, string mail, int count, double seconds, TextWriter stdout)
+    private static async Task<ClassLoadReport> RunAsync(Uri server, string modbusHost, string mail, int count, double seconds, bool shares, TextWriter stdout)
     {
         string run = Guid.NewGuid().ToString("N")[..8];
         var people = new List<Person>();
@@ -104,6 +104,11 @@ internal static partial class ClassLoadCommand
                 new Station(s, await PostAsync<PlantSummary>(s, activity + "/open", null))));
             double openAllMs = Stopwatch.GetElapsedTime(opening).TotalMilliseconds;
             stdout.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{count} plantas abertas em {openAllMs:0} ms. Ligando páginas, mestres e painel..."));
+
+            if (shares)
+            {
+                await MeasureSharesAsync(server, modbusHost, teacher, stations, activity, stdout);
+            }
 
             using var stop = new CancellationTokenSource();
             var tasks = new List<Task>();
@@ -194,7 +199,21 @@ internal static partial class ClassLoadCommand
                     throw new InvalidOperationException($"A injeção chegou a {result.Applied} de {stations.Length} plantas.");
                 }
 
-                long[] seen = await Task.WhenAll(stations.Select(s => s.Reached.WaitAsync(WaitLimit)));
+                if (tasks.Find(t => t.IsFaulted) is { } dead)
+                {
+                    throw new InvalidOperationException($"Uma página ou o painel do ensaio parou: {dead.Exception!.GetBaseException().Message}");
+                }
+
+                Task<long[]> all = Task.WhenAll(stations.Select(s => s.Reached));
+                if (await Task.WhenAny(all, Task.Delay(WaitLimit)) != all)
+                {
+                    LoopMetricsResponse loop = await GetAsync<LoopMetricsResponse>(teacher, "/api/simulation/metrics");
+                    throw new TimeoutException(string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"{stations.Count(s => !s.Reached.IsCompleted)} mestres não leram a mudança em {WaitLimit.TotalSeconds:0} s; de {(fault is null ? "retirar" : "injetar")}; último LT-101 deles: {string.Join(" ", stations.Where(s => !s.Reached.IsCompleted).Select(s => $"{s.Last}/{s.Scans}"))}; {stations.Count(s => s.Errors > 0)} tinham caído ({stations.FirstOrDefault(s => s.LastError is not null)?.LastError}). Laço do servidor: atraso p99 {loop.StepLateness.P99Ms:0.00} ms, máx. {loop.StepLateness.MaxMs:0} ms, {loop.DroppedCycles} ciclos descartados."));
+                }
+
+                long[] seen = await all;
                 await Task.Delay(300);
                 return [.. seen.Select(t => Stopwatch.GetElapsedTime(sent, t).TotalMilliseconds)];
             }
@@ -217,6 +236,47 @@ internal static partial class ClassLoadCommand
     }
 
     /// <summary>
+    /// Quanto da CPU do servidor é de cada parte: só as plantas, e depois ligando os mestres, o painel e as páginas.
+    /// </summary>
+    private static async Task MeasureSharesAsync(Uri server, string modbusHost, Person teacher, Station[] stations, string activity, TextWriter stdout)
+    {
+        using var stop = new CancellationTokenSource();
+        var tasks = new List<Task>();
+        await ReportAsync("só as plantas");
+        foreach (Station station in stations)
+        {
+            using HttpResponseMessage authorized = await station.Student.Http.PostAsJsonAsync(
+                $"/api/plants/{station.Plant.Id}/modbus/masters", new MasterAuthorizeRequest(await MasterAddressAsync(modbusHost, station)));
+            authorized.EnsureSuccessStatusCode();
+            tasks.Add(Task.Run(() => station.RunMasterAsync(modbusHost, stop.Token)));
+        }
+
+        await ReportAsync("+ mestres");
+        var panel = new Panel();
+        tasks.Add(Task.Run(() => panel.RunAsync(server, teacher, activity + "/live", stop.Token)));
+        await ReportAsync("+ painel do professor");
+        foreach (Station station in stations)
+        {
+            await station.OpenPageAsync(server, stop.Token);
+            tasks.Add(Task.Run(() => station.DrainPageAsync(stop.Token)));
+        }
+
+        await ReportAsync("+ páginas dos alunos");
+        await stop.CancelAsync();
+        await Task.WhenAll(tasks);
+
+        async Task ReportAsync(string what)
+        {
+            await Task.Delay(1000);
+            HostMetricsResponse before = await GetAsync<HostMetricsResponse>(teacher, "/api/simulation/host");
+            await Task.Delay(8000);
+            HostMetricsResponse after = await GetAsync<HostMetricsResponse>(teacher, "/api/simulation/host");
+            double cpu = (after.ProcessCpuSeconds - before.ProcessCpuSeconds) / (after.ProcessUptimeSeconds - before.ProcessUptimeSeconds);
+            stdout.WriteLine(string.Create(CultureInfo.InvariantCulture, $"  {what,-24} {cpu * 100,5:0.0} % de um núcleo"));
+        }
+    }
+
+    /// <summary>
     /// O IP com que o mestre chega ao servidor. Conecta uma vez e o lê do pedido de pareamento, como alguém faria na página.
     /// </summary>
     private static async Task<string> MasterAddressAsync(string modbusHost, Station station)
@@ -225,6 +285,11 @@ internal static partial class ClassLoadCommand
         for (int n = 0; n < 200; n++)
         {
             ModbusInfoResponse info = await GetAsync<ModbusInfoResponse>(station.Student, $"/api/plants/{station.Plant.Id}/modbus");
+            if (info.AuthorizedMasters.Count > 0)
+            {
+                return info.AuthorizedMasters[0]; // a medida das parcelas já o autorizou
+            }
+
             if (info.PendingRequests.Count > 0)
             {
                 return info.PendingRequests[0].Address;
@@ -352,17 +417,35 @@ internal static partial class ClassLoadCommand
         return socket;
     }
 
-    private static async Task<int> ReceiveAsync(ClientWebSocket socket, byte[] buffer, CancellationToken cancellationToken)
+    /// <summary>Buffer de uma conexão, que cresce só quando chega uma mensagem maior: o histórico, uma vez por página.</summary>
+    private sealed class MessageReader(ClientWebSocket socket)
     {
-        int length = 0;
-        ValueWebSocketReceiveResult result;
-        do
+        private byte[] _buffer = new byte[16 * 1024];
+
+        /// <summary>A próxima mensagem, válida até a seguinte; nula quando o servidor fecha.</summary>
+        public async Task<ReadOnlyMemory<byte>?> NextAsync(CancellationToken cancellationToken)
         {
-            result = await socket.ReceiveAsync(buffer.AsMemory(length), cancellationToken);
-            length += result.Count;
+            int length = 0;
+            while (true)
+            {
+                if (length == _buffer.Length)
+                {
+                    Array.Resize(ref _buffer, 2 * _buffer.Length);
+                }
+
+                ValueWebSocketReceiveResult result = await socket.ReceiveAsync(_buffer.AsMemory(length), cancellationToken);
+                length += result.Count;
+                if (result.MessageType == WebSocketMessageType.Close)
+                {
+                    return null;
+                }
+
+                if (result.EndOfMessage)
+                {
+                    return _buffer.AsMemory(0, length);
+                }
+            }
         }
-        while (!result.EndOfMessage);
-        return result.MessageType == WebSocketMessageType.Close ? -1 : length;
     }
 
     private sealed record Person(string Name, HttpClient Http, CookieContainer Cookies);
@@ -382,6 +465,11 @@ internal static partial class ClassLoadCommand
         public long Scans { get; private set; }
 
         public long Errors { get; private set; }
+
+        public string? LastError { get; private set; }
+
+        /// <summary>Última leitura de LT-101, em contagens.</summary>
+        public short Last { get; private set; }
 
         /// <summary>Quando o mestre leu o valor de <see cref="Expect"/>.</summary>
         public Task<long> Reached => _reached.Task;
@@ -406,10 +494,10 @@ internal static partial class ClassLoadCommand
 
         public async Task DrainPageAsync(CancellationToken stop)
         {
-            var buffer = new byte[4 * 1024 * 1024];
+            var reader = new MessageReader(_page!);
             try
             {
-                while (await ReceiveAsync(_page!, buffer, stop) >= 0)
+                while (await reader.NextAsync(stop) is not null)
                 {
                 }
             }
@@ -433,6 +521,7 @@ internal static partial class ClassLoadCommand
                 {
                     ushort[] measurements = await master.ReadInputRegistersAsync(plan.ReadAddress, plan.ReadCount, RequestTimeout, stop);
                     long now = Stopwatch.GetTimestamp();
+                    Last = unchecked((short)measurements[0]);
                     lock (_gate)
                     {
                         if (_expected?.Invoke(unchecked((short)measurements[0])) == true)
@@ -452,9 +541,10 @@ internal static partial class ClassLoadCommand
             catch (OperationCanceledException) when (stop.IsCancellationRequested)
             {
             }
-            catch (Exception ex) when (ex is TimeoutException or ModbusExceptionResponse or IOException or InvalidDataException)
+            catch (Exception ex)
             {
                 Errors++; // um mestre que cai reprova o ensaio
+                LastError = $"{ex.GetType().Name}: {ex.Message}";
             }
         }
     }
@@ -506,18 +596,18 @@ internal static partial class ClassLoadCommand
         public async Task RunAsync(Uri server, Person teacher, string path, CancellationToken stop)
         {
             using ClientWebSocket socket = await ConnectAsync(server, teacher, path, stop);
-            var buffer = new byte[1024 * 1024];
+            var reader = new MessageReader(socket);
             try
             {
-                while (await ReceiveAsync(socket, buffer, stop) is >= 0 and int length)
+                while (await reader.NextAsync(stop) is { } received)
                 {
                     long now = Stopwatch.GetTimestamp();
-                    ActivityLiveMessage message = JsonSerializer.Deserialize<ActivityLiveMessage>(buffer.AsSpan(0, length), Json)!;
+                    ActivityLiveMessage message = JsonSerializer.Deserialize<ActivityLiveMessage>(received.Span, Json)!;
                     lock (_gate)
                     {
                         Latest = message;
                         _messages++;
-                        _bytes += length;
+                        _bytes += received.Length;
                         _maxIntervalMs = _last == 0 ? 0 : Math.Max(_maxIntervalMs, Stopwatch.GetElapsedTime(_last, now).TotalMilliseconds);
                         _last = now;
                         if (_waiting is var (plant, status, seen) && message.Groups.Any(g => g.PlantId == plant && g.Status == status))

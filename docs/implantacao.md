@@ -243,7 +243,7 @@ As métricas do laço acumulam desde o início do serviço; por isso, reinicie a
 dotnet run --project server/src/Instrumenta.SimRun -c Release -- carga-rede --servidor https://<domínio> --modbus <IP público> --plantas 30 --minutos 30 --relatorio carga-30.json
 ```
 
-Cada planta do ensaio é de um visitante novo, e um endereço IP pode ter até 30. Carga crescente: em `/etc/instrumenta/instrumenta.env`, suba `Simulation__Instances__MaxInstances` para `1000` e acrescente `Plants__VisitorPlantsPerAddress=1000`, reinicie o serviço e repita com 30, 60, 100, 200… plantas (5 a 10 minutos cada, reiniciando o serviço entre um e outro), até a primeira meta quebrar. No fim, volte o limite para 40 e tire a linha acrescentada.
+Cada planta do ensaio é de um visitante novo, e um endereço IP pode ter até 30. Carga crescente: em `/etc/instrumenta/instrumenta.env`, suba `Simulation__Instances__MaxInstances` para `1000` e acrescente `Plants__VisitorPlantsPerAddress=1000`, reinicie o serviço e repita com 30, 60, 100, 200… plantas (5 a 10 minutos cada, reiniciando o serviço entre um e outro), até a primeira meta quebrar. No fim, volte o limite para 100 e tire a linha acrescentada.
 
 Limites medidos em 17/12/2026 na VM `instrumenta` (Azure B2ats v2: x64, 2 vCPU com 20% de base, 1 GiB de RAM e 2 GiB de troca), com os mestres no PC do autor, numa internet doméstica a 74 ms do Chile Central; cenário caldeira, um mestre por planta a cada 100 ms (3 requisições por varredura). Com 60 a 200 plantas, o serviço não foi reiniciado entre os degraus (o atraso inclui os degraus anteriores); antes dos degraus de 300 e 400, foi.
 
@@ -255,6 +255,8 @@ Limites medidos em 17/12/2026 na VM `instrumenta` (Azure B2ats v2: x64, 2 vCPU c
 | 200 | 10 min | 0 | 0,0084% | 1,19 ms | 114 ms | 2 | 36% | 402 MB | 596 de 887 MB |
 | 300 | 10 min | 0 | 0,035% | 1,34 ms | 297 ms | 39 | 35% | 559 MB | 759 de 887 MB |
 | **400** | 10 min | **4.331** (4.007 sem resposta, 324 de conexão) | **3,3%** | 1,60 ms | **19 s** | 4.177 | 44% | 570 MB | 786 de 887 MB |
+
+Com páginas abertas, mestres a cada 50 ms, ensaios gravados e o painel da turma, o custo por planta é maior. Medido em 28/12/2026 com `simrun carga-turma`, dentro da própria VM, com um servidor e um banco temporários (`docs/validacao/etapa-12.md`): 35% de um núcleo com 30 alunos, 49% com 60 e 63% com 100, sem erros. Por isso o limite é de 100 plantas (`Simulation__Instances__MaxInstances`), e não mais 40.
 
 **Gargalo: a memória.** Com 400 plantas, a VM ficou sem RAM livre, passou a usar a troca e o servidor parou por até 19 s; os mestres ficaram sem resposta e as plantas atrasaram (deriva de 3,3%). A CPU não chegou à metade de um núcleo em nenhum degrau. Com 300 plantas as metas ainda passam, mas já sobra pouca memória (759 de 887 MB) e aparecem paradas de até 0,3 s. **Limite seguro na VM de 1 GiB: uns 200 plantas com mestre**, com folga para as IHMs abertas, o Caddy e o histórico dos gráficos, que cresce com o tempo de sessão (D47: uns 230 kB por hora por planta, além dos últimos minutos a 20 Hz). Com 4 GB (RNF07), a mesma conta dá bem mais que isso; o número é medido de novo na hospedagem permanente (Etapa 9C).
 

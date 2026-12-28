@@ -1,6 +1,6 @@
 # Validação — Etapa 12: Turmas e painel do professor
 
-> **Situação em 28/12/2026:** os cinco critérios foram verificados no PC. O CI passou. Faltam repetir o critério 1 na VM e a confirmação do autor.
+> **Situação em 28/12/2026:** os cinco critérios foram verificados, o de desempenho também na VM, e o CI passou. Falta a confirmação do autor.
 
 - Branch: `etapa-12-turmas`
 - Evidências: `docs/validacao/etapa-12/` e `docs/validacao/img/etapa-12-*.png`
@@ -27,8 +27,8 @@
 
 | # | Critério | Como foi verificado | Resultado |
 | --- | --- | --- | --- |
-| 1 | Com 30 plantas, o painel atualiza em até 2 s sem passar a meta de CPU | `simrun carga-turma` contra o servidor de verdade: 30 contas, cada aluno com a planta, a página e um mestre Modbus ligados. Cada medida vai do aluno pausar ou retomar até o painel mostrar | Passa no PC: mediana de 766 ms e máximo de 989 ms em 42 medidas; CPU de 26,8% de um núcleo (meta: 50%). **Na VM, a medir** |
-| 2 | Uma falha injetada em todas chega a todas em até 1 s | Mesmo ensaio, do pedido do professor até cada mestre ler −691 em LT-101, em 5 rodadas de 30 plantas | Passa: mediana de 32 ms, máximo de 124 ms |
+| 1 | Com 30 plantas, o painel atualiza em até 2 s sem passar a meta de CPU | `simrun carga-turma` contra o servidor de verdade: 30 contas, cada aluno com a planta, a página e um mestre Modbus ligados. Cada medida vai do aluno pausar ou retomar até o painel mostrar | Passa. No PC, máximo de 989 ms e CPU de 26,8% de um núcleo (meta: 50%). Na VM, máximo de 1.010 ms e CPU de 35,6% e 34,8% em duas rodadas; na primeira, com o servidor recém-iniciado, 54,6% (ver "Na VM") |
+| 2 | Uma falha injetada em todas chega a todas em até 1 s | Mesmo ensaio, do pedido do professor até cada mestre ler −691 em LT-101, em 5 rodadas de 30 plantas | Passa: máximo de 124 ms no PC e de 161 ms na VM |
 | 3 | Alunos de outra turma e plantas pessoais não aparecem | `ThePanel_ShowsOnlyThePlantsOfTheActivity`: dois professores, uma aluna nas duas turmas, outra turma do mesmo professor e uma planta pessoal aberta. `TheTeacher_ObservesARunningPlant_WithoutCommandingIt` confere cada rota e o WebSocket da planta | Passa |
 | 4 | Um arquivo por planta, com o nome do aluno ou da equipe | `TheExport_HasOneFilePerPlant_NamedAfterTheGroup`: nomes repetidos, com caracteres inválidos e aluno que não abriu a planta; um CSV do ZIP é reproduzido e sai idêntico. No ensaio, 30 arquivos com os 30 nomes | Passa |
 | 5 | Playwright: criar turma, aluno entrar, criar atividade, injetar falha e o aluno ver o alarme | `web/e2e/classes.spec.ts`, com três navegadores e um mestre Modbus: além do pedido, a aluna que ainda não tinha aberto a planta já encontra a falha, um distúrbio dispara o PSH-101, o professor observa sem comandar, exporta e encerra | Passa |
@@ -56,6 +56,21 @@ A injeção que espera pelas plantas fechadas, pedida pelo autor (D92), tem test
 
 CI: [rodada 52353977908](https://github.com/Saulojo/instrumenta/actions/runs/52353977908) (commit `af8070f`), em Windows, Linux x64 e Linux ARM, com as telas comparadas às capturas de referência. As capturas (15 novas e 11 mudadas) saíram da [rodada 52351893620](https://github.com/Saulojo/instrumenta/actions/runs/52351893620) e foram conferidas antes de entrar.
 
+### Na VM
+
+Em 28/12/2026, na VM de produção (B2ats v2: 2 vCPU, 1 GiB), com o pacote do commit `af8070f`, num servidor e num banco temporários, só no loopback, sem planta aberta na produção. Os alunos simulados rodaram na própria VM. No fim, tudo o que era temporário foi apagado; a produção não reiniciou e ficou com as mesmas contas, plantas e ensaios.
+
+| Alunos | Painel (máx.) | Injeção em todas (máx.) | CPU do servidor (de um núcleo) | Atraso do passo p99 | Mestres que caíram |
+| --- | --- | --- | --- | --- | --- |
+| 30, servidor recém-iniciado | 988 ms | 161 ms | **54,6%** | 1,51 ms | 0 |
+| 30, aquecido (duas rodadas) | 1.010 e 991 ms | 68 e 71 ms | 35,6% e 34,8% | 1,22 e 1,20 ms | 0 |
+| 60 | 995 ms | 69 ms | 49,1% | 1,64 ms | 0 |
+| 100 | 977 ms | 70 ms | 63,0% | 1,79 ms | 0 |
+
+- A primeira rodada passou da meta de CPU. A mesma carga, repetida no servidor já em uso, ficou em 35% nas duas vezes. A causa provável é o .NET compilando o código no primeiro minuto depois de subir.
+- De onde vem a CPU, com 30 alunos (`parcelas-30-vm.log`): só as plantas, 5,9%; com os mestres, 30,4%; com o painel, 30,3%; com as páginas dos alunos, 35,0%. **O painel não pesa.** Os mestres do ensaio são mais rápidos que os da Etapa 9A: leem a cada 50 ms.
+- Cada rodada durou cerca de 1 minuto. Uma aula inteira com 100 plantas não foi medida, e a VM tem CPU de base limitada (20% por vCPU, com créditos para picos).
+
 Para repetir o ensaio, com um servidor local (na pasta `web`, depois de `npm run build`):
 
 ```powershell
@@ -71,6 +86,7 @@ dotnet run -c Release --project server/src/Instrumenta.SimRun -- carga-turma --s
 ## Achados
 
 - **O ensaio ocupa mais disco do que o estimado no plano** (10 MB por hora). O heartbeat muda a cada varredura do mestre, e cada mudança é uma linha. Uma turma de 30 em 2 horas de aula grava cerca de 1 GB, num disco de 64 GB. No ZIP, o mesmo conteúdo fica com cerca de um terço do tamanho.
+- **As primeiras rodadas com 100 alunos falharam por defeito do ensaio, e não do servidor.** Mestres e páginas simulados congelavam sem erro: o ensaio reservava 4 MB por página e passava do limite de memória dado a ele na VM. Corrigido, os 100 passaram; e uma parte do ensaio que pare agora o reprova na hora.
 - **O painel não pode contar como espera o que a planta já recebeu.** A primeira versão contava, para uma planta hibernada, as injeções de antes de ela hibernar. A planta agora guarda no banco a última que recebeu (`InjectionCursor`), antes de a migração ser publicada.
 - **O CSV do aluno entregava a falha escondida.** Com o diagnóstico ligado, ele pode baixar o ensaio com a atividade aberta, e a coluna `LT-101_fault` dizia tudo. Agora o arquivo dele sai no formato 3, sem as colunas, sem as linhas que só marcavam a mudança e sem a falha no estado inicial, e continua reproduzível (`TheStudentsCsv_DoesNotRevealAHiddenFault_UntilTheActivityCloses`). Encerrada a atividade, ele baixa o arquivo inteiro.
 - **O bloco de diagnóstico e o CSV mostram o processo, e não o instrumento.** É o que os torna úteis e o que entregaria a falha numa avaliação; por isso a D90 os trava juntos.
@@ -85,7 +101,7 @@ dotnet run -c Release --project server/src/Instrumenta.SimRun -- carga-turma --s
 
 - O professor vê o nome de exibição que o aluno escolheu, e não o e-mail (D94).
 - Com a deriva, a medição passa da faixa depois de muito tempo; o mestre a lê saturada em 20,5 mA, como num transmissor real.
-- O limite de 100 plantas em execução (D95) vale no padrão do servidor; na VM continua 40 até a medição.
+- Na VM em produção, o limite continua 40 até a publicação desta etapa; o novo valor, 100, já está em `deploy/instrumenta.env.exemplo`.
 
 ## Decisões
 
