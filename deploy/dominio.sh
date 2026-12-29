@@ -43,11 +43,12 @@ done
 caddy validate --config "$novo" --adapter caddyfile
 install -m 644 "$novo" /etc/caddy/Caddyfile
 systemctl enable caddy
-# Recém-instalado, o Caddy às vezes recusa a recarga (visto no CI em 29/12/2026, uma vez sim, outra não, com o mesmo
-# pacote). O arquivo já foi validado: mostra o motivo e reinicia. Se o reinício falhar, a instalação para aqui.
+# O arquivo já foi validado: o que resta dar errado é a porta 443 ocupada por outro programa.
 if ! systemctl reload-or-restart caddy; then
-  journalctl -u caddy --no-pager -n 20
-  systemctl restart caddy
+  journalctl -u caddy --no-pager -n 5 -o cat
+  echo "O Caddy não subiu. Quem está na porta 443:" >&2
+  ss -Hltnp 'sport = :443' >&2
+  exit 1
 fi
 
 echo "== Endereço do site no servidor"
