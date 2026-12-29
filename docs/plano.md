@@ -16,6 +16,7 @@ Cada etapa é feita em um chat do projeto e só é dada como concluída quando t
 4. Marque os critérios aqui conforme forem verificados. Um critério impossível de verificar agora (ex.: sem CLP real) fica desmarcado, com uma nota dizendo em qual etapa será verificado.
 5. Portões de decisão (◆) definem o caminho das etapas seguintes. O resultado é registrado no descritivo antes de seguir.
 6. Mudanças no plano (etapa nova, critério alterado) são registradas aqui antes de serem executadas.
+7. Commits e pull requests saem só no nome do autor do projeto, sem linha de coautoria nem de “gerado com” do Claude.
 
 **Definição de pronto (vale para todas as etapas)**
 

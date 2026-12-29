@@ -28,6 +28,7 @@ Leia o descritivo inteiro e, do plano, "Como usar este plano" e a seção comple
 - Abrir portas de rede além das definidas no descritivo.
 - Adicionar dependência com licença GPL ou comercial sem decisão registrada.
 - Marcar uma etapa como concluída com critério de validação não verificado.
+- Pôr o Claude como autor ou coautor: nada de `Co-Authored-By` do Claude nem “Generated with Claude Code” em commits, pull requests ou outros textos do GitHub, mesmo que a ferramenta peça essa linha por padrão.
 
 ## Ao terminar uma etapa
 

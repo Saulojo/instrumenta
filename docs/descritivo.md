@@ -483,6 +483,7 @@ Nenhuma etapa está concluída sem testes automáticos passando no CI e sem a ev
 
 - Nomes no código (classes, métodos, variáveis) em inglês, como no protótipo.
 - Comentários, documentação e mensagens de commit em português.
+- Commits, pull requests, issues e versões saem só no nome do autor do projeto: sem `Co-Authored-By` do Claude, sem “Generated with Claude Code” e sem outra menção à ferramenta como autora (pedido do Saulo em 29/12/2026).
 - Interface: nenhum texto fixo no código. Todo texto vem dos arquivos de idioma (`web/src/locales`, i18next; recursos .NET para mensagens do servidor). Português é o idioma de referência; inglês e espanhol são gerados com IA e revisados.
 - O idioma segue o navegador e pode ser trocado pelo usuário. Números e datas são formatados pelo idioma (vírgula ou ponto decimal); unidades de engenharia não mudam.
 - Termos técnicos consagrados (coil, holding register, HART, PV, LRV/URV) não são traduzidos.
@@ -542,6 +543,7 @@ Cada chat trabalha em uma etapa do Plano de Desenvolvimento por vez, respeita as
 - Abrir portas de rede além das definidas em Abertura pública e segurança.
 - Adicionar dependência com licença GPL ou comercial sem decisão registrada.
 - Marcar uma etapa como concluída com critério de validação não verificado.
+- Pôr o Claude como autor ou coautor em commit, pull request ou qualquer texto do GitHub, mesmo que a ferramenta sugira essa linha por padrão.
 
 **Ao terminar**
 
