@@ -6,8 +6,8 @@ O GrabCAD aceita [uso público não comercial com crédito ao autor e link do mo
 
 | Peça | Modelo | Autor | Endereço | Licença | Situação |
 | --- | --- | --- | --- | --- | --- |
-| Caldeira com tubulão | Arquivo do protótipo (objeto `GIB Linde.338`) | a informar | a informar | GrabCAD, uso não comercial | Refazer os tubos, manter a forma |
-| Bomba P-101 | Arquivo do protótipo (objeto `101.012`) | a informar | a informar | GrabCAD, uso não comercial | Limpa, com materiais novos em teste |
+| Caldeira com tubulão | GIB 30/57 Gas Boiler (no protótipo, objeto `GIB Linde.338`) | jostothu | [página](https://grabcad.com/library/gib-30-57-gas-boiler-1) | GrabCAD, uso não comercial | Refazer os tubos, manter a forma |
+| Bomba P-101 | Centrifugal Water Pump (no protótipo, objeto `101.012`) | SUBASH RAVI KUMAR S | [página](https://grabcad.com/library/centrifugal-water-pump-5) | GrabCAD, uso não comercial | Limpa, com materiais novos em teste |
 | Válvula borboleta FV-101 | Burkert Type 8802, DN50 Butterfly Valve with pneumatic controller and electric actuator (no protótipo, objeto `9000162780`) | Wizbitt | [página](https://grabcad.com/library/burkert-type-8802-dn50-butterfly-valve-with-pneumatic-controller-and-electric-actuator-1) | GrabCAD, uso não comercial | Limpa; falta tirar o logotipo e separar o disco |
 | Transmissores | Endress Hauser Deltabar S (no protótipo, objeto `Surface 844`) | Andrii K | [página](https://grabcad.com/library/endress-hauser-deltabar-s-1) | GrabCAD, uso não comercial | Limpo, com materiais novos em teste |
 | Painel elétrico com IHM | Industrial Electrical Panel / Painel Eletrico Industrial | Nicolas Mafra | [página](https://grabcad.com/library/industrial-electrical-panel-painel-eletrico-industrial-1) | GrabCAD, uso não comercial | Montado, com a porta aberta e tela própria; reduzido de 3,6 milhões para 85 mil triângulos |
@@ -23,7 +23,7 @@ O GrabCAD aceita [uso público não comercial com crédito ao autor e link do mo
 
 **Descartado:** [Water Heater Phase / Aşamalı Su Isıtıcı Skid Unit](https://grabcad.com/library/water-heater-phase-asamali-su-isitici-skid-unit-1), de onde sairiam as válvulas de controle e manuais. As sete peças do zip não têm geometria: o autor publicou só as imagens.
 
-Os arquivos foram convertidos por `tools/models/convert_cad.py`, que lê STEP, IGES e a malha guardada nos arquivos do SolidWorks e do Inventor. Autor e título vêm da página de cada modelo, vista em 28/12/2026. As peças que vieram do protótipo foram reconhecidas comparando o arquivo com as fotos da página; falta achar a caldeira e a bomba.
+Os arquivos foram convertidos por `tools/models/convert_cad.py`, que lê STEP, IGES e a malha guardada nos arquivos do SolidWorks e do Inventor. Autor e título vêm da página de cada modelo, vista em 28/12/2026. As peças que vieram do protótipo foram reconhecidas comparando o nome do arquivo e a forma com a página.
 
 ## Texturas
 
