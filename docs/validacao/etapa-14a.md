@@ -60,11 +60,12 @@ Quadros por segundo no PC de desenvolvimento, em 1920 × 1080: 60. A medida que 
 - **Babylon na página inicial:** ao juntar os módulos, uma função comum do Vite foi parar no pacote dele. Ela ficou num arquivo à parte, e o critério 4 confere.
 
 - **Qualidade automática presa na alta** (29/12/2026): com menos de 2 quadros por segundo, os quadros longos eram ignorados, e a cena nunca descia de qualidade. Agora três seguidos, ou menos de 15 quadros por segundo, levam direto à baixa.
+- **Cena que não abria sem os panoramas** (29/12/2026, achado no CI): se a imagem dos reflexos não chegava, a cena ficava em “carregando”. Agora ela abre com um reflexo cinza por igual.
 - **Página presa num computador lento** (29/12/2026, achado no CI): a cena redesenhava sem parar, e os botões não respondiam. Agora, com a pessoa parada e nada mudando à vista, ela não é desenhada; sem placa de vídeo, a suíte da cena caiu de 5,9 para 3,3 minutos.
 
 ## Testes
 
-Em 29/12/2026, com a placa de vídeo: `npm test`, 34 arquivos e 293 testes; `npm run lint`; os 7 testes de `scene.spec.ts`; e `dotnet test` do servidor, 63 testes. Todos passam. No CI, sem placa de vídeo, os testes que conferem andar, botões e avisos usam só o prédio do modelo (`web/e2e/lightModel.ts`), porque a planta inteira desenhada pela CPU prendia a página nos servidores mais lentos; o do carregamento usa o modelo inteiro.
+Em 29/12/2026, com a placa de vídeo: `npm test`, 34 arquivos e 293 testes; `npm run lint`; os 7 testes de `scene.spec.ts`; e `dotnet test` do servidor, 63 testes. Todos passam. No CI, sem placa de vídeo, os testes que conferem andar, botões e avisos usam só o prédio do modelo, sem os reflexos (`web/e2e/lightModel.ts`), porque a planta inteira desenhada pela CPU prendia a página nos servidores mais lentos; o do carregamento usa o modelo inteiro.
 
 Em 28/12/2026, com a maquete:
 

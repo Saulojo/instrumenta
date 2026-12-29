@@ -96,11 +96,16 @@ export function buildingOnly(file: Buffer): Buffer {
   return Buffer.concat([header, json, binaryHeader, ...chunks]);
 }
 
-/** Entrega à página o modelo só com o prédio, no lugar do que o servidor mandaria. */
+/**
+ * Entrega à página o modelo só com o prédio, no lugar do que o servidor mandaria, e sem os panoramas dos reflexos: filtrá-los
+ * pela CPU é o que mais demora ao abrir a cena, e ela abre sem eles.
+ */
 export async function serveBuildingOnly(page: Page): Promise<void> {
   const file = readFileSync(new URL('../../scenarios/caldeira/model.glb', import.meta.url));
   const body = buildingOnly(file);
   await page.route('**/api/scenarios/*/model/*.glb', (route) =>
     route.fulfill({ body, contentType: 'model/gltf-binary' }),
   );
+  // Com 404, o Babylon desiste na hora; com a rede cortada, tentaria de novo por alguns segundos.
+  await page.route('**/*.hdr', (route) => route.fulfill({ status: 404 }));
 }

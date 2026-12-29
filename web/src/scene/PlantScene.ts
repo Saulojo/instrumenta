@@ -5,6 +5,7 @@ import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import { HDRCubeTexture } from '@babylonjs/core/Materials/Textures/hdrCubeTexture';
+import { RawCubeTexture } from '@babylonjs/core/Materials/Textures/rawCubeTexture';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Scene } from '@babylonjs/core/scene';
 import { BakedLight, createToneTexture } from './bakedLight';
@@ -91,7 +92,7 @@ export class PlantScene {
   private dragging: number | null = null;
   private lastReport = '';
   private surfaces: Surface[] = [];
-  private platformPanorama: HDRCubeTexture | null = null;
+  private platformPanorama: BaseTexture | null = null;
   private chosenQuality: SceneQuality = loadQuality();
   private auto: AutoQuality | null = null;
   /** Luzes que piscam; com “reduzir movimento”, a lista fica vazia, e elas, acesas. */
@@ -271,15 +272,28 @@ export class PlantScene {
         // Só vale com a imagem já carregada: antes, o Babylon descarta o ajuste.
         panorama.lodGenerationScale = reflectionBlur;
       },
-      // Sem os reflexos (falha de rede), a cena abre assim mesmo.
       (message) => {
-        console.warn(message);
-        if (scene.environmentTexture === panorama) scene.environmentTexture = null;
-        if (this.platformPanorama === panorama) this.platformPanorama = null;
-        panorama.dispose();
+        console.warn(`Panorama dos reflexos: ${message ?? 'sem resposta'}`);
+        this.replacePanorama(panorama);
       },
     );
     return panorama;
+  }
+
+  /** Se um panorama não chega (falha de rede), a cena abre assim mesmo, com um reflexo cinza por igual no lugar dele. */
+  private replacePanorama(failed: HDRCubeTexture): void {
+    const { scene } = this;
+    if (scene.isDisposed) return;
+    const gray = new Uint8Array([128, 128, 128, 255]);
+    const plain = new RawCubeTexture(scene, Array<Uint8Array>(6).fill(gray), 1);
+    if (scene.environmentTexture === failed) scene.environmentTexture = plain;
+    if (this.platformPanorama === failed) this.platformPanorama = plain;
+    for (const material of scene.materials) {
+      if (material instanceof PBRMaterial && material.reflectionTexture === failed) {
+        material.reflectionTexture = plain;
+      }
+    }
+    failed.dispose();
   }
 
   /** As peças do alto refletem o que está em volta do tubulão: ganham uma cópia do material com outro panorama. */
