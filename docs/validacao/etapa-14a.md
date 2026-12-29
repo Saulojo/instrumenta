@@ -1,6 +1,6 @@
 # Validação — Etapa 14A: Base 3D
 
-> **Em validação.** Faltam o roteiro manual assinado pelo autor e o CI. Os números abaixo são de 29/12/2026, já com os modelos fiéis da 14B e o galpão moderno. Em 28/12/2026 o autor recusou a aparência da maquete: ela é toda refeita na 14B, que aproveita só a disposição, as vistas e a colisão. O 3D ainda não é a tela inicial: isso é a 14F (D103).
+> **Em validação.** Falta o roteiro manual, que é do autor. Pull request: [#24](https://github.com/Saulojo/instrumenta/pull/24). Os números abaixo são de 29/12/2026, já com os modelos fiéis da 14B e o galpão moderno. Em 28/12/2026 o autor recusou a aparência da maquete: ela é toda refeita na 14B, que aproveita só a disposição, as vistas e a colisão. O 3D ainda não é a tela inicial: isso é a 14F (D103).
 
 - Branch: `etapa-14a-base-3d`
 - Evidências: `docs/validacao/etapa-14a/` e `docs/validacao/img/etapa-14a-*.png`
@@ -60,6 +60,7 @@ Quadros por segundo no PC de desenvolvimento, em 1920 × 1080: 60. A medida que 
 - **Babylon na página inicial:** ao juntar os módulos, uma função comum do Vite foi parar no pacote dele. Ela ficou num arquivo à parte, e o critério 4 confere.
 
 - **Qualidade automática presa na alta** (29/12/2026): com menos de 2 quadros por segundo, os quadros longos eram ignorados, e a cena nunca descia de qualidade. Agora três seguidos, ou menos de 15 quadros por segundo, levam direto à baixa.
+- **Página presa num computador lento** (29/12/2026, achado no CI): a cena redesenhava sem parar, e os botões não respondiam. Agora, com a pessoa parada e nada mudando à vista, ela não é desenhada; sem placa de vídeo, a suíte da cena caiu de 5,9 para 3,3 minutos.
 
 ## Testes
 

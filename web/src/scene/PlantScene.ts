@@ -49,6 +49,10 @@ const mouseRadiansPerPixel = 0.0022;
 const normalFov = 0.86;
 const zoomFov = 0.27;
 const zoomSeconds = 0.09;
+/** Distância até onde uma luz que pisca, à vista, justifica desenhar de novo a cena parada. */
+const lampDistance = 7;
+/** Depois de uma mudança de qualidade ou de tamanho, desenha sem parar por este tempo: texturas e shaders ainda chegam. */
+const refreshSeconds = 1.5;
 const dragRadiansPerPixel = 0.004;
 const keyRadiansPerSecond = 1.7;
 /** Teclas de andar e de olhar, pela posição no teclado (valem em qualquer idioma de teclado). */
@@ -93,6 +97,10 @@ export class PlantScene {
   /** Luzes que piscam; com “reduzir movimento”, a lista fica vazia, e elas, acesas. */
   private lamps: Lamp[] = [];
   private seconds = 0;
+  /** O que o último quadro mostrou: igual, ele não é desenhado de novo. */
+  private shown = '';
+  private refreshUntil = refreshSeconds;
+  private drew = false;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     configureDecoders();
@@ -153,7 +161,8 @@ export class PlantScene {
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       this.lamps = model.visible.flatMap((mesh) => {
         const kind = lampKind(mesh.name);
-        return kind ? [{ kind, mesh }] : [];
+        const center = mesh.getBoundingInfo().boundingBox.centerWorld;
+        return kind ? [{ kind, mesh, center }] : [];
       });
     }
     this.surfaces = this.scene.materials
@@ -186,6 +195,7 @@ export class PlantScene {
   setMode(mode: CameraMode): void {
     if (mode === 'orbit' && this.mode !== 'orbit') this.orbitAroundView();
     this.mode = mode;
+    this.refreshUntil = this.seconds + refreshSeconds;
     this.keys.clear();
     if (mode === 'orbit') {
       if (document.pointerLockElement === this.canvas) document.exitPointerLock();
@@ -310,12 +320,14 @@ export class PlantScene {
       for (const { material } of this.surfaces) material.freeze();
     });
     this.canvas.dataset.quality = level;
+    this.refreshUntil = this.seconds + refreshSeconds;
   }
 
   /** Só desenha com a aba à vista: escondida, a cena não gasta CPU nem placa de vídeo. */
   private updateLoop(): void {
     this.engine.stopRenderLoop();
     this.keys.clear();
+    this.refreshUntil = this.seconds + refreshSeconds;
     if (document.visibilityState === 'visible' && this.model) {
       this.engine.runRenderLoop(() => this.frame());
     }
@@ -337,11 +349,37 @@ export class PlantScene {
       this.placeWalkCamera();
     }
     this.seconds += seconds;
+    // O tempo deste quadro é o que o anterior levou: só conta se ele foi desenhado.
+    const lower = this.drew ? this.auto?.frame(seconds) : null;
     blinkLamps(this.lamps, this.seconds);
-    this.scene.render();
+    this.drew = this.changed();
+    if (this.drew) this.scene.render();
     this.report();
-    const lower = this.auto?.frame(seconds);
     if (lower) this.applyQuality(lower);
+  }
+
+  /**
+   * Se o quadro sairia diferente do último. Com a pessoa parada e nada mudando, a cena não é desenhada: a placa descansa,
+   * e a página responde na hora mesmo num computador lento.
+   */
+  private changed(): boolean {
+    const { engine, walkCamera: camera } = this;
+    const { x, y, z } = camera.position;
+    const lamps = this.lamps
+      .filter(
+        ({ mesh, center }) =>
+          Vector3.Distance(center, camera.position) < lampDistance && camera.isInFrustum(mesh),
+      )
+      .map(({ mesh }) => mesh.isVisible)
+      .join();
+    const size = `${engine.getRenderWidth()} ${engine.getRenderHeight()}`;
+    const view = [x, y, z, this.walker.yaw, this.pitch, camera.fov].map((v) => v.toFixed(4));
+    const now = `${size} ${view.join(' ')} ${lamps}`;
+    const same = now === this.shown;
+    if (!this.shown.startsWith(`${size} `)) this.refreshUntil = this.seconds + refreshSeconds;
+    this.shown = now;
+    // Girando em volta, quem move a câmera é o próprio Babylon, ao desenhar.
+    return this.mode === 'orbit' || this.seconds < this.refreshUntil || !same;
   }
 
   /** Gancho de depuração dos testes: onde a pessoa está, em metros, nos atributos do canvas. */

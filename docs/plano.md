@@ -706,13 +706,13 @@ Ao fim da Fase 3, a caldeira tem modelo realista, aparece em 3D e em VR, mostra 
 
 **Validação**
 
-- [ ] O roteiro gera o mesmo `model.glb` duas vezes a partir do mesmo `.blend`; um teste confere nomes, tamanho e triângulos.
-- [ ] Inventário registrado, com a autoria de cada modelo confirmada pelo autor.
-- [ ] Primeiro carregamento em até 10 s numa conexão de 50 Mbit/s; recarregamento em até 3 s (cache).
-- [ ] As páginas sem 3D não baixam o Babylon, e o 3D não faz nenhuma requisição a outro domínio (teste automático).
-- [ ] Não é possível atravessar equipamentos nem cair do piso (teste automático com percursos fixos e roteiro manual registrado).
-- [ ] Em tela cheia, um pedido de pareamento e um alarme aparecem e podem ser respondidos.
-- [ ] Sem WebGL, a planta abre em 2D com aviso; trocar entre 2D e 3D 20 vezes não acumula memória.
+- [x] O roteiro gera o mesmo `model.glb` duas vezes a partir do mesmo `.blend`; um teste confere nomes, tamanho e triângulos.
+- [x] Inventário registrado, com a autoria de cada modelo confirmada pelo autor.
+- [x] Primeiro carregamento em até 10 s numa conexão de 50 Mbit/s; recarregamento em até 3 s (cache).
+- [x] As páginas sem 3D não baixam o Babylon, e o 3D não faz nenhuma requisição a outro domínio (teste automático).
+- [ ] Não é possível atravessar equipamentos nem cair do piso (teste automático com percursos fixos e roteiro manual registrado). *(29/12/2026: o teste automático passa; falta o autor registrar o roteiro manual.)*
+- [x] Em tela cheia, um pedido de pareamento e um alarme aparecem e podem ser respondidos.
+- [x] Sem WebGL, a planta abre em 2D com aviso; trocar entre 2D e 3D 20 vezes não acumula memória.
 
 #### Etapa 14B — Modelos fiéis
 

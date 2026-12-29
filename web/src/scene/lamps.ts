@@ -1,3 +1,4 @@
+import type { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 
 /** Luzes que piscam no quadro: o fim do nome da malha no modelo (`…_led_run`). */
@@ -6,7 +7,9 @@ export type LampKind = (typeof kinds)[number];
 
 export interface Lamp {
   kind: LampKind;
-  mesh: Pick<AbstractMesh, 'isVisible'>;
+  mesh: AbstractMesh;
+  /** Onde ela fica, em metros. */
+  center: Vector3;
 }
 
 /** Tipo da luz pelo nome da malha; nulo no que não pisca. */
@@ -31,6 +34,9 @@ export function lampLit(kind: LampKind, seconds: number): boolean {
 }
 
 /** Mostra e esconde a parte acesa; por baixo dela, o modelo tem a luz apagada. */
-export function blinkLamps(lamps: readonly Lamp[], seconds: number): void {
+export function blinkLamps(
+  lamps: readonly { kind: LampKind; mesh: Pick<AbstractMesh, 'isVisible'> }[],
+  seconds: number,
+): void {
   for (const { kind, mesh } of lamps) mesh.isVisible = lampLit(kind, seconds);
 }

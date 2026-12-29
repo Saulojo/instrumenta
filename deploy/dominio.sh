@@ -43,7 +43,12 @@ done
 caddy validate --config "$novo" --adapter caddyfile
 install -m 644 "$novo" /etc/caddy/Caddyfile
 systemctl enable caddy
-systemctl reload-or-restart caddy
+# Recém-instalado, o Caddy às vezes recusa a recarga (visto no CI em 29/12/2026, uma vez sim, outra não, com o mesmo
+# pacote). O arquivo já foi validado: mostra o motivo e reinicia. Se o reinício falhar, a instalação para aqui.
+if ! systemctl reload-or-restart caddy; then
+  journalctl -u caddy --no-pager -n 20
+  systemctl restart caddy
+fi
 
 echo "== Endereço do site no servidor"
 antes="$(sha256sum "$ambiente")"
