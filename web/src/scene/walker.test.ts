@@ -73,6 +73,9 @@ function walk(from: Vector3, to: Vector3, seconds: number, input = ahead): Vecto
   return walker.feet;
 }
 
+// Milhares de passos com colisão: num computador lento (CI), um percurso passa dos 5 s do padrão.
+vi.setConfig({ testTimeout: 30_000 });
+
 beforeAll(async () => {
   // O arquivo do decodificador é um script de navegador: roda aqui como lá e deixa a variável global dele.
   const script = createRequire(import.meta.url).resolve(

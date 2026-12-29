@@ -164,6 +164,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Autoria só do autor do projeto (descritivo, Convenções). Fica neste job porque a proteção da main exige que ele passe.
+      - name: Commits e pull request sem autoria de IA
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: bash .github/scripts/autoria.sh
+
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
