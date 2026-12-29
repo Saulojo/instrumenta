@@ -184,6 +184,70 @@ def flame():
     img.filter(ImageFilter.GaussianBlur(1.3)).save(OUT / "chama.png")
 
 
+def write(d, x, y, value, size, fill="#17191B", anchor="mm"):
+    d.text((x, y), value, font=ImageFont.truetype(str(FONT), size), fill=fill, anchor=anchor)
+
+
+def level_scale():
+    """Régua do visor de nível, de 0,30 a 0,90 m: faixa normal em verde, e os níveis de LSLL-101 e LSHH-101 em vermelho."""
+    w, h = 256, 3100
+    img = Image.new("RGB", (w, h), "#F3F2EC")
+    d = ImageDraw.Draw(img)
+    meter = h / 0.63
+
+    def at(level):
+        return h / 2 - (level - 0.6) * meter
+
+    d.rectangle([0, at(0.65), 46, at(0.55)], fill="#2E7D3A")
+    d.rectangle([0, at(0.90), 46, at(0.85)], fill="#B3261E")
+    d.rectangle([0, at(0.35), 46, at(0.30)], fill="#B3261E")
+    for k in range(61):
+        level = 0.30 + k / 100
+        size, width = (120, 15) if k % 10 == 0 else (84, 9) if k % 5 == 0 else (52, 5)
+        d.line([(w, at(level)), (w - size, at(level))], fill="#17191B", width=width)
+    for k in range(3, 10):
+        y = min(max(at(k / 10) - (62 if k == 3 else -62 if k == 9 else 0), 60), h - 60)
+        write(d, 52, y, f"{k / 10:.1f}".replace(".", ","), 92 if k in (3, 9) else 84, anchor="lm")
+    write(d, 100, at(0.75), "m", 80)
+    img.save(OUT / "regua_nivel.png")
+
+
+def burner_plate():
+    img = Image.new("RGB", (1000, 652), "#B9BDBE")
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([14, 14, 986, 638], 30, outline="#2A2D2F", width=8)
+    for x in (48, 952):
+        for y in (48, 604):
+            d.ellipse([x - 15, y - 15, x + 15, y + 15], fill="#6E7375", outline="#3A3D3F", width=4)
+    d.rectangle([80, 90, 920, 200], fill="#1D3F73")
+    write(d, 500, 145, "QUEIMADOR A GÁS", 76, "#F2F2EE")
+    for k, (name, value) in enumerate((("TAG", "Q-101"), ("COMBUSTÍVEL", "GÁS NATURAL"), ("REGULAGEM", "CONTÍNUA, PELA FV-102"), ("BLOQUEIO", "HV-104"))):
+        y = 262 + k * 92
+        write(d, 90, y, name, 42, "#3A3D3F", "lm")
+        write(d, 385, y, value, 48, "#101214", "lm")
+        d.line([(90, y + 44), (910, y + 44)], fill="#7E8385", width=3)
+    img.save(OUT / "plaqueta_queimador.png")
+
+
+def hot_surface():
+    """Aviso de superfície quente: triângulo amarelo com as ondas de calor."""
+    n = 512
+    img = Image.new("RGB", (n, n), "#E9B417")
+    d = ImageDraw.Draw(img)
+    d.rectangle([8, 8, n - 8, n - 8], outline="#111315", width=10)
+    d.polygon([(256, 54), (456, 390), (56, 390)], fill="#111315")
+    d.polygon([(256, 108), (412, 368), (100, 368)], fill="#F2C21C")
+    for x in (206, 256, 306):
+        points = [(x + 13 * math.sin(k / 24 * 2 * math.pi * 1.5), 300 - k * 4.4) for k in range(25)]
+        d.line(points, fill="#111315", width=13, joint="curve")
+    d.rectangle([172, 318, 340, 336], fill="#111315")
+    write(d, 256, 446, "SUPERFÍCIE QUENTE", 46)
+    img.save(OUT / "aviso_quente.png")
+
+
+level_scale()
+burner_plate()
+hot_surface()
 dial()
 air_gauge()
 screen()

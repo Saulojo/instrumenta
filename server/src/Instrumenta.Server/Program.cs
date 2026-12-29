@@ -56,6 +56,6 @@ app.MapAccountApi(accounts);
 
 // Rotas /api desconhecidas devolvem 404; o resto cai na página do web (SPA).
 app.MapFallback("/api/{**path}", () => Results.NotFound());
-app.MapFallbackToFile("index.html");
+app.MapFallbackToFile("index.html", ImmutableFiles.Options);
 
 app.Run();

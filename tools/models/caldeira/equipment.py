@@ -26,10 +26,10 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 M = {
     "ferro": paint("ferro_cinza", "#5C6468", 0.5, wear=0.7, contrast=1.3, rough=0.05, strength=1.2),
     "aco_fundido": bare("aco_fundido", "#8E9190", 0.8, 0.46, 0.35, contrast=0.4, strength=0.3),
-    "atuador": paint("tinta_atuador", "#2C6A54", 0.7, wear=0.5, contrast=0.9),
+    "atuador": bare("tinta_atuador", "#2A6650", 0.0, 0.4, 0.8, contrast=0.12, strength=0.04),
     "preto": paint("tinta_preta", "#23272A", 0.6, wear=0.7, contrast=1.2, rough=0.05),
     "grafite": paint("tinta_grafite", "#454C52", 0.8, wear=0.6, contrast=1.0),
-    "azul_queimador": paint("tinta_queimador", "#3D617E", 1.2, wear=0.55, contrast=0.9, rough=0.08),
+    "azul_queimador": bare("tinta_queimador", "#2C567A", 0.0, 0.34, 1.2, contrast=0.10, strength=0.03),
     "vermelho": paint("tinta_volante", "#9C1F19", 0.4, wear=0.8, contrast=0.9),
     "laranja": paint("tinta_laranja", "#C9640F", 0.5, wear=0.2, contrast=0.6),
     "amarelo": paint("tinta_alavanca", "#D2A017", 0.4, wear=0.6, contrast=0.8),

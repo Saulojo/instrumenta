@@ -112,7 +112,7 @@ for name, budget in (("P-101_conjunto", 28000), ("FV-101_conjunto", 45000), ("FT
     box_uv(o)
 
 # --- Uma peça por conjunto, e à parte o que se move, brilha ou é transparente ------------------------------------
-KEEP = r"(?!(?:.*_)?(?:ponteiro|volante|haste|agua|vidro|mostrador|fundo|tela|led\w*)$)"
+KEEP = r"(?!(?:.*_)?(?:ponteiro|volante|haste|agua|vidro|mostrador|fundo|regua|tela|led\w*)$)"
 GROUPS = [(rf"{tag}_", f"{tag}_corpo") for tag in ("HV-101", "HV-102", "HV-103", "HV-104", "FV-102", "FV-103", "PSV-101", "GT-101", "LG-101", "PSH-101", "LSLL-101", "LSHH-101", "PI-101")]
 GROUPS += [("Q-101_queimador", "Q-101_queimador"), ("PAINEL_caixa", "PAINEL_caixa"), ("PAINEL_eletrodutos", "PAINEL_eletrodutos"), ("PAINEL_porta", "PAINEL_porta"), ("PLAQUETA_", "PLAQUETAS_texto")]
 for prefix, name in GROUPS:

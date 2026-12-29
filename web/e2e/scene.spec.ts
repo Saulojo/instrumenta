@@ -36,6 +36,14 @@ test('o Babylon só é baixado com a cena, e nada vem de outro domínio', async 
     return protocol.startsWith('http') && host !== new URL(page.url()).host;
   });
   expect(outside).toEqual([]);
+
+  // Depois de uma atualização, quem já abriu o site recebe o código novo: a página é conferida a cada visita, e só o que
+  // tem o conteúdo no endereço fica guardado sem perguntar.
+  const cacheOf = async (url: string) =>
+    (await page.request.get(url)).headers()['cache-control'] ?? '';
+  for (const path of ['/', '/scenarios']) expect(await cacheOf(path)).toBe('no-cache');
+  const script = requests.find((url) => /\/assets\/.*\.js$/.test(url)) ?? '';
+  expect(await cacheOf(script)).toContain('immutable');
 });
 
 test('a 50 Mbit/s, a cena abre em até 10 s, e em até 3 s com o cache', async ({

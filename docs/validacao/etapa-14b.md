@@ -49,6 +49,16 @@ O autor andou pela cena em 28/12/2026 e apontou 13 defeitos. Todos foram corrigi
 ![Peças apontadas, com o zoom da cena](img/etapa-14b-perto-1.jpg)
 ![Outros pontos, de perto](img/etapa-14b-perto-2.jpg)
 
+Na volta seguinte, o autor apontou mais três pontos:
+
+| Defeito | Correção |
+| --- | --- |
+| Listras na FV-102 e no queimador | Vinham de uma textura fina já retirada do código: o navegador do autor usava a página antiga. O servidor agora manda conferir a página inicial a cada visita (`no-cache`), com teste em `scene.spec.ts` |
+| Pintura do queimador e da FV-102 com bolhas de chapa velha | Pintura lisa; o queimador ganhou plaqueta de dados e aviso de superfície quente |
+| Medidor de nível difícil de achar | A água do LG-101 estava 1,6 cm fora da fenda. Foi centrada, com iluminador atrás e régua de 0,30 a 0,90 m ao lado |
+
+![FV-102, queimador e visor de nível](img/etapa-14b-perto-3.jpg)
+
 ## Critérios
 
 | Critério | Como foi verificado | Resultado |

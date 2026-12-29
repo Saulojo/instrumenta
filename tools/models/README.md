@@ -35,6 +35,7 @@ A planta é aprovada primeiro em render. Medidas de norma e texturas de foto; o 
 | `cad_mesh.py` | Reduz a malha do CAD e copia as normais da peça original, para as faces planas continuarem planas. |
 | `caldeira/equipment.py` | Separa, reduz e pinta o CAD convertido: uma coleção por equipamento. |
 | `caldeira/plant.py` | Monta a planta: galpão, equipamentos, chaparia da caldeira e plaquetas. |
+| `caldeira/details.py` | Régua, água e iluminador do visor de nível, e as plaquetas do queimador. |
 | `render_equipment.py` | Foto de estúdio de um equipamento. |
 | `render_view.py` | Renderiza uma vista da planta montada. |
 

@@ -13,6 +13,7 @@ from mathutils import Matrix, Vector
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from caldeira.details import add_details  # noqa: E402
 from kit import Part  # noqa: E402
 from surfaces import bare, paint, picture, plain  # noqa: E402
 
@@ -24,8 +25,6 @@ CLAD = paint("chapa_caldeira", "#8E9BA3", 2.0, "container_side", 0.35, contrast=
 TRIM = paint("arremate_caldeira", "#33444F", 1.6, wear=0.5, contrast=1.0)
 INOX = bare("inox_plaqueta", "#B9BCBC", 1.0, 0.3, 0.3, contrast=0.4, strength=0.06)
 INK = plain("gravacao", "#111315", 0.6)
-WHITE = plain("fundo_visor", "#E4E7E4", 0.4)
-BLUE = plain("agua_do_visor", "#3E8FB5", 0.08)
 FIRE = picture("chama_fornalha", WORK / "chama.png", 0.2, emission=2.0)
 
 # os equipamentos ficam ao lado do galpão aberto: na pasta da versão de render ou na do site
@@ -376,12 +375,7 @@ for s in (-1, 1):
     z = 3.57 + 0.6 + s * 0.392 * 1.2 * 0.98
     top.rod((HEAD, -0.42, z), (2.485, -0.42, z), 0.0135, GALV, 16)
     top.lathe((HEAD + 0.075, -0.42, z), (1, 0, 0), [(0, 0.035), (0.03, 0.035), (0.03, 0.0135)], GALV, 6)
-glass = Part("LG-101_fundo")
-glass.box((2.47 + 0.1185 * 1.2, -0.42, 3.57 + 0.6), (0.002, 0.024, 0.60), WHITE)
-glass.build()
-water = Part("LG-101_agua")  # a altura muda com o nível na 14C: escala em Z a partir da origem, que é 0,30 m
-water.box((2.47 + 0.1205 * 1.2, -0.42, 3.57 + 0.45), (0.003, 0.022, 0.30), BLUE)
-water.build(origin=(2.47 + 0.1205 * 1.2, -0.42, 3.57 + 0.30))
+add_details(INOX, BOLT)
 for tag, y, level in (("LSLL-101", 0.10, 0.30), ("LSHH-101", 0.34, 0.90)):
     place("CHAVE_NIVEL", tag, (2.62, y, 3.57 + level - 0.09), -90, 1.15)
     for dz in (0.03, 0.09):
@@ -446,7 +440,7 @@ TAGS = {
     "TB-101": (0.0, -1.043, 3.3, None), "Q-101": (0.55, -1.043, 3.05, None), "PSV-101": (-0.35, -0.142, 5.33, None), "PI-101": (px, py - 0.013, 5.27, None), "PSH-101": (px + 0.35, py - 0.013, 5.16, None),
     "LT-101": (3.05, 0.587, 4.25, None), "PT-101": (3.05, 1.137, 4.25, None),
 }
-SIDE = {"LG-101": (2.60, -0.535, 4.17), "LSLL-101": (2.689, 0.10, 3.86), "LSHH-101": (2.689, 0.34, 4.46)}  # viradas para a plataforma lateral
+SIDE = {"LG-101": (2.657, -0.512, 4.53), "LSLL-101": (2.689, 0.10, 3.86), "LSHH-101": (2.689, 0.34, 4.46)}  # viradas para a plataforma lateral
 plates = Part("PLAQUETAS_chapa")
 big = {"TB-101": 2.6, "Q-101": 2.6}
 
