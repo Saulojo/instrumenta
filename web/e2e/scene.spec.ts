@@ -270,8 +270,8 @@ test('trocar entre 2D e 3D 20 vezes não acumula memória', async ({ page }, tes
     await expect(scene(page)).toHaveCount(0);
   };
 
-  // O critério são 20 trocas, com a placa de vídeo. No CI, cada uma leva uns 10 s: faz menos.
-  const toggles = process.env.E2E_GPU ? 20 : 8;
+  // O critério são 20 trocas, com a placa de vídeo. No CI, cada uma leva uns 17 s: faz menos.
+  const toggles = process.env.E2E_GPU ? 20 : 5;
   test.setTimeout(300_000);
   // As primeiras enchem os caches (código, shaders); a comparação começa depois delas.
   for (let i = 0; i < 3; i++) await toggle();

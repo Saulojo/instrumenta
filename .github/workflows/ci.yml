@@ -215,7 +215,8 @@ jobs:
     # critério de validação da etapa.
     name: Ponta a ponta (Playwright)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # A cena 3D é desenhada pela CPU aqui e leva uns 6 minutos; num runner lento, o dobro.
+    timeout-minutes: 25
     defaults:
       run:
         working-directory: web
