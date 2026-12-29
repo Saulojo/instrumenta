@@ -51,7 +51,7 @@ Na VM, o servidor e o banco são temporários, só no loopback (`etapa-12b/medir
 
 A CPU com 30 alunos, meta da Etapa 12 (abaixo de 50% de um núcleo), ficou em 37,2% na aula de 20 minutos. Na rodada curta deu 68,9%, medidos nos primeiros 26 s de um servidor recém-iniciado, antes da compactação: o mesmo efeito visto na Etapa 12 (54,6% ao subir, 35% depois).
 
-CI: [rodada 52371970716](https://github.com/Saulojo/instrumenta/actions/runs/52371970716) (commit `e4a6771`, o do pacote publicado), verde em todos os jobs.
+CI: [rodada 52371970716](https://github.com/Saulojo/instrumenta/actions/runs/52371970716) (commit `eb69b3b`, o do pacote publicado), verde em todos os jobs.
 
 | Suíte (PC, 28/12/2026) | Resultado |
 | --- | --- |
@@ -66,10 +66,10 @@ Em 28/12/2026, com o pacote do CI (`instrumenta-0.1.0-e4a67715-linux-x64`, SHA-2
 
 | Passo | Resultado |
 | --- | --- |
-| `atualizar.sh`, da `eef246c7` para a `e4a67715` | Cerca de 1 s fora do ar |
+| `atualizar.sh`, da `f0c280f4` para a `eb69b3b1` | Cerca de 1 s fora do ar |
 | Compactação, 2 minutos depois de subir | 21 ensaios em 8,5 s, de 122,0 para 23,3 MB (19,1%); 21 hashes iguais |
-| `descompactar-ensaios.sh` e `voltar.sh`, para a `eef246c7` | Cerca de 4 s do começo ao serviço no ar; 21 hashes iguais, com o tamanho, a data, o dono e a permissão de antes |
-| `voltar.sh` de novo, para a `e4a67715` | No ar em cerca de 2 s |
+| `descompactar-ensaios.sh` e `voltar.sh`, para a `f0c280f4` | Cerca de 4 s do começo ao serviço no ar; 21 hashes iguais, com o tamanho, a data, o dono e a permissão de antes |
+| `voltar.sh` de novo, para a `eb69b3b1` | No ar em cerca de 2 s |
 | Segunda compactação | 21 hashes iguais; nenhum aviso ou erro no log; nenhum reinício inesperado |
 
 Na versão anterior, a conferência foi dos arquivos no disco; nenhum ensaio foi baixado pelo site enquanto ela esteve no ar.

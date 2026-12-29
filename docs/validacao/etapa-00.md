@@ -88,14 +88,14 @@ Num clone novo da branch, seguindo o README: `npm run build` em `web/` e `dotnet
 
 ```text
 $ curl http://localhost:5080/api/health
-{"version":"0.1.0+d394afab1425e8f00267c7efc04221505d5a5404","serverTimeUtc":"2026-11-11T18:03:47.4004099+00:00"}
+{"version":"0.1.0+593c6ba10508eea50b5d9a1c7b6d58b8b6f58359","serverTimeUtc":"2026-11-11T18:03:47.4004099+00:00"}
 GET /        -> 200 (index.html do build)
 GET /api/x   -> 404
 ```
 
 ![Página inicial mostrando a versão e a hora do servidor](img/etapa-00-pagina-health.jpg)
 
-A versão `0.1.0+d394afa…` é a `Version` do `Directory.Build.props` mais o commit da build. A hora aparece formatada em pt-BR, no fuso do navegador.
+A versão `0.1.0+593c6ba…` é a `Version` do `Directory.Build.props` mais o commit da build. A hora aparece formatada em pt-BR, no fuso do navegador.
 
 ## 4. Texto fixo faz o lint falhar
 
@@ -123,11 +123,11 @@ Execuções do workflow `CI` no PR #1 (evento `pull_request`):
 
 | Commit | O que mudou | Execução | .NET | Web | Integração | Resultado |
 | --- | --- | --- | --- | --- | --- | --- |
-| `d394afa` | Partes A, B e C | [43074984572](https://github.com/Saulojo/industrialsim-web/actions/runs/43074984572) | ✅ | ✅ | ✅ | 🟢 verde |
-| `be1928a` | Teste quebrado de propósito (`"1.2.3"` → `"9.9.9"` no JSON esperado) | [43075329198](https://github.com/Saulojo/industrialsim-web/actions/runs/43075329198) | ❌ | ✅ | ⏭️ pulado | 🔴 vermelho |
-| `5e35ef7` | Revert do teste quebrado + esta validação | [43076136015](https://github.com/Saulojo/industrialsim-web/actions/runs/43076136015) | ✅ | ✅ | ✅ | 🟢 verde |
+| `593c6ba` | Partes A, B e C | [43074984572](https://github.com/Saulojo/industrialsim-web/actions/runs/43074984572) | ✅ | ✅ | ✅ | 🟢 verde |
+| `948ec42` | Teste quebrado de propósito (`"1.2.3"` → `"9.9.9"` no JSON esperado) | [43075329198](https://github.com/Saulojo/industrialsim-web/actions/runs/43075329198) | ❌ | ✅ | ⏭️ pulado | 🔴 vermelho |
+| `a150a19` | Revert do teste quebrado + esta validação | [43076136015](https://github.com/Saulojo/industrialsim-web/actions/runs/43076136015) | ✅ | ✅ | ✅ | 🟢 verde |
 
-O evento `push` gerou execuções paralelas com o mesmo resultado (ex.: [43075321717](https://github.com/Saulojo/industrialsim-web/actions/runs/43075321717), vermelha, para `be1928a`).
+O evento `push` gerou execuções paralelas com o mesmo resultado (ex.: [43075321717](https://github.com/Saulojo/industrialsim-web/actions/runs/43075321717), vermelha, para `948ec42`).
 
 Falha registrada no CI com o teste quebrado:
 
@@ -141,7 +141,7 @@ IndustrialSim.Contracts.Tests.dll (net10.0|x64) failed with 1 error(s)
   failed: 1
 ```
 
-O revert (`07f9258`) devolve o código exatamente ao estado de `d394afa`: `git diff d394afa 07f9258 -- server` fica vazio.
+O revert (`8252f15`) devolve o código exatamente ao estado de `593c6ba`: `git diff 593c6ba 8252f15 -- server` fica vazio.
 
 Na execução verde final, o job de integração subiu o servidor no runner Linux e conferiu a API e a página:
 
