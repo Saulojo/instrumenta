@@ -6,8 +6,9 @@ export const sceneQualities: readonly SceneQuality[] = ['auto', 'high', 'medium'
 export const qualityStorageKey = 'instrumenta:scene-quality';
 
 export interface QualitySettings {
-  /** Pontos desenhados por ponto da tela, no máximo. */
+  /** Pontos desenhados por ponto da tela, no máximo e no mínimo: acima de 1, as letras pequenas ficam mais nítidas. */
   pixelRatio: number;
+  minimumRatio: number;
   /** Nitidez das texturas vistas de lado. */
   anisotropy: number;
   /** Relevo das fotos (riscos, juntas, ferrugem) no reflexo. */
@@ -17,9 +18,9 @@ export interface QualitySettings {
 }
 
 export const qualitySettings: Record<QualityLevel, QualitySettings> = {
-  high: { pixelRatio: 1.5, anisotropy: 8, normalMaps: true, relief: true },
-  medium: { pixelRatio: 1, anisotropy: 4, normalMaps: true, relief: false },
-  low: { pixelRatio: 0.7, anisotropy: 1, normalMaps: false, relief: false },
+  high: { pixelRatio: 1.5, minimumRatio: 1.4, anisotropy: 16, normalMaps: true, relief: true },
+  medium: { pixelRatio: 1, minimumRatio: 1, anisotropy: 8, normalMaps: true, relief: false },
+  low: { pixelRatio: 0.7, minimumRatio: 0.7, anisotropy: 1, normalMaps: false, relief: false },
 };
 
 const order: readonly QualityLevel[] = ['high', 'medium', 'low'];

@@ -41,9 +41,12 @@ const platformHeight = 3.3;
 const reflectionBlur = 0.55;
 const maxPitch = (Math.PI / 180) * 85;
 const mouseRadiansPerPixel = 0.0022;
-/** Abertura da câmera ao andar e com o zoom, que aproxima umas quatro vezes, para ler um mostrador de longe. */
-const normalFov = 1.05;
-const zoomFov = 0.29;
+/**
+ * Abertura da câmera ao andar: mais fechada que o costume dos jogos, para plaquetas e mostradores ficarem maiores na tela.
+ * O zoom aproxima mais umas três vezes.
+ */
+const normalFov = 0.86;
+const zoomFov = 0.27;
 const zoomSeconds = 0.09;
 const dragRadiansPerPixel = 0.004;
 const keyRadiansPerSecond = 1.7;
@@ -282,7 +285,7 @@ export class PlantScene {
     const settings = qualitySettings[level];
     const ratio = window.devicePixelRatio || 1;
     this.engine.setHardwareScalingLevel(
-      1 / (settings.pixelRatio < 1 ? settings.pixelRatio : Math.min(ratio, settings.pixelRatio)),
+      1 / Math.min(Math.max(ratio, settings.minimumRatio), settings.pixelRatio),
     );
     for (const texture of this.scene.textures) {
       texture.anisotropicFilteringLevel = settings.anisotropy;

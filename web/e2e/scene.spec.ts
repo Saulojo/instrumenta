@@ -170,7 +170,7 @@ test('anda pelo teclado, vai a um equipamento e troca a câmera', async ({ page 
   // Z aproxima enquanto apertado, para ler um mostrador.
   const zoom = async () => Number(await canvas(page).getAttribute('data-zoom'));
   await page.keyboard.down('KeyZ');
-  await expect.poll(zoom).toBeGreaterThan(3.5);
+  await expect.poll(zoom).toBeGreaterThan(3);
   await page.keyboard.up('KeyZ');
   await expect.poll(zoom).toBeLessThan(1.1);
   await page.keyboard.press('Space');
