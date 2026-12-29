@@ -29,6 +29,7 @@ O que vai substituir a maquete, aprovado primeiro em render. Medidas de norma e 
 | `kit.py` | Tubos com curva de raio longo, flanges com junta e parafusos, isolamento, perfis laminados; UV em metros. |
 | `surfaces.py` | Materiais: a foto com a cor da tinta trocada, em três imagens (cor, normal e oclusão/rugosidade/metal). |
 | `caldeira/hall.py` | Galpão, plataforma, tubulação e instalações. |
+| `convert_cad.py` | Converte CAD baixado (STEP, IGES, SolidWorks, Inventor) em `.glb`, com `uv run convert_cad.py entrada saida.glb`. Montagem do SolidWorks: `--parts pasta-das-pecas`. Testes em `test_convert_cad.py`. |
 | `clean_parts.py`, `clean_boiler.py` | Limpam o CAD da bomba, da válvula, do transmissor e da caldeira. |
 | `render_view.py` | Junta tudo e renderiza uma vista. |
 
