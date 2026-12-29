@@ -10,19 +10,20 @@ O GrabCAD aceita [uso público não comercial com crédito ao autor e link do mo
 | Bomba P-101 | Arquivo do protótipo (objeto `101.012`) | a informar | a informar | GrabCAD, uso não comercial | Limpa, com materiais novos em teste |
 | Válvula borboleta FV-101 | Arquivo do protótipo (objeto `9000162780`) | a informar | a informar | GrabCAD, uso não comercial | Limpa; falta tirar o logotipo e separar o disco |
 | Transmissores | Arquivo do protótipo (objeto `Surface 844`) | a informar | a informar | GrabCAD, uso não comercial | Limpo, com materiais novos em teste |
-| Painel elétrico com IHM | Industrial Electrical Panel / Painel Eletrico Industrial | Nicolas Mafra | [página](https://grabcad.com/library/industrial-electrical-panel-painel-eletrico-industrial-1) | GrabCAD, uso não comercial | Convertido: 92 peças separadas, com a porta aberta. Trocar as marcas; 3,6 milhões de triângulos, a reduzir |
-| Queimador Q-101 | Riello RS 28/38/50 gas burner | Leo Ho | [página](https://grabcad.com/library/riello-rs-28-38-50-gas-burner-1) | GrabCAD, uso não comercial | Convertido. Tirar a marca |
-| Válvula de alívio PSV-101 | PRESSURE RELIEF VALVE | Steve Montero | [página](https://grabcad.com/library/pressure-relief-valve-7) | GrabCAD, uso não comercial | Convertido. Acrescentar a alavanca de teste |
-| Visor de nível LG-101 | Glass Gauge Level Configurations | Daniel Roberts | [página](https://grabcad.com/library/glass-gauge-level-configurations-1) | GrabCAD, uso não comercial | Convertido. Alongar para 0,30 a 0,90 m e pôr a água |
-| Pressostato PSH-101 | Pressostato Danfoss KP36 | Alessio Alberghini | [página](https://grabcad.com/library/pressostato-danfoss-kp36-1) | GrabCAD, uso não comercial | Convertido. Tirar a marca |
-| Chaves de nível LSLL-101 e LSHH-101 | KOBOLD Bypass Level Switch, Model NBE-2 | Ali AL ALI | [página](https://grabcad.com/library/kobold-bypass-level-switch-model-nbe-2-1) | GrabCAD, uso não comercial | Convertido. Tirar a marca |
-| Manômetro PI-101 | Industrial Pressure Gauge 100 mm (4 Inch), 0–30 Bar | Oktian Abdulhafizh Hadi | [página](https://grabcad.com/library/industrial-pressure-gauge-100-mm-4-inch-0-30-bar-bottom-back-connection-variants-1) | GrabCAD, uso não comercial | Convertido, com ponteiro e números em relevo. Refazer a escala para 0 a 16 bar |
-| Válvulas de controle FV-102 e FV-103 | Control Valve | Jesus Sobalvarro | [página](https://grabcad.com/library/control-valve--1) | GrabCAD, uso não comercial | Escolhido (IGES e STL); falta baixar |
-| Válvulas manuais HV-101 a HV-104 | 4" GATE VALVE - #150 | Iwan Wahyudi | [página](https://grabcad.com/library/4-gate-valve-150-1) | GrabCAD, uso não comercial | Escolhido (STEP); falta baixar |
+| Painel elétrico com IHM | Industrial Electrical Panel / Painel Eletrico Industrial | Nicolas Mafra | [página](https://grabcad.com/library/industrial-electrical-panel-painel-eletrico-industrial-1) | GrabCAD, uso não comercial | Montado, com a porta aberta e tela própria; reduzido de 3,6 milhões para 85 mil triângulos |
+| Queimador Q-101 | Riello RS 28/38/50 gas burner | Leo Ho | [página](https://grabcad.com/library/riello-rs-28-38-50-gas-burner-1) | GrabCAD, uso não comercial | Montado, em outra cor |
+| Válvula de alívio PSV-101 | PRESSURE RELIEF VALVE | Steve Montero | [página](https://grabcad.com/library/pressure-relief-valve-7) | GrabCAD, uso não comercial | Montado, com tubo de descarga. Acrescentar a alavanca de teste |
+| Visor de nível LG-101 | Glass Gauge Level Configurations | Daniel Roberts | [página](https://grabcad.com/library/glass-gauge-level-configurations-1) | GrabCAD, uso não comercial | Montado, com vidro de 0,30 a 0,90 m e a coluna de água |
+| Pressostato PSH-101 | Pressostato Danfoss KP36 | Alessio Alberghini | [página](https://grabcad.com/library/pressostato-danfoss-kp36-1) | GrabCAD, uso não comercial | Montado |
+| Chaves de nível LSLL-101 e LSHH-101 | KOBOLD Bypass Level Switch, Model NBE-2 | Ali AL ALI | [página](https://grabcad.com/library/kobold-bypass-level-switch-model-nbe-2-1) | GrabCAD, uso não comercial | Montado |
+| Manômetro PI-101 | Industrial Pressure Gauge 100 mm (4 Inch), 0–30 Bar | Oktian Abdulhafizh Hadi | [página](https://grabcad.com/library/industrial-pressure-gauge-100-mm-4-inch-0-30-bar-bottom-back-connection-variants-1) | GrabCAD, uso não comercial | Montado, com mostrador de 0 a 16 bar e ponteiro que gira |
+| Válvulas de controle FV-102 e FV-103 | Control Valve | Jesus Sobalvarro | [página](https://grabcad.com/library/control-valve--1) | GrabCAD, uso não comercial | Montado. Tirar a marca em relevo do corpo e do posicionador |
+| Válvulas manuais HV-101 a HV-104 | 4" GATE VALVE - #150 | Iwan Wahyudi | [página](https://grabcad.com/library/4-gate-valve-150-1) | GrabCAD, uso não comercial | Montado, com o volante separado |
+| Rampa de gás (bloqueios e pressostato) | VGD20 GAS TRAIN | a informar | [página](https://grabcad.com/library/vgd20-gas-train) | GrabCAD, uso não comercial | Montado |
 
 **Descartado:** [Water Heater Phase / Aşamalı Su Isıtıcı Skid Unit](https://grabcad.com/library/water-heater-phase-asamali-su-isitici-skid-unit-1), de onde sairiam as válvulas de controle e manuais. As sete peças do zip não têm geometria: o autor publicou só as imagens.
 
-Os arquivos foram convertidos por `tools/models/convert_cad.py`, que lê STEP, IGES e a malha guardada nos arquivos do SolidWorks e do Inventor. Autor e título vêm da página de cada modelo, vista em 28/12/2026.
+Os arquivos foram convertidos por `tools/models/convert_cad.py`, que lê STEP, IGES e a malha guardada nos arquivos do SolidWorks e do Inventor. Autor e título vêm da página de cada modelo, vista em 28/12/2026. A exceção é a rampa de gás: a página recusou a leitura automática, então o título é o nome do arquivo e falta o autor.
 
 ## Texturas
 

@@ -31,6 +31,17 @@ BLOCK = b"\x14\x00\x06\x00\x08\x00"
 
 
 def solidworks_blocks(data):
+    """Pares (nome, conteúdo). Até a versão 2014, o arquivo é composto (OLE), com os blocos grandes em pedaços."""
+    if data[:4] == b"\xd0\xcf\x11\xe0":
+        import io
+
+        import olefile
+
+        with olefile.OleFileIO(io.BytesIO(data)) as ole:
+            for entry in ole.listdir():
+                name, content = "/".join(entry), ole.openstream(entry).read()
+                yield name.removesuffix("__ZLB"), unpack_chunks(content) if name.endswith("__ZLB") else content
+        return
     at = data.find(BLOCK)
     while at >= 0:
         head = data[at + 6 : at + 26]
@@ -44,6 +55,16 @@ def solidworks_blocks(data):
                 except zlib.error:
                     pass
         at = data.find(BLOCK, at + 6)
+
+
+def unpack_chunks(content):
+    """16 bytes de identificação e, por pedaço, o tamanho aberto, o comprimido e os dados (zlib)."""
+    out, at = b"", 16
+    while at + 8 < len(content):
+        _, packed = struct.unpack_from("<2I", content, at)
+        out += zlib.decompress(content[at + 8 : at + 8 + packed])
+        at += 8 + packed
+    return out
 
 
 def solidworks_faces(data):
@@ -107,29 +128,17 @@ def read_assembly(path, folder):
     de 64 bits, em metros (veja `placement`).
     """
     blocks = dict(solidworks_blocks(path.read_bytes()))
-    raw = next(r for name, r in blocks.items() if name.endswith("SwDocContentMgrInfo"))
-    files = {part.name.lower(): part for part in folder.rglob("*") if part.suffix.lower() == ".sldprt"}
-    paths, at = [], 0
-    needle = ".SLDPRT".encode("utf-16le")
-    while (at := raw.lower().find(needle.lower(), at)) >= 0:
-        end = at + len(needle)
-        start = at
-        while start >= 2 and raw[start - 2 : start] not in (b"\\\0", b"/\0") and end - start < 400:
-            start -= 2
-        paths.append((end, raw[start:end].decode("utf-16le", "replace")))
-        at = end
+    files = {part.stem.lower(): part for part in folder.rglob("*") if part.suffix.lower() == ".sldprt"}
+    recent = next((raw for name, raw in blocks.items() if name.endswith("SwDocContentMgrInfo")), None)
+    found = occurrences(recent) if recent is not None else old_occurrences(blocks["Contents/Config-0"], files)
     groups, meshes, used, missing = {}, {}, {}, set()
-    for end, name in paths:
-        matrix = placement(raw, end + 5)
-        if matrix is None:
-            continue
+    for name, (rotation, move) in found:
         part = files.get(name.lower())
         if part is None:
             missing.add(name)
             continue
         if part not in meshes:
             meshes[part] = read_solidworks(part)
-        rotation, move = matrix
         used[part.stem] = used.get(part.stem, 0) + 1
         placed = [((p @ rotation + move).astype("<f4"), (n @ rotation).astype("<f4"), t) for p, n, t in meshes[part]]
         if placed:
@@ -137,6 +146,37 @@ def read_assembly(path, folder):
     for name in sorted(missing):
         print(f"  peça sem arquivo: {name}", file=sys.stderr)
     return groups
+
+
+def occurrences(raw):
+    needle, at = ".sldprt".encode("utf-16le"), 0
+    lower = raw.lower()
+    while (at := lower.find(needle, at)) >= 0:
+        start = at
+        while start >= 2 and raw[start - 2 : start] not in (b"\\\0", b"/\0") and at - start < 400:
+            start -= 2
+        end = at + len(needle)
+        where = placement(raw, end + 5)
+        if where is not None:
+            yield raw[start:at].decode("utf-16le", "replace"), where
+        at = end
+
+
+def old_occurrences(raw, files):
+    """Até 2014: no bloco de configuração, o nome "peça-1" e a posição um pouco adiante, sem distância fixa."""
+    marks = []
+    for stem in files:
+        code, at, lower = f"{stem}-".encode("utf-16le"), 0, raw.lower()
+        while (at := lower.find(code, at)) >= 0:
+            if raw[at + len(code) : at + len(code) + 1].isdigit() and raw[at - 4 : at - 1] == b"\xff\xfe\xff":
+                marks.append((at, stem))
+            at += len(code)
+    marks.sort()
+    for (start, stem), stop in zip(marks, [m[0] for m in marks[1:]] + [len(raw)]):
+        options = [w for at in range(start, min(stop, start + 1500)) if (w := placement(raw, at)) is not None]
+        turned = [w for w in options if np.abs(w[0] - np.eye(3)).max() > 1e-9 or np.abs(w[1]).max() > 1e-9]
+        if options:
+            yield stem, (turned or options)[0]
 
 
 def placement(raw, at):

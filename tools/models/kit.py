@@ -177,9 +177,14 @@ class Part:
         tip = c + a * (grip / 2 + 0.003 + h)
         return self.lathe(tip, a, [(0, d / 2), (d * 0.35, d / 2), (d * 0.45, d * 0.4), (d * 0.45, 0)], mat, 10)
 
-    def flange(self, center, axis, dn, mat, bolt_mat, gasket_mat, single=False):
-        """Par de flanges sobrepostos com ressalto, junta, solda e parafusos (ou um só, encostando num equipamento)."""
+    def flange(self, center, axis, dn, mat, bolt_mat, gasket_mat, single=False, mate=0.0, bolts=0):
+        """Par de flanges sobrepostos com ressalto, junta, solda e parafusos.
+
+        Com `single`, um só, com a face em `center` e `axis` apontando para o equipamento, cujo flange tem espessura `mate`;
+        `bolts` acompanha a furação dele.
+        """
         od, fd, bc, th, count, bd = FLANGES[dn]
+        count = bolts or count
         ro, rf, rb, th, bd = od / 2000, fd / 2000, bc / 2000, th / 1000, bd / 1000
         d, u, w = axes(axis)
         c = Vector(center)
@@ -191,8 +196,8 @@ class Part:
             prof += [(gap + th, hub + 0.004), (gap + th + 0.004, hub), (gap + th * 1.7, ro + 0.007), (gap + th * 1.7 + 0.007, ro)]
             self.lathe(c, d * side, prof, mat, 40)
         self.lathe(c - d * gap, d, [(0, rb - bd), (2 * gap, rb - bd)], gasket_mat, 32)
-        grip = th + 0.004 if single else 2 * (gap + th)
-        shift = -d * (th / 2) if single else Vector()
+        grip = th + mate + 0.004 if single else 2 * (gap + th)
+        shift = d * ((mate - th) / 2) if single else Vector()
         for k in range(count):
             a = 2 * math.pi * (k + 0.5) / count
             self.bolt(c + shift + (u * math.cos(a) + w * math.sin(a)) * rb, d, bd, grip, bolt_mat)
@@ -222,6 +227,8 @@ class Part:
             return self
         r = ro + clad
         self.sweep(path, r, clad_mat, 36)
+        for p, d in ((pts[0], pts[0] - pts[1]), (pts[-1], pts[-1] - pts[-2])):  # arremate que fecha o isolamento
+            self.lathe(p, d, [(-0.004, r + 0.003), (0.004, r + 0.003), (0.004, r + 0.003), (0.012, r - 0.02), (0.012, ro)], clad_mat, 36)
         # Capa em chapas de 1 m: friso na emenda, cinta de aço e fileira de parafusos no fecho.
         for a, b in zip(pts, pts[1:]):
             line, length = (b - a).normalized(), (b - a).length

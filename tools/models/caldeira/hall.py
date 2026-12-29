@@ -38,7 +38,7 @@ GAS = paint("tubo_gas_amarelo", "#D6A818", 0.8, wear=0.8, contrast=0.9)
 PRIMER = paint("aco_escuro", "#3A4044", 0.8, wear=0.9, contrast=1.2)
 RED = paint("vermelho", "#A21D17", 0.6, wear=0.3, contrast=0.7)
 GALV = bare("zincado", "#9EA3A4", 0.95, 0.4, 0.5, contrast=0.6)
-ALU = bare("aluminio_capa", "#C3C6C7", 0.97, 0.27, 0.9, contrast=0.55, strength=0.2)
+ALU = bare("aluminio_capa", "#BFC2C3", 0.97, 0.34, 1.6, contrast=0.22, strength=0.05)
 BOLT = bare("parafuso", "#8C8F8E", 0.95, 0.38, 0.2, contrast=0.5)
 WELD = bare("solda", "#6A6663", 0.8, 0.5, 0.05, contrast=0.8, strength=0.5)
 GRATE = bare("grade", "#7D8283", 0.9, 0.48, 0.3, contrast=0.7)
@@ -273,7 +273,7 @@ def conduit(points, r=0.0135):
     pts = [Vector(p) for p in points]
     path = [pts[0]]
     for a, p, b in zip(pts, pts[1:], pts[2:]):
-        c = 0.12
+        c = min(0.12, (a - p).length * 0.45, (b - p).length * 0.45)
         s, e = p + (a - p).normalized() * c, p + (b - p).normalized() * c
         path += [s * (1 - t) ** 2 + p * 2 * t * (1 - t) + e * t * t for t in (k / 6 for k in range(7))]
     path.append(pts[-1])
@@ -285,8 +285,8 @@ def conduit(points, r=0.0135):
 
 
 conduit([(-7.9, 4.2, 3.6), (-7.9, 4.86, 3.6), (-7.9, 4.86, 0.03), (-7.9, 3.14, 0.03), (-7.9, 3.14, 0.69), (-7.9, 2.82, 0.69)])
-conduit([(-6.0, 4.2, 3.62), (-6.0, 2.95, 3.62), (-6.0, 2.95, 2.15)])
-conduit([(-4.6, 4.2, 3.62), (-4.6, 2.4, 3.62), (-4.6, 2.4, 1.7)])
+conduit([(-5.75, 4.2, 3.62), (-5.75, 2.7, 3.62), (-5.75, 2.7, 1.83), (-5.9, 2.7, 1.83)])
+conduit([(-4.6, 4.2, 3.62), (-4.6, 2.42, 3.62), (-4.6, 2.42, 1.345), (-4.725, 2.42, 1.345)])
 tray.build()
 
 safety = Part("PREDIO_seguranca")
@@ -389,36 +389,77 @@ def support(x, y, z, dn, clad=0.0):
     pipes.sweep([(x, y - r - 0.005, h)] + arc + [(x, y + r + 0.005, h)], 0.005, BOLT, 8)
 
 
+# Válvulas: tag, posição do centro, escala do CAD e meia distância entre as faces. Quem as põe no lugar é o plant.py.
+GATE, GLOBE = (0.1145, 0.022), (0.279, 0.045)  # meia distância e espessura do flange, no tamanho do CAD
+VALVES = {
+    "HV-101": ((-7.2, WY, WZ), 0.664, GATE), "HV-104": ((-7.6, GY, GZ), 0.83, GATE), "HV-102": ((5.9, 0, SZ), 1.5, GATE), "HV-103": ((2.85, 0, 0.88), 0.664, GATE),
+    "FV-102": ((-5.8, GY, GZ), 0.54, GLOBE), "FV-103": ((8.4, 0, SZ), 0.965, GLOBE),
+}
+
+
+def ends(tag):
+    (x, _, _), scale, (half, _) = VALVES[tag]
+    return x - half * scale, x + half * scale
+
+
+def valve_flanges(tag, dn, mat):
+    (x, y, z), scale, (half, thick) = VALVES[tag]
+    for s in (-1, 1):
+        pipes.flange((x + s * half * scale, y, z), (-s, 0, 0), dn, mat, BOLT, GASKET, single=True, mate=thick * scale, bolts=8)
+
+
 pipes = Part("L-101_tubo")  # água de alimentação, DN 50
 pipes.pipe([(-9.95, WY, 0.504), (-8.535, WY, 0.504)], 80, WATER, WELD)
 pipes.flange((-8.524, WY, 0.504), (1, 0, 0), 80, WATER, BOLT, GASKET, single=True)
 pipes.flange((-9.2, WY, 0.504), (1, 0, 0), 80, WATER, BOLT, GASKET)
-pipes.pipe([(-8.3, WY, 0.87), (-8.3, WY, WZ), (-3.2, WY, WZ), (-3.2, WY, 5.75), (-1.2, WY, 5.75), (-1.2, 0, 5.75), (-1.2, 0, 4.72)], 50, WATER, WELD)
-for c, axis in (((-8.3, WY, 1.12), (0, 0, 1)), ((-7.45, WY, WZ), (1, 0, 0)), ((-6.95, WY, WZ), (1, 0, 0)), ((-6.03, WY, WZ), (1, 0, 0)), ((-5.96, WY, WZ), (1, 0, 0)), ((-4.8, WY, WZ), (1, 0, 0)), ((-3.2, WY, 3.0), (0, 0, 1)), ((-1.2, 0, 5.32), (0, 0, 1))):
+a, b = ends("HV-101")
+pipes.pipe([(-8.3, WY, 0.87), (-8.3, WY, WZ), (a - 0.002, WY, WZ)], 50, WATER, WELD)
+pipes.pipe([(b + 0.002, WY, WZ), (-6.028, WY, WZ)], 50, WATER, WELD)
+pipes.pipe([(-5.962, WY, WZ), (-3.2, WY, WZ), (-3.2, WY, 5.75), (-1.2, WY, 5.75), (-1.2, 0, 5.75), (-1.2, 0, 4.72)], 50, WATER, WELD)
+for c, axis in (((-8.3, WY, 1.12), (0, 0, 1)), ((-4.8, WY, WZ), (1, 0, 0)), ((-3.2, WY, 3.0), (0, 0, 1)), ((-1.2, 0, 5.32), (0, 0, 1))):
     pipes.flange(c, axis, 50, WATER, BOLT, GASKET)
+for x, s in ((-6.026, 1), (-5.964, -1)):  # a borboleta fica apertada entre os dois flanges
+    pipes.flange((x, WY, WZ), (s, 0, 0), 50, WATER, BOLT, GASKET, single=True, mate=0.031)
+valve_flanges("HV-101", 50, WATER)
 for x in (-6.6, -5.35, -3.75):
     support(x, WY, WZ, 50)
 pipes.build()
 
 pipes = Part("L-102_tubo")  # vapor, DN 200, isolado com 75 mm e capa de alumínio
-pipes.pipe([(0.6, 0, 5.2), (0.6, 0, 6.3), (4.7, 0, 6.3), (4.7, 0, SZ), (5.45, 0, SZ)], 200, PRIMER, BOLT, 0.075, ALU)
-for a, b in (((6.35, 0, SZ), (7.0, 0, SZ)), ((7.4, 0, SZ), (7.95, 0, SZ)), ((8.85, 0, SZ), (9.98, 0, SZ))):
-    pipes.pipe([a, b], 200, PRIMER, BOLT, 0.075, ALU)
-pipes.rod((7.0, 0, SZ), (7.4, 0, SZ), 0.1096, PRIMER, 32)
+pipes.pipe([(0.6, 0, 5.2), (0.6, 0, 6.3), (4.7, 0, 6.3), (4.7, 0, SZ), (ends("HV-102")[0] - 0.11, 0, SZ)], 200, PRIMER, BOLT, 0.075, ALU)
+for x0, x1 in ((ends("HV-102")[1] + 0.11, 7.05), (7.35, ends("FV-103")[0] - 0.11), (ends("FV-103")[1] + 0.11, 9.98)):
+    pipes.pipe([(x0, 0, SZ), (x1, 0, SZ)], 200, PRIMER, BOLT, 0.075, ALU)
+for x0, x1 in ((ends("HV-102")[0] - 0.12, ends("HV-102")[0]), (ends("HV-102")[1], ends("HV-102")[1] + 0.12), (7.0, 7.4), (ends("FV-103")[0] - 0.12, ends("FV-103")[0]), (ends("FV-103")[1], ends("FV-103")[1] + 0.12)):
+    pipes.rod((x0, 0, SZ), (x1, 0, SZ), 0.1096, PRIMER, 32)
 pipes.rod((0.6, 0, 4.7), (0.6, 0, 5.2), 0.1096, PRIMER, 32)
-for c, axis in (((0.6, 0, 5.02), (0, 0, 1)), ((7.2, 0, SZ), (1, 0, 0)), ((5.5, 0, SZ), (1, 0, 0)), ((6.3, 0, SZ), (1, 0, 0)), ((8.0, 0, SZ), (1, 0, 0)), ((8.8, 0, SZ), (1, 0, 0))):
+for c, axis in (((0.6, 0, 5.02), (0, 0, 1)), ((7.2, 0, SZ), (1, 0, 0))):
     pipes.flange(c, axis, 200, PRIMER, BOLT, GASKET)
+valve_flanges("HV-102", 200, PRIMER)
+valve_flanges("FV-103", 200, PRIMER)
 for x in (5.2, 9.3):
     support(x, 0, SZ, 200, 0.079)
 pipes.build()
 
+TRAIN, BURNER = -4.45, (-2.28, 0.65, 1.6)  # centro da rampa e flange do queimador
 pipes = Part("L-103_tubo")  # gás, DN 80
-pipes.pipe([(-9.95, GY, GZ), (-3.1, GY, GZ), (-3.1, GY, 1.6), (-3.1, -0.35, 1.6)], 80, GAS, WELD)
-for x in (-7.85, -7.35, -6.15, -5.45, -3.9):
-    pipes.flange((x, GY, GZ), (1, 0, 0), 80, GAS, BOLT, GASKET)
-pipes.flange((-3.1, -0.4, 1.6), (0, 1, 0), 80, GAS, BOLT, GASKET)
-for x in (-8.7, -6.75, -4.5):
+pipes.pipe([(-9.95, GY, GZ), (ends("HV-104")[0] - 0.002, GY, GZ)], 80, GAS, WELD)
+pipes.pipe([(ends("HV-104")[1] + 0.002, GY, GZ), (ends("FV-102")[0] - 0.002, GY, GZ)], 80, GAS, WELD)
+pipes.pipe([(ends("FV-102")[1] + 0.002, GY, GZ), (TRAIN - 0.74, GY, GZ)], 80, GAS, WELD)
+pipes.pipe([(TRAIN + 0.86, GY, GZ), (-2.45, GY, GZ), (-2.45, GY, 1.6), (-2.45, 0.44, 1.6)], 80, GAS, WELD)
+valve_flanges("HV-104", 80, GAS)
+valve_flanges("FV-102", 80, GAS)
+for c, axis in (((-3.3, GY, GZ), (1, 0, 0)), ((-2.45, -0.55, 1.6), (0, 1, 0))):
+    pipes.flange(c, axis, 80, GAS, BOLT, GASKET)
+pipes.flange((-2.45, 0.45, 1.6), (0, 1, 0), 80, GAS, BOLT, GASKET, single=True, mate=0.02)
+for x in (-8.7, -6.75, -2.95):
     support(x, GY, GZ, 80)
+pipes.build()
+
+pipes = Part("L-104_tubo")  # purga de fundo, DN 50, até a canaleta
+a, b = ends("HV-103")
+pipes.pipe([(1.95, 0, 0.88), (a - 0.002, 0, 0.88)], 50, PRIMER, WELD)
+pipes.pipe([(b + 0.002, 0, 0.88), (3.45, 0, 0.88), (3.45, 0, 0.16), (3.45, 3.5, 0.16), (3.45, 3.5, -0.2)], 50, PRIMER, WELD)
+valve_flanges("HV-103", 50, PRIMER)
 pipes.build()
 
 # Tomadas de impulso das placas de orifício: tubo de 1/2" em inox, com válvula de raiz, até o transmissor.

@@ -47,7 +47,15 @@ def surface(name, color, normal, arm, tile, strength=1.0):
     for key, data in (("color", color), ("normal", normal), ("arm", arm)):
         tex[key] = nodes.new("ShaderNodeTexImage")
         tex[key].image = save(f"{name}_{key}", data, key == "color")
-    links.new(tex["color"].outputs[0], bsdf.inputs["Base Color"])
+    # Sujeira dos cantos, guardada por vértice (atributo "Color", que o glTF leva junto da malha).
+    dirt = nodes.new("ShaderNodeVertexColor")
+    dirt.layer_name = "Color"
+    mix = nodes.new("ShaderNodeMix")
+    mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+    mix.inputs[0].default_value = 1.0
+    links.new(tex["color"].outputs[0], mix.inputs[6])
+    links.new(dirt.outputs[0], mix.inputs[7])
+    links.new(mix.outputs[2], bsdf.inputs["Base Color"])
     bump = nodes.new("ShaderNodeNormalMap")
     bump.inputs["Strength"].default_value = strength
     links.new(tex["normal"].outputs[0], bump.inputs["Color"])
@@ -123,5 +131,23 @@ def plain(name, color, rough=0.5, metallic=0.0, emission=0.0, alpha=1.0, transmi
     bsdf.inputs["Transmission Weight"].default_value = transmission
     if emission:
         bsdf.inputs["Emission Color"].default_value = (*rgb, 1)
+        bsdf.inputs["Emission Strength"].default_value = emission
+    return mat
+
+
+def picture(name, path, rough=0.35, emission=0.0):
+    """Imagem inteira na peça (mostrador, tela), com UV de 0 a 1."""
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    mat["tile"] = 0.0
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    bsdf = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
+    tex = nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(str(path))
+    tex.image.pack()
+    bsdf.inputs["Roughness"].default_value = rough
+    links.new(tex.outputs[0], bsdf.inputs["Emission Color" if emission else "Base Color"])
+    if emission:
+        bsdf.inputs["Base Color"].default_value = (0.01, 0.01, 0.01, 1)
         bsdf.inputs["Emission Strength"].default_value = emission
     return mat
