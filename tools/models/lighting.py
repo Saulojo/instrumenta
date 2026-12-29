@@ -3,9 +3,11 @@
 import bpy
 from mathutils import Vector
 
+from caldeira.sizes import LAMP_Z, LAMPS, MODERN
+
 
 def light_plant(scene):
-    """Sol pelas janelas do fundo e pelo telhado, céu claro e as oito luminárias."""
+    """Sol pelas janelas do fundo e pelo telhado, céu claro e as luminárias."""
     world = bpy.data.worlds.new("ceu")
     scene.world = world
     world.use_nodes = True
@@ -16,13 +18,12 @@ def light_plant(scene):
     holder = bpy.data.objects.new("sol", sun)
     holder.rotation_euler = Vector((-0.55, 0.75, -0.62)).to_track_quat("-Z", "Y").to_euler()
     scene.collection.objects.link(holder)
-    for x in (-7.5, -2.5, 2.5, 7.5):
-        for y in (-4.6, 2.9):
-            lamp = bpy.data.lights.new("luminaria", "AREA")
-            lamp.shape, lamp.size, lamp.energy, lamp.color = "DISK", 0.3, 150, (1, 0.95, 0.87)
-            holder = bpy.data.objects.new("luminaria", lamp)
-            holder.location = (x, y, 6.73)
-            scene.collection.objects.link(holder)
+    for x, y in LAMPS:
+        lamp = bpy.data.lights.new("luminaria", "AREA")
+        lamp.shape, lamp.size, lamp.energy, lamp.color = "DISK", 0.3, 165 if MODERN else 150, (1, 0.98, 0.95) if MODERN else (1, 0.95, 0.87)
+        holder = bpy.data.objects.new("luminaria", lamp)
+        holder.location = (x, y, LAMP_Z - 0.02)
+        scene.collection.objects.link(holder)
 
 
 def use_gpu(scene):

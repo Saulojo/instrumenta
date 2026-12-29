@@ -28,7 +28,10 @@ A planta é aprovada primeiro em render. Medidas de norma e texturas de foto; o 
 | `fetch_textures.py` | Baixa as texturas CC0 e confere o MD5. |
 | `kit.py` | Tubos com curva de raio longo, flanges com junta e parafusos, isolamento, perfis laminados; UV em metros. |
 | `surfaces.py` | Materiais: a foto com a cor da tinta trocada, em três imagens (cor, normal e oclusão/rugosidade/metal). |
-| `caldeira/hall.py` | Galpão, plataforma, tubulação e instalações. |
+| `caldeira/hall.py` | Prédio, plataforma e tubulação. Há dois prédios: o clássico (`building.py`) e, com `PLANT_HALL=moderno`, o moderno (`building_modern.py`). |
+| `caldeira/sizes.py`, `caldeira/common.py` | Medidas de cada prédio; materiais e peças que os dois usam. |
+| `caldeira/panel.py` | Interior do quadro elétrico: cores de cada componente, calhas, bornes, remota de E/S, fios e etiquetas. |
+| `panel_labels.py`, `hall_signs.py` | Desenham as etiquetas do quadro, e as placas e telas dos prédios. |
 | `convert_cad.py` | Converte CAD baixado (STEP, IGES, SolidWorks, Inventor) em `.glb`, com `uv run convert_cad.py entrada saida.glb`. Montagem do SolidWorks: `--parts pasta-das-pecas`. Testes em `test_convert_cad.py`. |
 | `clean_parts.py`, `clean_boiler.py` | Limpam o CAD da bomba, da válvula, do transmissor e da caldeira. |
 | `dials.py` | Desenha as imagens das peças: mostradores, tela da IHM, placa e rótulo do extintor e a chama do visor. |
@@ -39,7 +42,7 @@ A planta é aprovada primeiro em render. Medidas de norma e texturas de foto; o 
 | `render_equipment.py` | Foto de estúdio de um equipamento. |
 | `render_view.py` | Renderiza uma vista da planta montada. |
 
-Ordem para refazer tudo: `dials.py`, depois `hall.py` e `equipment.py`, depois `plant.py`. O comando de cada um está no começo do arquivo.
+Ordem para refazer tudo: `dials.py`, `panel_labels.py` e `hall_signs.py`, depois `hall.py` e `equipment.py`, depois `plant.py`. O comando de cada um está no começo do arquivo. No prédio moderno, `PLANT_HALL=moderno` vale para o `hall.py`, o `plant.py` e as fotos.
 
 ## Da planta de render à do site
 

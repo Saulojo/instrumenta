@@ -17,6 +17,8 @@ from mathutils import Matrix, Vector
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from cad_mesh import apply_normals, reduce  # noqa: E402
+from caldeira.panel import interior, zones  # noqa: E402
+from panel_labels import uv  # noqa: E402
 from surfaces import bare, paint, picture, plain  # noqa: E402
 
 CAD = ROOT / "sources" / "work" / "cad"
@@ -46,6 +48,15 @@ M = {
     "plastico_verde": bare("plastico_verde", "#3F7A3D", 0.0, 0.5, 0.3, contrast=0.3, strength=0.08),
     "plastico_vermelho": bare("plastico_vermelho", "#A51E1A", 0.0, 0.35, 0.3, contrast=0.25, strength=0.06),
     "plastico_amarelo": bare("plastico_amarelo", "#D8AE1E", 0.0, 0.42, 0.3, contrast=0.25, strength=0.06),
+    "etiquetas": picture("etiquetas_quadro", ROOT / "sources" / "work" / "etiquetas_quadro.png", 0.42),
+    "calha": bare("calha_pvc", "#B4B9B8", 0.0, 0.5, 0.5, contrast=0.08, strength=0.03),
+    "borne": bare("borne_cinza", "#9A9F9D", 0.0, 0.45, 0.5, contrast=0.06, strength=0.02),
+    "borne_azul": bare("borne_azul", "#2C5C9C", 0.0, 0.45, 0.5, contrast=0.06, strength=0.02),
+    "borne_terra": bare("borne_terra", "#5E9A2E", 0.0, 0.45, 0.5, contrast=0.06, strength=0.02),
+    "rele": bare("rele_vermelho", "#8E1A1C", 0.0, 0.4, 0.5, contrast=0.06, strength=0.02),
+    "inversor": bare("caixa_grafite", "#33393D", 0.0, 0.48, 0.5, contrast=0.08, strength=0.04),
+    "inversor_frente": bare("caixa_cinza", "#9AA0A3", 0.0, 0.45, 0.5, contrast=0.06, strength=0.02),
+    "fonte_cinza": bare("fonte_aluminio", "#BFC4C6", 0.35, 0.42, 0.5, contrast=0.08, strength=0.03),
     "sinal_verde": plain("lente_verde", "#2FBF5B", 0.2, emission=1.2),
     "mostrador": picture("mostrador_pi101", ROOT / "sources" / "work" / "mostrador.png", 0.5),
     "mostrador_ar": picture("mostrador_ar", ROOT / "sources" / "work" / "mostrador_ar.png", 0.4),
@@ -141,6 +152,42 @@ def finish(collection, name, parts, material, triangles, sharp=35, dirt=0.75, uv
         bpy.context.scene.collection.children.link(group)
     group.objects.link(o)
     return o
+
+
+def finish_zones(collection, name, o, kind, budget, flatten=0.0):
+    """Peça do quadro: tira o relevo dos lados (marcas), reduz pouco e pinta cada região (`zones`), sem sujeira."""
+    low, high = bounds(o)
+    if flatten:
+        for v in o.data.vertices:
+            for side in (low[0], high[0]):
+                if abs(v.co.x * 1000 - side) < flatten:
+                    v.co.x = side / 1000
+    weld(o)
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(1), verts=bm.verts, edges=bm.edges)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    bm.to_mesh(o.data)
+    bm.free()
+    reduce(o, budget, 30)
+    materials, rule = zones(kind)
+    o.data.materials.clear()
+    for key in materials:
+        o.data.materials.append(M[key])
+    for p in o.data.polygons:
+        c = p.center * 1000
+        p.material_index = rule(c.y - low[1], c.x - low[0], c.z - low[2], p.normal)
+    box_uv(o, 0.5)
+    apply_normals(o)
+    adopt(o, collection, name)
+
+
+def adopt(o, collection, name=None):
+    if name:
+        o.name = o.data.name = name
+    for c in list(o.users_collection):
+        c.objects.unlink(o)
+    bpy.data.collections[collection].objects.link(o)
 
 
 def box_uv(o, tile):
@@ -493,18 +540,25 @@ def disc(collection, name, center, radius, material, front="-X"):
 
 DOOR = ("NSYCRN86250P_ASM_BODY_CRN86_250#BODY_CRN86_250;BODY_CRN86_250_2", "IHM", "SW1", "P20BKR1", "Reset", "SINALEIRO", "Button Housing", "NO Contact", "Yellow LED")
 PANEL = (  # começo do nome, material, triângulos por ocorrência
-    ("NSYCRN", "ral7035", 9000), ("Calha", "pvc", 900), ("Tampa_Calha", "pvc", 60), ("Pano Ray", "zincado", 500), ("borne 2", "pvc", 260), ("Borner", "plastico_verde", 260),
-    ("Q2A5", "plastico_claro", 700), ("DISJUNTOR", "plastico_claro", 900), ("CWBC18", "plastico_claro", 2500), ("SVO", "grafite", 5000), ("fonte", "plastico_claro", 2500),
-    ("msr127", "plastico_vermelho", 1800), ("IHM", "plastico_preto", 2500), ("SW1", "plastico_preto", 700), ("P20BKR1", "plastico_vermelho", 1200), ("SINALEIRO", "sinal_verde", 400),
+    ("NSYCRN", "ral7035", 9000), ("Pano Ray", "zincado", 2400), ("IHM", "plastico_preto", 2500), ("SW1", "plastico_preto", 1500), ("P20BKR1", "plastico_vermelho", 2500), ("SINALEIRO", "sinal_verde", 900),
     ("194", "plastico_amarelo", 1200), ("ALLEN", "plastico_amarelo", 1200), ("KC NAME", None, 0), ("XBM", None, 0),
+    # refeitos em medida no caldeira/panel.py
+    ("Calha", None, 0), ("Tampa_Calha", None, 0), ("borne 2", None, 0), ("Borner", None, 0),
 )
+ZONES = (("Q2A5", "disjuntor", 9000, 0), ("DISJUNTOR", "disjuntor", 9000, 0), ("msr127", "rele", 5000, 0.9), ("SVO", "inversor", 26000, 0), ("CWBC18", "contator", 22000, 0), ("fonte", "fonte", 5000, 0))
 
 
 def panel():
     parts = load("painel")
     unknown = []
+    bpy.data.collections.new("PAINEL")
+    bpy.context.scene.collection.children.link(bpy.data.collections["PAINEL"])
     for o in parts:
         name = o.name
+        special = next((z for z in ZONES if name.startswith(z[0])), None)
+        if special:
+            finish_zones("PAINEL", f"PE_caixa_{name[:16]}", o, *special[1:])
+            continue
         rule = next((r for r in PANEL if name.startswith(r[0])), None)
         if rule is None:
             unknown.append(name)
@@ -512,16 +566,11 @@ def panel():
         if rule[1] is None:
             bpy.data.objects.remove(o)
             continue
-        if LIGHT and name.lower().startswith("borne"):  # bornes de 8 mm: basta o contorno de cada um
-            bm = bmesh.new()
-            bm.from_mesh(o.data)
-            hull = bmesh.ops.convex_hull(bm, input=bm.verts)
-            bmesh.ops.delete(bm, geom=list({*hull["geom_interior"], *hull["geom_unused"]}), context="VERTS")
-            bm.to_mesh(o.data)
-            bm.free()
         side = "porta" if name.startswith(DOOR) else "caixa"
-        finish("PAINEL", f"PE_{side}_{name[:24]}", [o], rule[1], rule[2], dirt=0.6)
+        finish("PAINEL", f"PE_{side}_{name[:24]}", [o], rule[1], rule[2], dirt=0.25)
     print("painel sem regra", unknown)
+    for o in interior(M):
+        adopt(o, "PAINEL")
     for o in bpy.data.collections["PAINEL"].objects:
         if "IHM" in o.name:
             # Tela acesa na frente da IHM. A porta está aberta a 45°: `out` sai dela, e `side` vai para a direita de quem olha.
@@ -539,6 +588,16 @@ def panel():
             frame.uv_layers.new(name="UVMap").uv.foreach_set("vector", [0, 0, 0.5, 0, 0.5, 0.4, 0, 0.4])
             frame.materials.append(M["plastico_preto"])
             bpy.data.collections["PAINEL"].objects.link(bpy.data.objects.new("PE_porta_moldura", frame))
+            # plaqueta do quadro na porta, entre a tela e o sinaleiro
+            door = next(x for x in bpy.data.collections["PAINEL"].objects if x.name.startswith("PE_porta_NSYCRN"))
+            face = max(v.co.dot(out) for v in door.data.vertices) + 0.0006
+            b, u0, v0, u1, v1 = out * face + side * (min(across) + max(across)) / 2 + Vector((0, 0, 0.265)), *uv("tampa_quadro")
+            w, h = side * 0.057, Vector((0, 0, 0.01425))
+            plate = bpy.data.meshes.new("PE_porta_plaqueta")
+            plate.from_pydata([b - w - h, b + w - h, b + w + h, b - w + h], [], [(0, 1, 2, 3)])
+            plate.uv_layers.new(name="UVMap").uv.foreach_set("vector", [u0, v0, u1, v0, u1, v1, u0, v1])
+            plate.materials.append(M["etiquetas"])
+            bpy.data.collections["PAINEL"].objects.link(bpy.data.objects.new("PE_porta_plaqueta", plate))
             w, h = side * 0.080, Vector((0, 0, 0.050))
             mesh = bpy.data.meshes.new("PE_porta_tela")
             mesh.from_pydata([c - w - h, c + w - h, c + w + h, c - w + h], [], [(0, 1, 2, 3)])

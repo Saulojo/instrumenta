@@ -14,6 +14,7 @@ from mathutils import Matrix, Vector
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from caldeira.details import add_details  # noqa: E402
+from caldeira.sizes import MODERN, RISE, YR, slope as roof_height  # noqa: E402
 from kit import Part  # noqa: E402
 from surfaces import bare, paint, picture, plain  # noqa: E402
 
@@ -22,6 +23,9 @@ scene = bpy.context.scene
 MAT = bpy.data.materials
 FRAME, ALU, BOLT, GALV, PRIMER, RUBBER, GASKET, WELD = (MAT[n] for n in ("estrutura_cinza", "aluminio_capa", "parafuso", "zincado", "aco_escuro", "cabo", "junta", "solda"))
 CLAD = paint("chapa_caldeira", "#8E9BA3", 2.0, "container_side", 0.35, contrast=1.7, strength=0.3)
+if MODERN:  # capa de alumínio, como nas caldeiras novas
+    bpy.data.materials.remove(CLAD)
+    CLAD = bare("chapa_caldeira", "#C2C6C8", 0.92, 0.36, 2.0, contrast=0.16, strength=0.05)
 TRIM = paint("arremate_caldeira", "#33444F", 1.6, wear=0.5, contrast=1.0)
 INOX = bare("inox_plaqueta", "#B9BCBC", 1.0, 0.3, 0.3, contrast=0.4, strength=0.06)
 INK = plain("gravacao", "#111315", 0.6)
@@ -289,7 +293,8 @@ fittings.box((cx, cy, 4.29), (0.66, 0.62, 0.36), TRIM, chamfer=0.02)
 z = 4.47
 fittings.lathe((cx, cy, z), (0, 0, 1), [(0, 0.31), (0.004, 0.33), (0.03, 0.33), (0.034, 0.30), (0.26, 0.30)], ALU, 40)
 z = 4.73
-while z < 10.4:
+CHIMNEY = roof_height(cy) + 2.3
+while z < CHIMNEY:
     fittings.lathe((cx, cy, z), (0, 0, 1), [(0, 0.30), (0.005, 0.306), (0.03, 0.306), (0.035, 0.30), (0.95, 0.30)], ALU, 40)
     fittings.lathe((cx, cy, z + 0.45), (0, 0, 1), [(0, 0.30), (0.0005, 0.302), (0.019, 0.302), (0.0195, 0.30)], BOLT, 40)
     z += 0.95
@@ -297,9 +302,9 @@ while z < 10.4:
 
 def through_roof(part, x, y, r):
     """Passagem de um tubo pelo telhado: travessas entre as terças, chapa sob a telha e colarinho com cinta."""
-    slope = Vector((0, 0.15 if y > -1 else -0.15, 1)).normalized()
-    height = 8.5 - 0.15 * abs(y + 1)
-    along = Vector((0, 1, -0.15 if y > -1 else 0.15)).normalized()
+    slope = Vector((0, RISE if y > YR else -RISE, 1)).normalized()
+    height = roof_height(y)
+    along = Vector((0, 1, -RISE if y > YR else RISE)).normalized()
     c = Vector((x, y, height + 0.3))
     for s in (-1, 1):
         part.beam("UPN160", c + Vector((s * (r + 0.16), 0, -0.09)) - along * 0.53, c + Vector((s * (r + 0.16), 0, -0.09)) + along * 0.53, FRAME, up=(0, 0, 1))
@@ -323,7 +328,7 @@ top.rod((-0.35, DY, TOP - 0.12), (-0.35, DY, 5.0), 0.0445, PRIMER, 28)
 top.flange((-0.35, DY, 5.02), (0, 0, 1), 80, PRIMER, BOLT, GASKET, single=True, mate=0.04, bolts=8)
 out = DY + 0.178 * 0.9
 zc = 5.02 + 0.191 * 0.9
-top.pipe([(-0.35, out + 0.004, zc), (-0.35, 0.93, zc), (-0.35, 0.93, 10.0)], 80, PRIMER, WELD)
+top.pipe([(-0.35, out + 0.004, zc), (-0.35, 0.93, zc), (-0.35, 0.93, roof_height(0.93) + 1.8)], 80, PRIMER, WELD)
 top.flange((-0.35, out, zc), (0, -1, 0), 80, PRIMER, BOLT, GASKET, single=True, mate=0.03, bolts=8)
 through_roof(top, -0.35, 0.93, 0.0445)
 
@@ -395,40 +400,15 @@ for k, r in ((-0.18, 0.0165), (-0.06, 0.0165), (0.06, 0.0135), (0.18, 0.0135)):
 for z in (2.4, 3.1):
     wires.box((-9.95, -4.6, z), (0.12, 0.5, 0.04), GALV)
 wires.build()
-# fiação: cada borne, disjuntor e módulo ligado à calha mais próxima, em cores de comando
+# o interior do quadro é do caldeira/panel.py; aqui, só o que passa para a porta
 harness = Part("PAINEL_fiacao")
-WIRES = [plain(f"fio_{name}", color, 0.45) for name, color in (("azul", "#1F3F73"), ("preto", "#17181A"), ("vermelho", "#8C1F1B"), ("cinza", "#7C8084"), ("branco", "#C9CAC6"))]
-XT = -9.934
-
-
-def jumper(y, z, duct, k, x=XT, r=0.0011):
-    """Fio de um terminal em (y, z) até a calha na altura `duct`, com a barriga para fora."""
-    way = math.copysign(1, duct - z)
-    mid = (z + duct) / 2
-    path = [(x - 0.004, y, z), (x + 0.006, y, z + way * 0.006), (x + 0.011, y + 0.001 * ((k * 7) % 5 - 2), mid), (x + 0.003, y + 0.002 * ((k * 5) % 3 - 1), duct - way * 0.004), (x - 0.006, y, duct)]
-    harness.sweep(path, r, WIRES[k], 6)
-
-
-for n in range(61):
-    y = -4.780 + 0.006 * n
-    jumper(y, 1.366, 1.424, (0, 1, 0, 3, 1)[n % 5])
-    jumper(y, 1.311, 1.270, (1, 0, 0, 4, 2)[(n * 3) % 5])
-for n, y in enumerate((-4.721, -4.703, -4.686, -4.668, -4.650)):
-    jumper(y, 1.868, 1.929, (1, 1, 1, 0, 2)[n], -9.915, 0.0017)
-    jumper(y, 1.784, 1.740, (1, 1, 1, 0, 2)[n], -9.915, 0.0017)
-for n in range(4):
-    jumper(-4.555 + 0.006 * n, 1.866, 1.929, (0, 0, 2, 1)[n], -9.90)
-    jumper(-4.555 + 0.006 * n, 1.776, 1.740, (0, 3, 2, 1)[n], -9.90)
-    jumper(-4.560 + 0.010 * n, 1.612, 1.704, (1, 1, 1, 0)[n], -9.90, 0.0017)
-    jumper(-4.560 + 0.010 * n, 1.541, 1.460, (1, 1, 1, 0)[n], -9.90, 0.0017)
-    jumper(-4.480 + 0.008 * n, 1.642, 1.704, (1, 0, 2, 3)[n], -9.90, 0.0014)
-for n in range(6):
-    jumper(-4.735 + 0.020 * n, 1.508, 1.460, (1, 1, 1, 1, 1, 2)[n], -9.90, 0.0022)
 # chicote até a porta, com folga para ela abrir
 door = [(-9.94, -4.37, 1.60), (-9.90, -4.345, 1.59), (-9.80, -4.325, 1.54), (-9.72, -4.335, 1.53), (-9.655, -4.39, 1.57), (-9.615, -4.45, 1.63), (-9.60, -4.49, 1.69)]
 harness.sweep(door, 0.008, RUBBER, 12)
+# prensa-cabo por onde ele sai da tampa da calha
+harness.lathe((-9.9285, -4.3625, 1.597), (1, 0.4, -0.15), [(0, 0.0), (0, 0.0145), (0, 0.0145), (0.006, 0.0145), (0.006, 0.0145), (0.006, 0.0125), (0.018, 0.0115), (0.02, 0.0085)], MAT["plastico_preto"], 20)
 # corpo da IHM, por dentro da porta aberta a 45°
-harness.box((-9.523 - 0.036, -4.503 - 0.036, 1.735), (0.262, 0.05, 0.185), WIRES[1], chamfer=0.006, yaw=-45)
+harness.box((-9.523 - 0.036, -4.503 - 0.036, 1.735), (0.262, 0.05, 0.185), MAT["plastico_preto"], chamfer=0.006, yaw=-45)
 harness.build()
 
 # --- Plaquetas: a tag gravada em inox --------------------------------------------------------------------------
