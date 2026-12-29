@@ -33,7 +33,7 @@ Fora e dentro de uma planta a navegação muda, para a planta ocupar a tela:
    - As abas abertas ficam lembradas por planta, só neste navegador.
 3. **Barra de estado da planta** (logo abaixo das abas, sempre visível em qualquer aba): **estado do mestre** em destaque (nenhum, aguardando pareamento, conectado, com erro), situação (rodando, pausada), tempo simulado, alarmes ativos, Pausar ou Retomar, Reiniciar, menu Exportar (ensaio CSV, mapa de I/O CSV e PDF), Compartilhar (com conta) e, para o visitante, o tempo restante. O estado do WebSocket do navegador só aparece quando há problema (reconectando, incompatível).
 
-A cena 3D (Fase 3) é um modo de visualização da aba Processo, não uma aba à parte.
+A cena 3D (Fase 3) é um modo de visualização da aba Processo, não uma aba à parte. A partir da Etapa 14F, é o modo em que a planta abre (D103).
 
 **Por que um clique e não duplo clique no menu de nova aba:** o duplo clique é difícil de descobrir, não existe em tela de toque e exige uma alternativa de teclado de qualquer forma (WCAG 2.1.1). Abrir com um clique segue a página de nova aba dos navegadores. O teste (parte E) confirma se as pessoas encontram as ferramentas pelo +.
 

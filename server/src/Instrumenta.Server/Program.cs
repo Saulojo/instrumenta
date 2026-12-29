@@ -28,7 +28,7 @@ app.UseForwardedHeaders(ProxyHeaders.CreateOptions());
 
 // Build do web (Vite) copiado para wwwroot.
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(ImmutableFiles.Options);
 
 // WebSocket da planta (Etapa 7), na mesma porta do site: /api/plants/{id}/ws.
 app.UseWebSockets();
@@ -56,6 +56,6 @@ app.MapAccountApi(accounts);
 
 // Rotas /api desconhecidas devolvem 404; o resto cai na página do web (SPA).
 app.MapFallback("/api/{**path}", () => Results.NotFound());
-app.MapFallbackToFile("index.html");
+app.MapFallbackToFile("index.html", ImmutableFiles.Options);
 
 app.Run();

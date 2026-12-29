@@ -850,6 +850,11 @@ export interface ScenarioIoSummary {
   diagnosticRegisters: number;
 }
 
+export interface ScenarioModelInfo {
+  url: string;
+  bytes: number;
+}
+
 export interface ScenarioSummary {
   id: string;
   stepSeconds: number;
@@ -859,6 +864,7 @@ export interface ScenarioSummary {
   io: ScenarioIoSummary | null;
   transmitters: string[];
   disturbances: DisturbanceInfo[];
+  model: ScenarioModelInfo | null;
 }
 
 export type ServerMessage =

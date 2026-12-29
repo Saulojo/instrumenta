@@ -37,6 +37,29 @@ export default defineConfig(({ mode }) => ({
       : {
           outDir: serverWwwroot,
           emptyOutDir: true,
+          // O Babylon se divide em mais de cem módulos (um por trecho de shader): juntos, são poucos pedidos pela
+          // internet. Só a cena 3D os baixa (D107). Os shaders de WebGPU ficam soltos, porque a cena usa WebGL 2.
+          chunkSizeWarningLimit: 2500,
+          rolldownOptions: {
+            output: {
+              codeSplitting: {
+                groups: [
+                  // Função do Vite usada pelo site inteiro: sem este grupo, ela iria com o Babylon e o puxaria.
+                  { name: 'preload', test: /vite[\\/]preload-helper/, priority: 3 },
+                  {
+                    name: 'babylon-shaders',
+                    test: /@babylonjs[\\/]core[\\/]Shaders[\\/]/,
+                    priority: 2,
+                  },
+                  {
+                    name: 'babylon',
+                    test: /@babylonjs[\\/](?!core[\\/]ShadersWGSL)/,
+                    priority: 1,
+                  },
+                ],
+              },
+            },
+          },
         },
   test: {
     environment: 'jsdom',

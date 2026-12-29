@@ -37,3 +37,12 @@ artifacts/
 
 # Capturas para olhar as telas (REVIEW_DIR dos ui-tests)
 web/test-review/
+
+# Python (scripts do Blender em tools/models)
+__pycache__/
+
+# CAD original de terceiros: não vai para o repositório (docs/modelos-3d.md)
+tools/models/sources/
+
+# Cópia de segurança que o Blender faz ao salvar
+*.blend1

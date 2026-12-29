@@ -16,6 +16,7 @@ internal static class SimulationApi
     public static void MapSimulationApi(this IEndpointRouteBuilder app)
     {
         app.MapGet("/api/scenarios", (InstanceManager manager) => manager.Catalog.Scenarios.Select(ToSummary).ToArray());
+        app.MapGet("/api/scenarios/{id}/model/{hash}.glb", GetModel);
 
         RouteGroupBuilder plants = app.MapGroup("/api/plants").AddEndpointFilter(DatabaseErrors);
         plants.MapGet("/", async (HttpContext context, PlantDirectory directory) =>
@@ -38,6 +39,21 @@ internal static class SimulationApi
             return new LoopLatenessResponse(bucketMs, counts);
         });
         app.MapGet("/api/simulation/host", HostMetrics.Read);
+    }
+
+    /// <summary>
+    /// Modelo 3D do cenário (Etapa 14A). O hash no endereço deixa o navegador guardar o arquivo sem perguntar de novo; um
+    /// hash antigo (página aberta durante uma atualização) dá 404, e a página relê a lista de cenários.
+    /// </summary>
+    private static IResult GetModel(string id, string hash, HttpContext context, InstanceManager manager)
+    {
+        if (!manager.Catalog.TryGet(id, out ScenarioEntry? entry) || entry.Model is not { } model || model.Hash != hash)
+        {
+            return Results.NotFound();
+        }
+
+        context.Response.Headers.CacheControl = ImmutableFiles.CacheControl;
+        return Results.File(model.Path, "model/gltf-binary");
     }
 
     private static async Task<IResult> Create(PlantCreateRequest? request, HttpContext context, PlantDirectory directory)
@@ -176,7 +192,8 @@ internal static class SimulationApi
         [.. entry.Definition.Outputs.Select(o => o.Name)],
         entry.Definition.Io is { } io ? ToSummary(io) : null,
         Instrumenta.IO.IoMap.Transmitters(entry.Definition),
-        [.. (entry.Definition.Hmi?.Disturbances ?? []).Select(d => new DisturbanceInfo(d.Input, d.Min, d.Max, d.Unit, d.UnitFactor))]);
+        [.. (entry.Definition.Hmi?.Disturbances ?? []).Select(d => new DisturbanceInfo(d.Input, d.Min, d.Max, d.Unit, d.UnitFactor))],
+        entry.Model is { } model ? new ScenarioModelInfo($"/api/scenarios/{entry.Id}/model/{model.Hash}.glb", model.Bytes) : null);
 
     private static ScenarioIoSummary ToSummary(Instrumenta.Core.Scenarios.IoDefinition io) => new(
         io.Coils.Count,

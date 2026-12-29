@@ -146,8 +146,18 @@ public sealed class ActivityPanelTests(PostgresServer postgres)
 
         // Com aviso, vira alarme e aparece no log dela.
         await InjectAsync(prof, Url(school, activity), Fault("PT-101", InstrumentFaults.Electronics, announced: true));
-        Assert.Equal("fault:PT-101", Assert.Single((await student.NextAsync<AlarmsMessage>(m => m.Active.Count > 0)).Active).Signal);
-        Assert.Equal("PT-101", Assert.Single((await student.NextAsync<FaultsMessage>(m => m.Faults.Count > 0)).Faults).Signal);
+        // As duas mensagens podem chegar em qualquer ordem: a falha vale na hora, e o alarme, no passo seguinte.
+        AlarmsMessage? alarms = null;
+        FaultsMessage? faults = null;
+        while (alarms is null || faults is null)
+        {
+            ServerMessage message = await student.NextAsync<ServerMessage>(m => m is AlarmsMessage { Active.Count: > 0 } or FaultsMessage { Faults.Count: > 0 });
+            alarms = message as AlarmsMessage ?? alarms;
+            faults = message as FaultsMessage ?? faults;
+        }
+
+        Assert.Equal("fault:PT-101", Assert.Single(alarms.Active).Signal);
+        Assert.Equal("PT-101", Assert.Single(faults.Faults).Signal);
 
         // Reiniciar pela tela não tira a falha; só o professor tira.
         await student.SendAsync(new RestartCommand());

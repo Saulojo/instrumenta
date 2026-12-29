@@ -19,6 +19,9 @@ if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.sho
   };
 }
 
+// O jsdom não desenha: sem contexto de canvas, como um navegador sem WebGL.
+if (typeof HTMLCanvasElement !== 'undefined') HTMLCanvasElement.prototype.getContext = () => null;
+
 // O jsdom também não rola a página.
 if (typeof window !== 'undefined') window.scrollTo = () => {};
 

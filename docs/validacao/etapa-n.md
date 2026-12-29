@@ -22,14 +22,14 @@ Nenhuma dependência nova no servidor nem no web. A fonte do nome no logotipo (I
 
 | Parte | Commit | O quê |
 | --- | --- | --- |
-| — | `6990cce` | D61 e o escopo do logotipo na Etapa N (feito antes desta sessão). |
-| Referência | `d73e1b4` | Gravação de ensaio feita com o servidor antes da troca (`gravacao-antes-da-troca.csv`). |
-| A | `5aaa571` | Logotipo D61: símbolo e logo com o nome nas versões clara, escura e monocromática, favicon; `tools/design/logo.py` (gera os SVG), `logo-prancha.mjs` (prancha do favicon) e `logo.test.mjs`; componente `Logo` no web; catálogo da D2; contraste. |
-| B | `34fe3e3` | Código: `IndustrialSim.*` → `Instrumenta.*` (solução, projetos, namespaces, locks, threads, esquema), pacote npm, chaves do navegador com migração, formato da gravação com o nome antigo aceito na reprodução. |
-| C | `0629e20` | Documentação, guias, README, CLAUDE.md, implantação (`deploy/`, roteiro), CI. |
-| C | `e86073c` | Rodapé do site com a UFU (D60). |
-| C | `0c21417`, `8c2f2ae`, `f3592b4` | Capturas de referência refeitas no CI (`[atualizar capturas]`); estilos do logotipo no próprio componente (o catálogo não carrega o CSS do site). |
-| D | `f7812a8` | `atualizar.sh`: na primeira instalação, não cria `anterior` apontando para `atual` (visto na reinstalação). |
+| — | `395cdf4` | D61 e o escopo do logotipo na Etapa N (feito antes desta sessão). |
+| Referência | `fd02898` | Gravação de ensaio feita com o servidor antes da troca (`gravacao-antes-da-troca.csv`). |
+| A | `b689d64` | Logotipo D61: símbolo e logo com o nome nas versões clara, escura e monocromática, favicon; `tools/design/logo.py` (gera os SVG), `logo-prancha.mjs` (prancha do favicon) e `logo.test.mjs`; componente `Logo` no web; catálogo da D2; contraste. |
+| B | `c251422` | Código: `IndustrialSim.*` → `Instrumenta.*` (solução, projetos, namespaces, locks, threads, esquema), pacote npm, chaves do navegador com migração, formato da gravação com o nome antigo aceito na reprodução. |
+| C | `bf06b40` | Documentação, guias, README, CLAUDE.md, implantação (`deploy/`, roteiro), CI. |
+| C | `4030728` | Rodapé do site com a UFU (D60). |
+| C | `bbb574c`, `492bce0`, `bdda755` | Capturas de referência refeitas no CI (`[atualizar capturas]`); estilos do logotipo no próprio componente (o catálogo não carrega o CSS do site). |
+| D | `5801b74` | `atualizar.sh`: na primeira instalação, não cria `anterior` apontando para `atual` (visto na reinstalação). |
 | D | — | VM reinstalada pelo roteiro com os nomes novos, mesmo domínio e mesmo certificado. Repositório renomeado no GitHub. |
 
 ## Critérios
@@ -80,11 +80,11 @@ $ node --test tools/design/   → 30 de 30 (inclui logo.test.mjs)
 $ node tools/design/contraste.mjs   → 98 pares conferidos, 98 passam
 ```
 
-CI: execução 50814983903 (commit `f3592b4`, com as capturas de referência novas) e 50820350644 (commit `f7812a8`, com a correção do `atualizar.sh` passando no ShellCheck), os 12 jobs verdes. As capturas de referência foram geradas no contêiner do CI pela execução 50813944395 e conferidas uma a uma (22 atualizadas e `catalogo-logo.png` nova).
+CI: execução 50814983903 (commit `bdda755`, com as capturas de referência novas) e 50820350644 (commit `5801b74`, com a correção do `atualizar.sh` passando no ShellCheck), os 12 jobs verdes. As capturas de referência foram geradas no contêiner do CI pela execução 50813944395 e conferidas uma a uma (22 atualizadas e `catalogo-logo.png` nova).
 
 ### 3. Gravação de antes da troca
 
-A gravação foi feita no commit `6990cce`, antes de qualquer troca: caldeira com gravação ligada, mestre `tools/modbus-master/level_loop.py` em 127.0.0.1 (setpoint 0,6 m, degrau para 0,7 m aos 30 s, 75 s). O arquivo tem o cabeçalho `#format=industrialsim-recording/1`, 8200 passos e 1577 linhas.
+A gravação foi feita no commit `395cdf4`, antes de qualquer troca: caldeira com gravação ligada, mestre `tools/modbus-master/level_loop.py` em 127.0.0.1 (setpoint 0,6 m, degrau para 0,7 m aos 30 s, 75 s). O arquivo tem o cabeçalho `#format=industrialsim-recording/1`, 8200 passos e 1577 linhas.
 
 | Reprodução | Saída | SHA-256 da gravação e da cópia |
 | --- | --- | --- |
@@ -133,7 +133,7 @@ https://github.com/Saulojo/industrialsim-web -> 301 https://github.com/Saulojo/i
 https://github.com/Saulojo/industrialsim-web/blob/main/README.md -> 301 https://github.com/Saulojo/instrumenta/blob/main/README.md
 API repos/Saulojo/industrialsim-web -> 301 https://api.github.com/repositories/1454287756
 $ git ls-remote https://github.com/Saulojo/industrialsim-web.git refs/heads/main
-72997a7398fad734e14037e98b9f62b457f14a96	refs/heads/main      (igual ao do endereço novo)
+1ab439549bbcaa25a2b17f5d9a481c1742fb90f2	refs/heads/main      (igual ao do endereço novo)
 ```
 
 ### 6. Favicon em 16 px
@@ -170,7 +170,7 @@ $ systemctl is-active instrumenta caddy              → active / active
 ● instrumenta.service - Instrumenta (site, WebSocket e Modbus TCP)
      CGroup: /system.slice/instrumenta.service └─ /opt/instrumenta/atual/Instrumenta.Server
 $ curl https://instrumenta.chilecentral.cloudapp.azure.com/api/health
-{"version":"0.1.0+f3592b40a2c9f5338dd4a3f1062c35bb468d3e17", …}
+{"version":"0.1.0+bdda7554a9836829663966733df345f5fbdb2656", …}
 $ openssl s_client … | openssl x509 -noout -serial -issuer -enddate
 serial=052C3A095690B7823AFE173A9AEBD34DBCDD
 issuer=C=US, O=Let's Encrypt, CN=YE1
@@ -187,7 +187,7 @@ Ensaio pela internet com o servidor novo:
 - a gravação ficou em `/var/lib/instrumenta/recordings/`, com dono `instrumenta` e cabeçalho `#format=instrumenta-recording/1` (`vm/gravacao-na-vm.csv`);
 - reproduzida na própria VM, saiu idêntica (`99BB…01B0`).
 
-Problema achado e corrigido (`f7812a8`):
+Problema achado e corrigido (`5801b74`):
 
 - **Sintoma:** na primeira instalação em `/opt/instrumenta`, o `atualizar.sh` criou `anterior -> /opt/instrumenta/atual`.
 - **Causa:** o `readlink -f` do GNU devolve o caminho mesmo quando `atual` ainda não existe.

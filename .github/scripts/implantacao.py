@@ -31,6 +31,7 @@ PASSWORD = "uma frase de teste"  # valor de teste, num servidor que some com o C
 MAILS = "/var/lib/instrumenta/emails"
 SETTINGS = "/etc/instrumenta/instrumenta.env"
 RECORDINGS = "/var/lib/instrumenta/recordings"
+CADDYFILE = "deploy/caddy/Caddyfile"
 uploads: dict[str, bytes] = {}
 
 
@@ -171,8 +172,19 @@ def redirect(host, path):
         "-o", "/dev/null", "-w", "%{redirect_url}", f"https://{host}{path}")
 
 
+def listen_only_on_loopback():
+    """O Caddy do ensaio escuta só em 127.0.0.1. Parte das máquinas do GitHub tem o proxy de saída deles em 127.0.0.2:443, e
+    com ele o Caddy não consegue a porta em todos os endereços, como faz na VM (falhas alternadas em 29/12/2026)."""
+    with open(CADDYFILE, encoding="utf-8") as file:
+        config = file.read()
+    assert config.count("\n{\n\tservers {") == 1, config
+    with open(CADDYFILE, "w", encoding="utf-8") as file:
+        file.write(config.replace("\n{\n\tservers {", "\n{\n\tdefault_bind 127.0.0.1\n\tservers {"))
+
+
 def main():
     package = os.path.abspath(sys.argv[1])
+    listen_only_on_loopback()
     run("deploy/instalar.sh", "velho.localhost", "127.0.0.1", REDE_SSH="any")
     # A configuração fica como a de uma VM instalada antes das contas; a segunda instalação completa e troca o domínio.
     with open(SETTINGS, encoding="utf-8") as file:

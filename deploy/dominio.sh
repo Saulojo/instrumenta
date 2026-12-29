@@ -43,7 +43,13 @@ done
 caddy validate --config "$novo" --adapter caddyfile
 install -m 644 "$novo" /etc/caddy/Caddyfile
 systemctl enable caddy
-systemctl reload-or-restart caddy
+# O arquivo já foi validado: o que resta dar errado é a porta 443 ocupada por outro programa.
+if ! systemctl reload-or-restart caddy; then
+  journalctl -u caddy --no-pager -n 5 -o cat
+  echo "O Caddy não subiu. Quem está na porta 443:" >&2
+  ss -Hltnp 'sport = :443' >&2
+  exit 1
+fi
 
 echo "== Endereço do site no servidor"
 antes="$(sha256sum "$ambiente")"

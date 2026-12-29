@@ -16,11 +16,11 @@
 
 | Parte | Commit | O quê |
 | --- | --- | --- |
-| A | `ec1ced7`, `b61b7e0` | Ponto de retomada da planta e da imagem de I/O, idêntico bit a bit; retomar com o mesmo id e porta preferida; gravação em formato 3 |
-| B | `c242921` | Contas com Identity e PostgreSQL, e-mail, login social, exportação e exclusão |
-| C | `1acce18` | Plantas salvas que hibernam e retomam, visitante com prazo e limite, acesso só do dono |
-| D | `da8947d` | Telas T13, T14, E08 e conta; guia de contas; testes de ponta a ponta |
-| E | `b90eb3c` e seguintes | PostgreSQL na VM, backup diário, restauração, ensaio da implantação no CI, roteiro |
+| A | `856d070`, `652d524` | Ponto de retomada da planta e da imagem de I/O, idêntico bit a bit; retomar com o mesmo id e porta preferida; gravação em formato 3 |
+| B | `d306783` | Contas com Identity e PostgreSQL, e-mail, login social, exportação e exclusão |
+| C | `98ada30` | Plantas salvas que hibernam e retomam, visitante com prazo e limite, acesso só do dono |
+| D | `c27d048` | Telas T13, T14, E08 e conta; guia de contas; testes de ponta a ponta |
+| E | `71eb4f0` e seguintes | PostgreSQL na VM, backup diário, restauração, ensaio da implantação no CI, roteiro |
 
 ## Critérios
 
@@ -44,9 +44,9 @@
 | `npm run e2e` | 17 de 17 |
 | Telas com o axe (`screens.spec.ts`) | 37 de 37; a comparação com as capturas de referência só roda no CI |
 
-CI: [rodada 52318993286](https://github.com/Saulojo/instrumenta/actions/runs/52318993286) (commit `2f49da2`, a versão publicada na VM em 28/12/2026), 13 de 13 verificações.
+CI: [rodada 52318993286](https://github.com/Saulojo/instrumenta/actions/runs/52318993286) (commit `e123368`, a versão publicada na VM em 28/12/2026), 13 de 13 verificações.
 
-Antes, a [rodada 52021518962](https://github.com/Saulojo/instrumenta/actions/runs/52021518962) (commit `bc4ca8f`), 13 de 13 verificações, em Windows, Linux x64 e Linux ARM. O job "Implantação" instala o PostgreSQL com os scripts da VM, faz o backup, envia a cópia a um armazenamento de teste, restaura e confere: o endereço antigo leva ao novo, a conta entra com a mesma senha, o estado da planta é igual e a porta Modbus também.
+Antes, a [rodada 52021518962](https://github.com/Saulojo/instrumenta/actions/runs/52021518962) (commit `15263f5`), 13 de 13 verificações, em Windows, Linux x64 e Linux ARM. O job "Implantação" instala o PostgreSQL com os scripts da VM, faz o backup, envia a cópia a um armazenamento de teste, restaura e confere: o endereço antigo leva ao novo, a conta entra com a mesma senha, o estado da planta é igual e a porta Modbus também.
 
 ## Achados
 

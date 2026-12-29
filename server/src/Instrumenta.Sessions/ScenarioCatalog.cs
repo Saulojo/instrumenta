@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Security.Cryptography;
 using Instrumenta.Core.Scenarios;
 using Instrumenta.IO;
 using Microsoft.Extensions.Logging;
@@ -9,10 +10,17 @@ namespace Instrumenta.Sessions;
 /// <summary>Um cenário que o servidor pode rodar.</summary>
 /// <param name="Definition">Conteúdo do <c>scenario.json</c>, já validado.</param>
 /// <param name="SourcePath">Arquivo de onde veio.</param>
-public sealed record ScenarioEntry(ScenarioDefinition Definition, string SourcePath)
+/// <param name="Model">Modelo 3D do cenário; nulo se o pacote não tem um.</param>
+public sealed record ScenarioEntry(ScenarioDefinition Definition, string SourcePath, ScenarioModel? Model = null)
 {
     public string Id => Definition.Id;
 }
+
+/// <summary>Modelo 3D de um cenário (<c>model.glb</c>, Etapa 14A).</summary>
+/// <param name="Path">Caminho completo do arquivo.</param>
+/// <param name="Hash">SHA-256 do conteúdo, em hexadecimal minúsculo: faz parte do endereço, que muda quando o arquivo muda.</param>
+/// <param name="Bytes">Tamanho.</param>
+public sealed record ScenarioModel(string Path, string Hash, long Bytes);
 
 /// <summary>
 /// Cenários disponíveis no servidor: cada subpasta da pasta de cenários com um <c>scenario.json</c> (D04).
@@ -25,6 +33,7 @@ public sealed record ScenarioEntry(ScenarioDefinition Definition, string SourceP
 public sealed class ScenarioCatalog
 {
     public const string ScenarioFileName = "scenario.json";
+    public const string ModelFileName = "model.glb";
 
     private readonly Dictionary<string, ScenarioEntry> _byId;
 
@@ -91,6 +100,18 @@ public sealed class ScenarioCatalog
 
     public bool TryGet(string id, [NotNullWhen(true)] out ScenarioEntry? entry) => _byId.TryGetValue(id, out entry);
 
+    private static ScenarioModel? FindModel(string scenarioFile)
+    {
+        string path = Path.GetFullPath(ModelFileName, Path.GetDirectoryName(Path.GetFullPath(scenarioFile))!);
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        using FileStream stream = File.OpenRead(path);
+        return new ScenarioModel(path, Convert.ToHexStringLower(SHA256.HashData(stream)), stream.Length);
+    }
+
     private static bool TryLoad(string file, double stepSeconds, [NotNullWhen(true)] out ScenarioEntry? entry, out string? reason)
     {
         entry = null;
@@ -111,7 +132,7 @@ public sealed class ScenarioCatalog
 
             // Monta uma vez para validar tipos, parâmetros, ligações e o mapa de I/O.
             _ = new PlantIo(ScenarioPlant.Create(definition));
-            entry = new ScenarioEntry(definition, file);
+            entry = new ScenarioEntry(definition, file, FindModel(file));
             reason = null;
             return true;
         }

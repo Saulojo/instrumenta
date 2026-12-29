@@ -51,7 +51,7 @@ Nenhuma dependência nova no servidor nem no web. Na VM: Caddy (Apache 2.0), pel
 
 ```text
 $ curl -sS -w "\nHTTP %{http_code} em %{time_total}s\n" https://instrumenta.chilecentral.cloudapp.azure.com/api/health
-{"version":"0.1.0+b8826f5010b7c9c96cc0ad2e1df1d4676cfca407","serverTimeUtc":"2026-12-17T13:29:31.3958125+00:00"}
+{"version":"0.1.0+226c6e12f353d4d16ffa690b425aaefd95dc976c","serverTimeUtc":"2026-12-17T13:29:31.3958125+00:00"}
 HTTP 200 em 0.354747s
 subject=CN=instrumenta.chilecentral.cloudapp.azure.com
 issuer=C=US, O=Let's Encrypt, CN=YE1

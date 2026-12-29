@@ -16,6 +16,7 @@ Cada etapa é feita em um chat do projeto e só é dada como concluída quando t
 4. Marque os critérios aqui conforme forem verificados. Um critério impossível de verificar agora (ex.: sem CLP real) fica desmarcado, com uma nota dizendo em qual etapa será verificado.
 5. Portões de decisão (◆) definem o caminho das etapas seguintes. O resultado é registrado no descritivo antes de seguir.
 6. Mudanças no plano (etapa nova, critério alterado) são registradas aqui antes de serem executadas.
+7. Commits e pull requests saem só no nome do autor do projeto, sem linha de coautoria nem de “gerado com” do Claude. O CI confere e recusa.
 
 **Definição de pronto (vale para todas as etapas)**
 
@@ -32,7 +33,7 @@ Cada fase termina num marco que já pode ser usado em aula: primeiro o controle 
 
 ```text
 Fase 1 · MVP              Fase 2 · Plataforma        Fase 3 · Imersão           Fase 4 · CLP web
-E0  Fundação e CI         EN  Nome Instrumenta       E14 3D e 1ª pessoa         E21 Runtime soft-PLC
+E0  Fundação e CI         EN  Nome Instrumenta       E14 Planta em 3D (14A–F)   E21 Runtime soft-PLC
 E1  Núcleo numérico       E10 Contas e plantas       E15 Modelo realista        E22 Editor Ladder
 E2  PoC HART serial ◆     E11 Compartilhamento       E16 Núcleo HART            E23 Editor FBD
 E3  Motor de cenários     E12 Turmas/professor       E17 HART serial/PACTware
@@ -643,33 +644,215 @@ Ao fim da Fase 2, qualquer pessoa, de qualquer lugar, cria conta (ou entra como 
 
 Ao fim da Fase 3, a caldeira tem modelo realista, aparece em 3D e em VR, mostra o processo por dentro com efeitos visuais (água, fervura, vapor, fluxo, vista em corte) e tem instrumentos configuráveis por HART. É o Marco 3.
 
-### Etapa 14 — Visualização 3D e primeira pessoa
+### Etapa 14 — Planta em 3D e primeira pessoa
 
-**Objetivo:** a caldeira em 3D no navegador, navegável em primeira pessoa e animada pelo estado real da planta.
+*(Replanejada em 28/12/2026, a pedido do autor: é a etapa central do projeto. Foi dividida em seis subetapas, e a água, o fluxo e a vista em corte, que eram da Etapa 20, vieram para cá.)*
 
-**Depende de:** Etapa 7 (Etapa 9 desejável).
+**Objetivo:** quem abre a planta entra numa caldeira em 3D fiel a uma instalação real, anda por ela em primeira pessoa, vê o fluido correr, lê os instrumentos e abre as válvulas manuais. Tudo é guiado pelo estado real da planta.
+
+**Depende de:** Etapas 7 e D2 (Etapa 9 desejável).
+
+**Como fazer:** uma subetapa por chat, na ordem (“Vamos fazer a Etapa 14A”), cada uma com a sua branch, o seu pull request e as suas evidências (`docs/validacao/etapa-14a.md` etc.). O site só passa a abrir a planta em 3D para os usuários na 14F; até lá, o 3D fica atrás do botão 2D/3D.
+
+```text
+14A Base 3D: pipeline dos modelos, cena, câmera, tela cheia
+ └► 14B Modelos fiéis: equipamentos, materiais, iluminação  (aprovação do autor)
+     └► 14C Planta viva: animação, rótulos, instrumentos e telas de monitoração
+         ├► 14D Válvulas manuais, com efeito na física
+         └► 14E Água, vapor, fluxo e vista em corte
+             └► 14F Avatares, desempenho, 3D como tela inicial e publicação
+```
+
+**O que o autor pediu e onde está**
+
+| Pedido (28/12/2026) | Subetapa |
+| --- | --- |
+| A planta abre em 3D, e não no sinóptico 2D | 14A (modo 3D), 14F (vira o padrão) |
+| Água e efeitos realistas, com transições suaves | 14E |
+| Um botão para ver o fluido correndo | 14E |
+| Aproveitar os modelos do projeto antigo e ver o que falta | 14A |
+| Procurar modelos prontos (GrabCAD, TraceParts) e modelar o resto no Blender | 14B |
+| Modelos fiéis aos da vida real | 14B |
+| Telas de monitoração reais dentro da planta | 14C |
+| Tela cheia | 14A |
+| Informação fácil de ver (texto sobre o sensor) | 14C |
+| Abrir e fechar as válvulas manuais na cena | 14D |
+| Ideias que surgirem durante o desenvolvimento | Quadro “Ideias durante a etapa”, no fim desta seção |
+
+**Decisões** (aprovadas pelo autor em 28/12/2026 e registradas no descritivo)
+
+- **D103, 3D como tela inicial:** a aba Processo abre em 3D. O sinóptico 2D continua a um clique (e por atalho), a escolha fica guardada no navegador, e quem não tem WebGL cai no 2D com um aviso. Muda a nota I5 de `docs/design/isa-101.md` e a T20 do mapa de telas.
+- **D104, movimento na cena:** amplia a D59. Na cena 3D, água, vapor, fluxo, chama e rotores se movem sem parar, sempre em proporção à variável do processo, e o sinaleiro de alarme gira. Os números, as barras e as tendências continuam sem animação. Com “reduzir movimento”, o fluxo vira setas paradas.
+- **D105, a cena mostra o processo real:** água, manômetro e visor de nível seguem o valor real; o mostrador do transmissor segue a medição. Com um sensor em falha (D89), os dois discordam, como numa planta de verdade, e o aluno diagnostica comparando. O servidor manda esses valores numa lista própria, fora do mapa Modbus e da gravação.
+- **D106, válvulas manuais:** HV-101 (água), HV-102 (vapor), HV-103 (purga do tubulão) e HV-104 (gás) entram no `scenario.json` como componentes da física, operados pela IHM ou pela cena. O mestre não as comanda nem as lê, e o mapa Modbus não muda.
+- **D107, arquivos 3D:** Babylon.js (Apache-2.0), baixado só quando o 3D abre. Os decodificadores de malha e textura saem do próprio site, e não da CDN do Babylon (D48). O `.glb` fica no Git; os `.blend` de origem, no Git LFS. Colisão pelo próprio Babylon, sem motor de física.
+
+**Fora do escopo:** VR (Etapa 19), swell e fervura pelo modelo realista (Etapas 15 e 20), simulação de fluido (CFD) e som.
+
+#### Etapa 14A — Base 3D
+
+**Objetivo:** andar por uma maquete da casa de caldeira, provando o caminho inteiro do Blender ao navegador. *(Alterado em 28/12/2026: o inventário mostrou que os modelos do protótipo são CAD de terceiros, sem licença conhecida; a maquete é própria, feita por script com as medidas do cenário, e a 14B põe os equipamentos fiéis sobre ela.)*
 
 **Escopo**
 
-- Exportar os modelos do Blender para `.glb` com compressão, nomeando objetos como `TAG_parte`; orçamento inicial de cena: até 20 MB e 300 mil triângulos (revisto após medir no Quest, na Etapa 19).
-- Cena Babylon.js com iluminação PBR simples, piso e colisões.
-- Câmera em primeira pessoa: WASD, mouse com pointer lock, gravidade e colisão com os equipamentos.
-- Bloco `visual` do cenário: nível → altura da água, posição → rotação do disco da válvula, bomba → rotação, vazão → indicador.
-- Interpolação entre os estados recebidos.
-- Etiquetas dos instrumentos: clicar mostra tag, valor e unidade.
-- IHM, configurações e monitor em painéis sobre a cena, com os componentes da Etapa D2; outros participantes da planta visíveis como avatares simples.
-
-**Fora do escopo:** efeitos elaborados de água e vapor (Etapa 20), VR (Etapa 19).
+- Baixar os modelos do protótipo ([`Assets/Models`](https://github.com/Saulojo/IC_Proccess_Simulation/tree/main/Assets/Models): tubulão, válvula borboleta, sensor de vazão, bomba, tubos e a planta final texturizada, de 114 MB no Git LFS) e fazer o inventário: triângulos, texturas, escala, origem e autoria. Decidir peça a peça: aproveitar, corrigir ou trocar.
+- Lista do que falta, comparando o inventário com os equipamentos da 14B.
+- Roteiro repetível do `.blend` ao `.glb`: objetos nomeados `TAG_parte`, em metros, com malha e texturas comprimidas. Orçamento da cena: até 42 MB e 850 mil triângulos (eram 20 MB e 300 mil até 28/12/2026; com menos, o autor viu as peças com aspecto de massinha; e 750 mil até 29/12/2026, antes do quadro elétrico refeito e da sala de controle), dos quais até 150 mil para a caldeira, a peça principal. A meta pode ser passada quando a peça ganha qualidade visível, desde que o 3D fique em 60 fps no notebook de referência *(autor, 28/12/2026)*; o Quest tem o próprio ajuste na Etapa 19.
+- `model.glb` servido com o cenário, com cache longo e endereço que muda quando o arquivo muda.
+- Cena Babylon.js: luz e reflexos por imagem (PBR), sombras, piso, tela de carregamento com progresso e mensagem de erro com nova tentativa. A aba oculta para de desenhar.
+- Câmera em primeira pessoa: WASD, mouse com *pointer lock*, correr, gravidade, degraus e colisão. Também uma câmera orbital, para toque e para quem não usa o modo jogo, e uma lista “Ir para” com os equipamentos, que funciona só com o teclado.
+- **Tela cheia** por botão e atalho, com os avisos da planta dentro dela: pareamento, alarmes, perda de conexão e fim do tempo do visitante.
+- Botão 2D/3D na aba Processo, com a escolha guardada.
 
 **Validação**
 
-- [ ] Primeiro carregamento em até 10 s numa conexão de 50 Mbit/s; recarregamento em até 3 s (cache).
-- [ ] Pelo menos 60 fps no notebook de referência (definido e registrado na etapa), com a IHM aberta.
+- [x] O roteiro gera o mesmo `model.glb` duas vezes a partir do mesmo `.blend`; um teste confere nomes, tamanho e triângulos.
+- [x] Inventário registrado, com a autoria de cada modelo confirmada pelo autor.
+- [x] Primeiro carregamento em até 10 s numa conexão de 50 Mbit/s; recarregamento em até 3 s (cache).
+- [x] As páginas sem 3D não baixam o Babylon, e o 3D não faz nenhuma requisição a outro domínio (teste automático).
+- [ ] Não é possível atravessar equipamentos nem cair do piso (teste automático com percursos fixos e roteiro manual registrado). *(29/12/2026: o teste automático passa; falta o autor registrar o roteiro manual.)*
+- [x] Em tela cheia, um pedido de pareamento e um alarme aparecem e podem ser respondidos.
+- [x] Sem WebGL, a planta abre em 2D com aviso; trocar entre 2D e 3D 20 vezes não acumula memória.
+
+#### Etapa 14B — Modelos fiéis
+
+**Objetivo:** uma casa de caldeira que um profissional reconheça como real.
+
+*(Reforçada em 28/12/2026: o autor viu a maquete da 14A e a recusou como aparência. O painel parecia de brinquedo, a FV-102 não se reconhecia, os tubos pareciam de massinha, o manômetro não tinha escala nem ponteiro, e a sala não parecia industrial. Da maquete ficam só a disposição, as vistas e a colisão; tudo o que se vê é refeito.)*
+
+**Método**
+
+- **Primeiro o detalhe, depois a otimização** *(autor)*: cada peça é aprovada em render, com a qualidade máxima, antes de ser reduzida para o navegador.
+- **Equipamento é modelo CAD real**, e não forma montada por script. Script só para o que é repetitivo e tem medida de norma: tubos, flanges, parafusos, estrutura e telhas.
+- **Material com textura de foto** (PBR, licença CC0) mais desgaste, sujeira nos cantos e marcas de uso. Nada de cor lisa.
+- **Luz calculada no Blender** e gravada em textura: dá realismo e custa pouco no navegador, inclusive em placa de vídeo antiga.
+- **Tudo o que indica, funciona:** ponteiro de manômetro, visor de nível, mostrador e luz de painel são peças separadas, com escala legível, ligadas ao valor da planta na 14C. Nenhum mostrador em branco.
+- **Qualidade gráfica** alta, média, baixa e automática, escolhida pelo usuário (veio da 14E): resolução, sombras, reflexos, detalhe das malhas e tamanho das texturas.
+
+**Escopo**
+
+- De onde vem cada peça, nesta ordem *(pedido do autor, 28/12/2026)*: 1) modelo do protótipo; 2) modelo pronto, procurado primeiro no GrabCAD e no TraceParts; 3) modelagem no Blender, pela conexão MCP.
+- Modelo pronto só entra com origem conhecida e uso público não comercial permitido. O autor e o endereço de cada um ficam em `docs/modelos-3d.md`, no GitHub, e não aparecem no site *(decisão do autor, 28/12/2026)*. O CAD original não vai para o repositório, só a malha convertida. Se a licença não permitir ou não for clara, a peça serve só de referência de forma, e o modelo é feito no Blender.
+- Arquivos CAD (STEP e afins) são convertidos em malha e simplificados antes de entrar, sem logotipo nem nome do fabricante.
+- Ficha de cada equipamento com fotos, catálogos e normas de referência (só como referência, com a fonte citada) e as dimensões. Medidas coerentes com o cenário: tubulão de 1,2 m por 4 m, vazões de até 4 kg/s de água e 5 kg/s de vapor, tubos dimensionados pela velocidade usual de cada fluido.
+- Equipamentos: caldeira aquatubular compacta com tubulão, fornalha e queimador; bomba P-101 com motor, acoplamento e base; FV-101 (borboleta, com atuador e posicionador), FV-102 e FV-103; PSV-101 com descarga; transmissores LT, PT, FT-101 e FT-102 com tomadas, manifold e mostrador; chaves de nível e pressostato; manômetro PI-101 e visor de nível LG-101; válvulas manuais HV-101 a HV-104, com volante; painel elétrico com IHM.
+- Tubulação toda nova *(pedido do autor, 28/12/2026: a do protótipo não serve)*, com flanges, parafusos e juntas, parede com espessura e interior próprio, dividida em trechos nomeados para a água, o vapor e o gás da 14E.
+- Instalação em volta: suportes, isolamento térmico e setas de fluxo; plataforma e escada até o tubulão; eletrocalhas e plaquetas com a tag.
+- Galpão industrial em volta da caldeira *(pedido do autor, 28/12/2026)*: estrutura metálica com pórticos e tesouras, telhas e fechamento lateral, portão, janelas altas e ventilação, piso de concreto com bases, canaletas e faixas de segurança, iluminação industrial, extintores e sinalização, e o exterior visto pelas aberturas.
+- Cores de tubulação pela norma brasileira (ABNT NBR 6493, a conferir na edição em vigor). Nenhuma marca real nos equipamentos.
+- Interior modelado onde a vista em corte vai mostrar: tubulão, tubos, corpo e disco das válvulas, rotor da bomba.
+- Texturas novas para todas as peças, em vez das do protótipo: materiais PBR com desgaste moderado e níveis de detalhe para as peças pesadas.
+
+**Validação**
+
+- [ ] Toda tag da tabela da caldeira do descritivo tem objeto na cena, e todo objeto animado existe com o nome previsto (teste automático).
+- [ ] Todo modelo de terceiros está em `docs/modelos-3d.md`, com autor, endereço e licença.
+- [ ] Todo instrumento que indica tem escala legível e a parte móvel separada; nenhuma superfície de equipamento com cor lisa.
+- [ ] As quatro opções de qualidade gráfica mudam a cena sem recarregar a página, e a escolha fica guardada.
+- [ ] Ficha de cada equipamento com fonte, dimensão de referência e dimensão do modelo; diferença de até 5% nas dimensões principais.
+- [ ] Cena dentro do orçamento da 14A; o que passar da meta de triângulos está justificado e mantém 60 fps no notebook de referência.
+- [ ] Capturas de cada equipamento e da vista geral, ao lado das referências, **aprovadas pelo autor** antes da 14C.
+
+#### Etapa 14C — Planta viva, instrumentos e telas
+
+**Objetivo:** a cena se move com a planta, e qualquer informação está à mão.
+
+**Escopo**
+
+- Bloco `visual` no `scenario.json`, no esquema e no validador: liga cada objeto ao seu sinal (posição → rotação do disco e da haste, bomba → rotação do rotor, pressão → ponteiro, nível → altura da água). Cenário novo sem código novo (D04).
+- Lista de sinais reais do processo no WebSocket para a cena (D105), com nova versão do protocolo.
+- Interpolação entre os estados recebidos, sem saltos, inclusive ao reiniciar, pausar e reconectar.
+- **Rótulos sobre os instrumentos:** tag, valor e unidade, sempre voltados para a câmera, legíveis de longe e sem se sobrepor. Três modos: todos, só o apontado, nenhum. Alarme, falha e FORÇADO aparecem no rótulo com forma e texto, nunca só com a cor.
+- Apontar destaca o equipamento; clicar (ou `E`) abre o detalhe que a IHM já tem.
+- **Telas de monitoração reais:** mostrador dos transmissores com o valor ao vivo; manômetro com o ponteiro na pressão real e visor com o nível real; painel com uma IHM de campo ligada e lâmpadas de verdade (bomba ligada, falha, alarme), com sinóptico, tendências e alarmes. Clicar no painel aproxima a câmera e permite usar a tela.
+- Sinaleiro de alarme na cena; faixa de alarmes, estado do mestre e distúrbios em painéis sobre a cena, com os componentes da D2.
+
+**Validação**
+
 - [ ] Nível visual e nível simulado diferem menos de 1% da altura (teste automático por um gancho de depuração).
 - [ ] O ângulo do disco de FV-101 corresponde à posição real, com erro < 1°.
-- [ ] Não é possível atravessar equipamentos nem cair do piso (roteiro manual registrado).
+- [ ] Num degrau de comando, nenhum objeto salta entre dois quadros, e a cena acompanha o estado recebido com atraso de até 150 ms.
+- [ ] Rótulo, mostrador, IHM de campo e sinóptico 2D mostram o mesmo valor no mesmo instante (teste automático).
+- [ ] Com LT-101 travado por falha, o mostrador para, e o visor de nível segue o processo.
+- [ ] Um cenário de teste com outro bloco `visual` anima outros objetos sem mudar código; bloco inválido é recusado com o caminho do campo.
+- [ ] Da entrada da planta, o valor de qualquer instrumento é lido em até 2 ações (roteiro registrado).
+
+#### Etapa 14D — Válvulas manuais
+
+**Objetivo:** abrir e fechar as válvulas manuais com as próprias mãos, com efeito real na planta.
+
+**Escopo**
+
+- HV-101 (bloqueio da água), HV-102 (bloqueio do vapor) e HV-104 (bloqueio do gás), que começam abertas, e HV-103 (purga do tubulão), que começa fechada. A purga acrescenta uma saída de água ao balanço do tubulão, com a fonte da equação citada.
+- Interação: apontar para o volante e girar com o mouse, com a roda ou por teclas; o volante e a haste acompanham a posição que vem do servidor. Pelo 2D e pelo teclado também se opera.
+- Quem opera segue as regras de hoje: qualquer pessoa com acesso, menos o professor observando (D91). Cada manobra entra no log, com o autor.
+- Plantas salvas e ensaios gravados antes das válvulas continuam funcionando.
+- Guia da caldeira com as válvulas e ensaios sugeridos.
+
+**Validação**
+
+- [ ] Com as válvulas na posição inicial, as medições são idênticas, bit a bit, às de antes desta subetapa.
+- [ ] Fechar HV-101 com a bomba ligada leva FT-101 a zero e o nível a cair; fechar HV-102 sobe a pressão até a PSV-101 abrir; abrir HV-103 baixa o nível; fechar HV-104 apaga o queimador.
+- [ ] Balanço de massa com a purga aberta: resíduo relativo < 1e-9.
+- [ ] Mapa Modbus sem nenhuma mudança (teste contra o mapa exportado antes).
+- [ ] Uma planta salva e uma gravação feitas antes desta subetapa abrem e reproduzem com o mesmo resultado.
+- [ ] Duas pessoas veem o mesmo volante girar; o servidor recusa a manobra do professor observador; o log mostra o autor.
+
+#### Etapa 14E — Água, vapor, fluxo e vista em corte
+
+**Objetivo:** ver o processo acontecer por dentro, com aparência realista.
+
+**Escopo**
+
+- **Botão “Ver o fluido”** (e atalho): as paredes ficam translúcidas e mostram a água e o vapor correndo por dentro, na planta inteira ou só no equipamento apontado. Um segundo modo corta o equipamento por um plano que se arrasta. A transição é gradual.
+- **Fluxo nas tubulações:** velocidade proporcional à vazão, com sentido visível; água, vapor e gás se distinguem; tubo sem vazão fica parado e tubo vazio aparece vazio.
+- **Água do tubulão:** superfície com ondas, reflexo e refração na altura do nível; agitação maior com mais vazão de entrada e mais calor; respingo e espuma onde a água entra.
+- **Fervura e vapor:** bolhas proporcionais ao vapor gerado; vapor na saída de FV-103; jato forte quando a PSV-101 abre; purga pela HV-103.
+- **Queimador:** chama proporcional ao combustível, vista pelo visor da fornalha.
+- Os efeitos seguem os níveis de qualidade da 14B.
+- Todos os efeitos são locais: só leem o estado recebido e nunca alteram a planta (D01).
+
+**Validação**
+
+- [ ] Na vista em corte, a superfície da água difere menos de 1% da altura do nível simulado (teste automático).
+- [ ] Num roteiro (degrau de combustível, abertura de FV-103, abertura da PSV-101), bolhas, vapor e fluxo mudam visivelmente em até 0,5 s depois de a variável mudar, sem salto.
+- [ ] Com vazão zero, não há animação de fluxo; com a bomba desligada, o rotor fica parado; com a planta pausada, tudo para.
+- [ ] Com “reduzir movimento”, o sentido e a existência do fluxo continuam visíveis sem animação.
+- [ ] Vídeo curto de cada efeito, ao lado de uma referência real, aprovado pelo autor.
+
+#### Etapa 14F — Presença, desempenho e abertura em 3D
+
+**Objetivo:** o 3D vira a tela inicial da planta, rápido e estável, no site publicado.
+
+**Escopo**
+
+- Outras pessoas da planta como avatares simples, com o nome; o professor aparece como observador. A posição passa pelo servidor só para ser repassada: não é gravada nem entra no estado da planta.
+- A planta passa a abrir em 3D (D103), com uma ajuda curta dos controles na primeira vez.
+- Desempenho medido no notebook de referência e ajustes; revisão de acessibilidade; guia “Andar pela planta em 3D” e imagens da documentação refeitas.
+- Publicação na VM e medição do primeiro carregamento pela internet.
+
+**Validação**
+
+- [ ] Pelo menos 60 fps no notebook de referência (definido e registrado na 14A), com a IHM aberta, os rótulos e “Ver o fluido” ligados.
 - [ ] Com duas pessoas na mesma planta, cada uma vê o avatar da outra se mover.
-- [ ] Teste de captura de tela no Playwright estável.
+- [ ] Os avatares gastam no máximo 10 kbit/s por pessoa vista, e 30 plantas continuam abaixo de 50% de um núcleo (medido na VM).
+- [ ] Teste de captura de tela no Playwright estável, em 3D e com a vista em corte.
+- [ ] Os testes de ponta a ponta e de acessibilidade das etapas anteriores continuam passando, e tudo o que se opera na cena também se opera pelo teclado.
+- [ ] Uma planta aberta no site publicado entra direto em 3D, dentro dos tempos de carregamento da 14A.
+- [ ] Todos os pedidos do quadro do início desta etapa conferidos com o autor, um a um.
+
+#### Ideias durante a etapa
+
+Ideia nova entra aqui antes de virar código, com a subetapa que a recebe ou o motivo de ficar para depois. Se mudar o prazo ou o orçamento de desempenho, o autor decide antes.
+
+| Data | Ideia | Destino |
+| --- | --- | --- |
+| 28/12/2026 | O mostrador do transmissor obedece à configuração, como na vida real: valor na unidade escolhida, % da faixa ou corrente do laço (mA), mudado inclusive pelo PACTware *(pedido do autor)*. | 14C: o modo do mostrador é um parâmetro do instrumento no servidor, igual para todos os que olham, e o mostrador o segue. A escrita pelo PACTware vem com a etapa do HART. A conferir lá: o DTM genérico "Generic H7" pode não ter tela para isso, porque nos transmissores reais essa opção costuma ficar no DTM do fabricante; a troca de unidade (comando 44) ele tem. |
+| 28/12/2026 | A chama do visor da fornalha (`Q-101_chama`) se mexe e acompanha o queimador: apagada com FV-102 fechada, maior com mais gás. | 14E, com a água, o vapor e a chama. Até lá, a imagem é fixa. |
+| 29/12/2026 | Galpão moderno, das fotos de referência do autor, no lugar do clássico: piso epóxi, painéis isolantes, teto treliçado e sala de controle em que se entra. O clássico fica guardado para uma volta (`tools/models/README.md`) *(decisão do autor)*. | Feito na 14B. |
+| 29/12/2026 | As luzes do quadro que piscam na vida real (RUN, LINK e DADOS da remota) piscam na cena *(pedido do autor)*. | Feito na 14B, com ritmo próprio. Na 14C, LINK e DADOS passam a seguir a conexão do mestre Modbus. |
+| 29/12/2026 | O telão e os monitores da sala de controle, e a IHM do quadro, mostram a planta ao vivo. | 14C, que já prevê telas de monitoração reais. Até lá, a imagem é fixa. |
+| 29/12/2026 | Um amigo do autor procura modelos melhores, com a lista de `docs/modelos-3d-pesquisa.md`. | 14B, se algum compensar a troca. |
 
 ### Etapa 15 — Modelo realista da caldeira
 
@@ -684,6 +867,7 @@ Ao fim da Fase 3, a caldeira tem modelo realista, aparece em 3D e em VR, mostra 
 - Validar primeiro com os parâmetros do artigo; depois criar e documentar a parametrização de uma caldeira didática.
 - Implementação de referência independente em Python, com integrador de passo variável (`tools/`).
 - Faixas dos instrumentos e estado inicial em regime permanente.
+- As válvulas manuais (14D) e os sinais que animam a cena (14C) continuam valendo com o modelo novo.
 
 **Validação**
 
@@ -782,7 +966,7 @@ Ao fim da Fase 3, a caldeira tem modelo realista, aparece em 3D e em VR, mostra 
 
 - Botão “Entrar em VR” (WebXR pelo Babylon.js), exibido só quando há suporte.
 - Locomoção por teleporte (padrão) e contínua (opcional), com vinheta de conforto.
-- Interação: apontar para instrumentos e válvulas; painel flutuante da IHM (Babylon GUI, com os tokens da Etapa D2); controle do distúrbio.
+- Interação: apontar para instrumentos e girar as válvulas manuais (14D); painel flutuante da IHM (Babylon GUI, com os tokens da Etapa D2); controle do distúrbio.
 - Ajustes de desempenho para o Quest: níveis de detalhe, texturas e sombras.
 
 **Validação**
@@ -794,33 +978,29 @@ Ao fim da Fase 3, a caldeira tem modelo realista, aparece em 3D e em VR, mostra 
 - [ ] Teste em desenvolvimento com emulador WebXR registrado.
 - [ ] Orçamento de desempenho no Quest (fps, tempo de quadro, memória) medido e registrado, como base para a Etapa 20.
 
-### Etapa 20 — Efeitos visuais e vista em corte (Marco 3)
+### Etapa 20 — Efeitos com o modelo realista e em VR (Marco 3)
 
-**Objetivo:** o usuário vê o processo acontecer (água subindo e se agitando, fervura, vapor, fluxo nas tubulações), com tudo guiado pelas variáveis reais da planta.
+*(Alterada em 28/12/2026: a água, o fluxo, a vista em corte, os rótulos e os níveis de qualidade passaram para a Etapa 14, a pedido do autor.)*
 
-**Depende de:** Etapas 15 (fervura e swell vêm da física) e 19 (orçamento de desempenho no Quest).
+**Objetivo:** os efeitos da Etapa 14 passam a mostrar a física do modelo realista e funcionam no Quest.
+
+**Depende de:** Etapas 14, 15 (fervura e swell vêm da física) e 19 (orçamento de desempenho no Quest).
 
 **Escopo**
 
-- **Vista em corte (“raio-X”):** um botão na IHM, um atalho de teclado e um botão do controle de VR alternam entre normal, paredes translúcidas e corte por plano. Vale para a planta inteira ou só para o equipamento selecionado, e mostra a água dentro do tubulão e das tubulações.
-- **Água:** superfície com ondas (shader) na altura do nível interpolado; agitação proporcional à vazão de entrada e à fervura; respingo e espuma no ponto de entrada; o swell aparece como a superfície subindo cheia de bolhas quando a pressão cai.
-- **Fervura:** bolhas em partículas (na GPU quando houver WebGPU), com densidade proporcional ao calor transferido.
-- **Vapor:** pluma na saída de FV-103 proporcional à vazão de vapor; jato forte e visível quando a PSV-101 abre.
-- **Fluxo:** partículas ou textura em movimento dentro das tubulações, com velocidade proporcional à vazão; tubulação sem fluxo fica parada.
-- **Equipamentos e instrumentos locais:** chama do queimador proporcional ao combustível; rotor da bomba girando conforme a operação; manômetro com ponteiro e visor de nível de vidro no tubulão, como numa planta real.
-- **Alarmes na cena:** sinaleiro girando e piscando em alarme; instrumento em falha destacado.
-- **Rótulos flutuantes:** valores sobre os equipamentos, ligados e desligados por um botão.
-- **Níveis de qualidade:** alto, médio e baixo, escolhidos automaticamente pelo desempenho, com um perfil próprio para o Quest.
+- **Swell e shrink:** a superfície sobe cheia de bolhas quando a pressão cai e desce quando ela sobe, com o volume de vapor sob o nível vindo do modelo da Etapa 15.
+- **Fervura:** bolhas proporcionais ao calor transferido e ao título de vapor nos risers, na GPU quando houver WebGPU.
+- **Vista em corte em VR:** alterna por um botão do controle.
+- **Perfil de qualidade do Quest**, a partir do orçamento medido na Etapa 19.
+- **Instrumento em falha** destacado na cena quando a falha é avisada (D89).
 - Todos os efeitos são locais e cosméticos: só leem o estado recebido do servidor e nunca alteram a planta.
 
 **Fora do escopo:** simulação de fluido real (CFD ou partículas físicas da água) e som.
 
 **Validação**
 
-- [ ] Na vista em corte, a superfície da água difere menos de 1% da altura do nível simulado (teste automático por um gancho de depuração).
-- [ ] Num roteiro de ensaio (degrau de combustível, abertura de FV-103, abertura da PSV-101), bolhas, vapor e fluxo mudam visivelmente em até 0,5 s após a variável mudar.
-- [ ] Com vazão zero, não há animação de fluxo; com a bomba desligada, o rotor fica parado.
 - [ ] Num degrau de vapor, a vista em corte mostra o nível subindo antes de cair, coerente com a tendência na IHM.
+- [ ] Com o modelo realista, a superfície da água na vista em corte difere menos de 1% da altura do nível simulado (teste automático).
 - [ ] A vista em corte alterna pelo botão da IHM, pelo atalho de teclado e pelo controle de VR.
 - [ ] Com os efeitos ligados: pelo menos 60 fps no notebook de referência na qualidade alta e pelo menos 72 fps no Quest no perfil Quest.
 - [ ] Teste de captura de tela estável com a vista em corte ligada.

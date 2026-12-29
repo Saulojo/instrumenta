@@ -4,3 +4,7 @@
 *.jpg binary
 *.glb binary
 *.ico binary
+*.ktx2 binary
+*.hdr binary
+# Fontes dos modelos 3D (D107): grandes demais para o Git comum
+*.blend filter=lfs diff=lfs merge=lfs -text

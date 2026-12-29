@@ -16,12 +16,12 @@
 
 | Parte | Commit | O quê |
 | --- | --- | --- |
-| Decisões | `f8a0884` | D87 a D97 |
+| Decisões | `2c4db63` | D87 a D97 |
 | A | `5800320` | Quatro falhas de instrumento e gravação no formato 4 |
-| B | `e6de3ca` | Turmas, equipes, atividades e as plantas delas (migração `Classes`) |
-| C | `023790a` | Observador, painel ao vivo, injeções, encerrar, reiniciar e exportar (WebSocket versão 7) |
-| D | `ff4d9e1` | Telas T16 a T19, modo observador, guia "Turmas" |
-| E | `55a3d09`, `a7d2d32` | `simrun carga-turma`, medidas no PC e na VM e esta validação |
+| B | `cb7c3a9` | Turmas, equipes, atividades e as plantas delas (migração `Classes`) |
+| C | `eab9399` | Observador, painel ao vivo, injeções, encerrar, reiniciar e exportar (WebSocket versão 7) |
+| D | `d7acc93` | Telas T16 a T19, modo observador, guia "Turmas" |
+| E | `7576c88`, `db1fe2d` | `simrun carga-turma`, medidas no PC e na VM e esta validação |
 
 ## Critérios
 
@@ -54,11 +54,11 @@ A injeção que espera pelas plantas fechadas, pedida pelo autor (D92), tem test
 | Telas com o axe | 65 de 65, 15 delas novas; sem comparar capturas, que é só no Linux do CI |
 | `npm run e2e` | 21 de 21. Na rodada completa, um teste da Etapa 7 ainda esperava o formato 3 da gravação; corrigido, passou na repetição |
 
-CI: [rodada 52353977908](https://github.com/Saulojo/instrumenta/actions/runs/52353977908) (commit `af8070f`), em Windows, Linux x64 e Linux ARM, com as telas comparadas às capturas de referência. As capturas (15 novas e 11 mudadas) saíram da [rodada 52351893620](https://github.com/Saulojo/instrumenta/actions/runs/52351893620) e foram conferidas antes de entrar.
+CI: [rodada 52353977908](https://github.com/Saulojo/instrumenta/actions/runs/52353977908) (commit `4135953`), em Windows, Linux x64 e Linux ARM, com as telas comparadas às capturas de referência. As capturas (15 novas e 11 mudadas) saíram da [rodada 52351893620](https://github.com/Saulojo/instrumenta/actions/runs/52351893620) e foram conferidas antes de entrar.
 
 ### Na VM
 
-Em 28/12/2026, na VM de produção (B2ats v2: 2 vCPU, 1 GiB), com o pacote do commit `af8070f`, num servidor e num banco temporários, só no loopback, sem planta aberta na produção. Os alunos simulados rodaram na própria VM. No fim, tudo o que era temporário foi apagado; a produção não reiniciou e ficou com as mesmas contas, plantas e ensaios.
+Em 28/12/2026, na VM de produção (B2ats v2: 2 vCPU, 1 GiB), com o pacote do commit `4135953`, num servidor e num banco temporários, só no loopback, sem planta aberta na produção. Os alunos simulados rodaram na própria VM. No fim, tudo o que era temporário foi apagado; a produção não reiniciou e ficou com as mesmas contas, plantas e ensaios.
 
 | Alunos | Painel (máx.) | Injeção em todas (máx.) | CPU do servidor (de um núcleo) | Atraso do passo p99 | Mestres que caíram |
 | --- | --- | --- | --- | --- | --- |
