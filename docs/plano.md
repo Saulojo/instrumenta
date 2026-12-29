@@ -697,7 +697,7 @@ Ao fim da Fase 3, a caldeira tem modelo realista, aparece em 3D e em VR, mostra 
 
 - Baixar os modelos do protótipo ([`Assets/Models`](https://github.com/Saulojo/IC_Proccess_Simulation/tree/main/Assets/Models): tubulão, válvula borboleta, sensor de vazão, bomba, tubos e a planta final texturizada, de 114 MB no Git LFS) e fazer o inventário: triângulos, texturas, escala, origem e autoria. Decidir peça a peça: aproveitar, corrigir ou trocar.
 - Lista do que falta, comparando o inventário com os equipamentos da 14B.
-- Roteiro repetível do `.blend` ao `.glb`: objetos nomeados `TAG_parte`, em metros, com malha e texturas comprimidas. Orçamento da cena: até 42 MB e 750 mil triângulos (eram 20 MB e 300 mil até 28/12/2026; com menos, o autor viu as peças com aspecto de massinha), dos quais até 150 mil para a caldeira, a peça principal. A meta pode ser passada quando a peça ganha qualidade visível, desde que o 3D fique em 60 fps no notebook de referência *(autor, 28/12/2026)*; o Quest tem o próprio ajuste na Etapa 19.
+- Roteiro repetível do `.blend` ao `.glb`: objetos nomeados `TAG_parte`, em metros, com malha e texturas comprimidas. Orçamento da cena: até 42 MB e 850 mil triângulos (eram 20 MB e 300 mil até 28/12/2026; com menos, o autor viu as peças com aspecto de massinha; e 750 mil até 29/12/2026, antes do quadro elétrico refeito e da sala de controle), dos quais até 150 mil para a caldeira, a peça principal. A meta pode ser passada quando a peça ganha qualidade visível, desde que o 3D fique em 60 fps no notebook de referência *(autor, 28/12/2026)*; o Quest tem o próprio ajuste na Etapa 19.
 - `model.glb` servido com o cenário, com cache longo e endereço que muda quando o arquivo muda.
 - Cena Babylon.js: luz e reflexos por imagem (PBR), sombras, piso, tela de carregamento com progresso e mensagem de erro com nova tentativa. A aba oculta para de desenhar.
 - Câmera em primeira pessoa: WASD, mouse com *pointer lock*, correr, gravidade, degraus e colisão. Também uma câmera orbital, para toque e para quem não usa o modo jogo, e uma lista “Ir para” com os equipamentos, que funciona só com o teclado.
@@ -849,6 +849,10 @@ Ideia nova entra aqui antes de virar código, com a subetapa que a recebe ou o m
 | --- | --- | --- |
 | 28/12/2026 | O mostrador do transmissor obedece à configuração, como na vida real: valor na unidade escolhida, % da faixa ou corrente do laço (mA), mudado inclusive pelo PACTware *(pedido do autor)*. | 14C: o modo do mostrador é um parâmetro do instrumento no servidor, igual para todos os que olham, e o mostrador o segue. A escrita pelo PACTware vem com a etapa do HART. A conferir lá: o DTM genérico "Generic H7" pode não ter tela para isso, porque nos transmissores reais essa opção costuma ficar no DTM do fabricante; a troca de unidade (comando 44) ele tem. |
 | 28/12/2026 | A chama do visor da fornalha (`Q-101_chama`) se mexe e acompanha o queimador: apagada com FV-102 fechada, maior com mais gás. | 14E, com a água, o vapor e a chama. Até lá, a imagem é fixa. |
+| 29/12/2026 | Galpão moderno, das fotos de referência do autor, no lugar do clássico: piso epóxi, painéis isolantes, teto treliçado e sala de controle em que se entra. O clássico fica guardado para uma volta (`tools/models/README.md`) *(decisão do autor)*. | Feito na 14B. |
+| 29/12/2026 | As luzes do quadro que piscam na vida real (RUN, LINK e DADOS da remota) piscam na cena *(pedido do autor)*. | Feito na 14B, com ritmo próprio. Na 14C, LINK e DADOS passam a seguir a conexão do mestre Modbus. |
+| 29/12/2026 | O telão e os monitores da sala de controle, e a IHM do quadro, mostram a planta ao vivo. | 14C, que já prevê telas de monitoração reais. Até lá, a imagem é fixa. |
+| 29/12/2026 | Um amigo do autor procura modelos melhores, com a lista de `docs/modelos-3d-pesquisa.md`. | 14B, se algum compensar a troca. |
 
 ### Etapa 15 — Modelo realista da caldeira
 

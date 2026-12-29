@@ -28,7 +28,7 @@ A planta é aprovada primeiro em render. Medidas de norma e texturas de foto; o 
 | `fetch_textures.py` | Baixa as texturas CC0 e confere o MD5. |
 | `kit.py` | Tubos com curva de raio longo, flanges com junta e parafusos, isolamento, perfis laminados; UV em metros. |
 | `surfaces.py` | Materiais: a foto com a cor da tinta trocada, em três imagens (cor, normal e oclusão/rugosidade/metal). |
-| `caldeira/hall.py` | Prédio, plataforma e tubulação. Há dois prédios: o clássico (`building.py`) e, com `PLANT_HALL=moderno`, o moderno (`building_modern.py`). |
+| `caldeira/hall.py` | Prédio, plataforma e tubulação. Há dois prédios: o moderno (`building_modern.py`), que está no site, e, com `PLANT_HALL=classico`, o clássico (`building_classic.py`). |
 | `caldeira/sizes.py`, `caldeira/common.py` | Medidas de cada prédio; materiais e peças que os dois usam. |
 | `caldeira/panel.py` | Interior do quadro elétrico: cores de cada componente, calhas, bornes, remota de E/S, fios e etiquetas. |
 | `panel_labels.py`, `hall_signs.py` | Desenham as etiquetas do quadro, e as placas e telas dos prédios. |
@@ -42,7 +42,14 @@ A planta é aprovada primeiro em render. Medidas de norma e texturas de foto; o 
 | `render_equipment.py` | Foto de estúdio de um equipamento. |
 | `render_view.py` | Renderiza uma vista da planta montada. |
 
-Ordem para refazer tudo: `dials.py`, `panel_labels.py` e `hall_signs.py`, depois `hall.py` e `equipment.py`, depois `plant.py`. O comando de cada um está no começo do arquivo. No prédio moderno, `PLANT_HALL=moderno` vale para o `hall.py`, o `plant.py` e as fotos.
+Ordem para refazer tudo: `dials.py`, `panel_labels.py` e `hall_signs.py`, depois `hall.py` e `equipment.py`, depois `plant.py`. O comando de cada um está no começo do arquivo.
+
+O prédio clássico fica guardado, pronto para voltar, em `caldeira/caldeira-classico.blend`. Para pôr esse prédio no site:
+
+1. exporte-o: `PLANT_HALL=classico npm run export -- caldeira --blend caldeira/caldeira-classico.blend`;
+2. refaça os panoramas com o `environment.py` a partir da planta clássica;
+3. volte a caixa do galpão no `web/src/scene/PlantScene.ts` para 20 × 8,2 × 12 m, com centro em (0; 4,1; 1);
+4. tire a sala de controle dos testes e dos textos.
 
 ## Da planta de render à do site
 

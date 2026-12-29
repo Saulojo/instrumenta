@@ -12,7 +12,11 @@ const modelUrl = '/api/scenarios/caldeira/model/teste.glb';
 for (const theme of ['light', 'dark'] as const) {
   test(`cena 3D, tema ${theme}`, async ({ page }, testInfo) => {
     await useTheme(page, theme);
-    await page.addInitScript(() => localStorage.setItem('instrumenta:process-view', '3d'));
+    await page.addInitScript(() => {
+      localStorage.setItem('instrumenta:process-view', '3d');
+      // Aqui a cena é desenhada pela CPU, e a qualidade não muda o que se confere.
+      localStorage.setItem('instrumenta:scene-quality', 'low');
+    });
     await mockServer(page);
     await page.route('**/api/scenarios', (route) =>
       route.fulfill({

@@ -44,20 +44,25 @@ export function saveQuality(quality: SceneQuality): void {
 
 /**
  * Qualidade automática: começa na alta e desce um nível quando a cena fica lenta. Não volta a subir, para a imagem não
- * ficar trocando de aparência.
+ * ficar trocando de aparência. Numa placa que mal dá conta, vai direto para a baixa.
  */
 export class AutoQuality {
   level: QualityLevel = 'high';
   private elapsedS = 0;
   private frames = 0;
   private settleS = 1;
+  private longFrames = 0;
 
   constructor(private readonly minimumFps = 45) {}
 
   /** Conta um quadro. Devolve o nível novo quando ele muda. */
   frame(seconds: number): QualityLevel | null {
-    // Um quadro muito longo é a aba voltando ou uma troca de nível, e não a velocidade da placa.
-    if (seconds > 0.5) return null;
+    // Um quadro muito longo é a aba voltando ou uma troca de nível; três seguidos já são a velocidade da placa.
+    if (seconds > 0.5) {
+      this.longFrames += 1;
+      return this.longFrames >= 3 ? this.lowerTo('low') : null;
+    }
+    this.longFrames = 0;
     if (this.settleS > 0) {
       this.settleS -= seconds;
       return null;
@@ -68,10 +73,15 @@ export class AutoQuality {
     const fps = this.frames / this.elapsedS;
     this.elapsedS = 0;
     this.frames = 0;
-    const lower = order[order.indexOf(this.level) + 1];
-    if (fps >= this.minimumFps || !lower) return null;
-    this.level = lower;
+    if (fps >= this.minimumFps) return null;
+    return this.lowerTo(fps < this.minimumFps / 3 ? 'low' : order[order.indexOf(this.level) + 1]);
+  }
+
+  private lowerTo(level: QualityLevel | undefined): QualityLevel | null {
+    if (!level || level === this.level) return null;
+    this.level = level;
     this.settleS = 1;
-    return lower;
+    this.longFrames = 0;
+    return level;
   }
 }

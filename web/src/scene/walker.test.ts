@@ -42,6 +42,7 @@ const solids = [
   { name: 'caldeira', x: [-2.25, 2.25], z: [-2.3, 1.0], y: [0, 3.6] },
   { name: 'bomba', x: [-8.6, -7.5], z: [-2.95, -2.45], y: [0, 1.0] },
   { name: 'painel', x: [-9.98, -9.75], z: [4.3, 4.9], y: [0, 2] },
+  { name: 'mesa da sala', x: [-9.5, -6.9], z: [7.1, 7.8], y: [0, 1.4] },
   { name: 'linha de vapor', x: [4.7, 9.8], z: [-0.1, 0.1], y: [0, 1.9] },
   { name: 'linha de gás', x: [-9.8, -2.5], z: [1.55, 1.65], y: [0, 1.8] },
 ] as const;
@@ -57,7 +58,7 @@ function expectInside(where: string): void {
   const at = `${where}: ${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}`;
   expect(Math.abs(x), at).toBeLessThan(10);
   expect(z, at).toBeGreaterThan(-5);
-  expect(z, at).toBeLessThan(7);
+  expect(z, at).toBeLessThan(9);
   expect(y, at).toBeGreaterThan(-0.1);
   expect(insideSolid(walker.feet), at).toBeUndefined();
 }
@@ -146,6 +147,13 @@ describe('andar pela planta', () => {
         walk(feet, to, 5, running);
       }
     }
+  });
+
+  it('entra na sala de controle pela porta aberta e não atravessa o vidro', () => {
+    const inside = walk(new Vector3(-6, 0, 5.5), new Vector3(-6, 0, 9), 3);
+    expect(inside.z).toBeGreaterThan(8.3);
+    const outside = walk(new Vector3(-8.5, 0, 5.5), new Vector3(-8.5, 0, 9), 3, running);
+    expect(outside.z).toBeLessThan(6.9);
   });
 
   it('sobe a escada até a plataforma e não cai pelo guarda-corpo', () => {

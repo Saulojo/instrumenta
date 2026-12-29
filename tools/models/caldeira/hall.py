@@ -2,7 +2,7 @@
 
 blender --background --factory-startup --python tools/models/caldeira/hall.py -- saida.blend
 
-Com PLANT_HALL=moderno, o prédio é o do building_modern.py; tubulação e plataforma são as mesmas.
+Com PLANT_HALL=classico, o prédio é o do building_classic.py; tubulação e plataforma são as mesmas.
 """
 
 import sys
@@ -14,7 +14,7 @@ from caldeira.common import *  # noqa: E402, F403
 if MODERN:
     from caldeira.building_modern import stripes  # noqa: E402
 else:
-    from caldeira.building import stripes  # noqa: E402
+    from caldeira.building_classic import stripes  # noqa: E402
 
 safety = Part("PREDIO_seguranca")
 

@@ -4,9 +4,15 @@ novo:
 blender -b caldeira/caldeira.blend --python-exit-code 1 --python caldeira/places.py
 """
 
+import sys
+from pathlib import Path
+
 import bmesh
 import bpy
 from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from caldeira.sizes import EAVE, MODERN, ROOM, ROOM_DOOR, X0, Y0, Y1  # noqa: E402
 
 PZ = 3.7  # piso da plataforma
 VIEWS = {
@@ -62,9 +68,17 @@ def place_all():
     for o in list(bpy.data.objects):
         if o.name.startswith(("COL_", "VISTA_", "ALVO_")):
             bpy.data.objects.remove(o)
-    collide("piso", (0, -1, -0.5), (22, 14, 1.0))
-    for name, center, size in (("fundo", (0, 5.5, 4), (20.4, 1, 8)), ("frente", (0, -7.5, 4), (20.4, 1, 8)), ("esquerda", (-10.5, -1, 4), (1, 12, 8)), ("direita", (10.45, -1, 4), (1, 12, 8))):
+    middle, depth, top = (Y0 + Y1) / 2, Y1 - Y0, EAVE + 0.4
+    collide("piso", (0, middle, -0.5), (22, depth + 2, 1.0))
+    for name, center, size in (("fundo", (0, Y1 + 0.5, top / 2), (20.4, 1, top)), ("frente", (0, Y0 - 0.5, top / 2), (20.4, 1, top)), ("esquerda", (-10.5, middle, top / 2), (1, depth, top)), ("direita", (10.45, middle, top / 2), (1, depth, top))):
         collide(f"parede_{name}", center, size)
+    if MODERN:  # sala de controle: vidros, mesa e cadeira; entra-se pela porta aberta
+        rx, ry, rh = ROOM
+        for name, x0, x1 in (("a", X0, ROOM_DOOR[0]), ("b", ROOM_DOOR[1], rx)):
+            collide(f"sala_{name}", ((x0 + x1) / 2, ry + 0.02, rh / 2), (x1 - x0, 0.18, rh))
+        collide("sala_lado", (rx, (Y0 + ry) / 2, rh / 2), (0.1, ry - Y0, rh))
+        collide("sala_mesa", (-8.2, -7.4, 0.7), (2.65, 0.9, 1.4))
+        collide("sala_cadeira", (-8.0, -8.25, 0.6), (0.55, 0.6, 1.2))
     # Mais alta que a caldeira: ninguém anda sobre o teto dela.
     collide("fornalha", (0, 0.65, 2.5), (4.9, 3.75, 5.0))
     collide("tubulao", (0, -0.04, 4.2), (5.2, 1.4, 1.9))
@@ -98,7 +112,8 @@ def place_all():
     low = 5.4
     high = PZ * (foot - low) / (foot - 3.9)
     solid("vao_escada", [(x, y, z) for y in (-2.96, -1.76) for x, z in ((low, 0), (foot, 0), (low, high))], [(0, 1, 2), (3, 5, 4), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)])
-    for name, points in VIEWS.items():
+    places = VIEWS | ({"SALA": ((-6.7, -7.7, 0), (-7.75, -8.95, 1.7))} if MODERN else {})
+    for name, points in places.items():
         for kind, place in zip(("VISTA", "ALVO"), points):
             marker = bpy.data.objects.new(f"{kind}_{name}", None)
             marker.location = place

@@ -3,8 +3,8 @@ de LED, bases com cantoneiras e sala de controle envidraçada. Quem o chama é o
 
 from caldeira.common import *  # noqa: F403
 
-PANEL = bare("painel_isolante", "#CDD2D2", 0.0, 0.42, 2.4, contrast=0.05, strength=0.008)
-PANEL_DARK = bare("painel_grafite", "#6D7980", 0.0, 0.42, 2.4, contrast=0.05, strength=0.008)
+PANEL, PANEL_DARK = panels("painel_isolante", "#CDD2D2"), panels("painel_grafite", "#6D7980")
+SMOOTH = bare("chapa_grafite", "#6D7980", 0.0, 0.42, 2.4, contrast=0.05, strength=0.008)
 ACCENT = bare("painel_azul", "#1C5C99", 0.0, 0.42, 2.4, contrast=0.05, strength=0.008)
 BLUE = bare("passarela_azul", "#1E5F9F", 0.0, 0.22, 3.0, contrast=0.14, strength=0.012)
 MARK = bare("faixa_branca", "#E4E8E8", 0.0, 0.24, 3.0, contrast=0.1, strength=0.01)
@@ -12,7 +12,7 @@ BASE = bare("base_pintada", "#8D979C", 0.0, 0.42, 1.8, contrast=0.35, strength=0
 PROFILE = bare("perfil_aluminio", "#C3C7C9", 0.95, 0.3, 0.8, contrast=0.12, strength=0.03)
 PANE = plain("vidro_sala", "#DCE9EA", 0.04, alpha=0.12)
 CEILING = plain("forro_sala", "#EEF1F1", 0.6)
-PANEL_LED = plain("led_sala", "#F7FAFF", 0.5, emission=5.0)
+PANEL_LED = plain("led_sala", "#F7FAFF", 0.5, emission=2.0)
 DESK = paint("tampo_mesa", "#D9DAD6", 1.2, wear=0.0, contrast=0.2, strength=0.15)
 SCREEN = picture("tela_supervisorio", IMAGES / "moderno_supervisorio.png", 0.2, emission=1.3)
 
@@ -107,31 +107,15 @@ walls = Part("PREDIO_paredes")
 
 
 def panel(a, b, z0, z1, inward, mat):
-    """Painel deitado de `a` a `b` (x, y), com a face de dentro nessa linha, junta rebaixada nas bordas e três frisos."""
-    a, b, n = Vector((*a, 0)), Vector((*b, 0)), Vector((*inward, 0))
-    front = [(0.012, z0), (0.012, z0 + 0.008), (0.0, z0 + 0.016)]
-    for k in range(1, 4):
-        z = z0 + (z1 - z0) * k / 4
-        front += [(0.0, z - 0.005), (0.003, z - 0.003), (0.003, z + 0.003), (0.0, z + 0.005)]
-    front += [(0.0, z1 - 0.016), (0.012, z1 - 0.008), (0.012, z1)]
-    direct = (b - a).cross(Vector((0, 0, 1))).dot(n) > 0
-    for (d0, h0), (d1, h1) in zip(front, front[1:]):  # faixa por faixa, para as quinas ficarem vivas
-        strip = [a - n * d0 + Vector((0, 0, h0)), b - n * d0 + Vector((0, 0, h0)), b - n * d1 + Vector((0, 0, h1)), a - n * d1 + Vector((0, 0, h1))]
-        walls.flat(strip, [(0, 1, 2, 3) if direct else (3, 2, 1, 0)], mat)
-    back = [p - n * 0.1 + Vector((0, 0, z)) for p, z in ((a, z0), (b, z0), (b, z1), (a, z1))]
-    walls.flat(back, [(3, 2, 1, 0) if direct else (0, 1, 2, 3)], mat)
-
-
-def rows(z0, z1):
-    cuts = [z0]
-    while cuts[-1] < z1 - 1e-6:
-        cuts.append(min(z1, cuts[-1] + 1.0) if z1 - cuts[-1] > 1.3 else z1)
-    return list(zip(cuts, cuts[1:]))
+    """Parede de `a` a `b` (x, y), vista de dentro. As juntas e os frisos são da textura, que se repete a cada metro."""
+    direct = Vector((b[0] - a[0], b[1] - a[1], 0)).cross(Vector((0, 0, 1))).dot(Vector((*inward, 0))) > 0
+    walls.flat([(*a, z0), (*b, z0), (*b, z1), (*a, z1)], [(0, 1, 2, 3) if direct else (3, 2, 1, 0)], mat)
 
 
 def closing(a, b, inward, z0, z1):
-    for low, high in rows(z0, z1):
-        panel(a, b, low, high, inward, PANEL_DARK if high <= 1.31 else PANEL)
+    if z0 < 1.3:
+        panel(a, b, z0, 1.3, inward, PANEL_DARK)
+    panel(a, b, max(z0, 1.3), z1, inward, PANEL)
 
 
 for y, n in ((Y0, (0, 1)), (Y1, (0, -1))):
@@ -186,13 +170,13 @@ for k in range(7):
     else:
         for j in range(3):
             h = ROW / 3
-            door.box((x, (DY0 + DY1) / 2, z0 + h * (j + 0.5)), (0.04, DY1 - DY0, h - (0.004 if j else 0.007)), PANEL_DARK, chamfer=0.004)
+            door.box((x, (DY0 + DY1) / 2, z0 + h * (j + 0.5)), (0.04, DY1 - DY0, h - (0.004 if j else 0.007)), SMOOTH)
 door.box((X1 + 0.05, (DY0 + DY1) / 2, 0.012), (0.05, DY1 - DY0, 0.024), GASKET)
 door.build()
 
 yard = Part("EXTERIOR_patio")
 yard.flat([(X1 + 0.2, -40, -0.03), (60, -40, -0.03), (60, 40, -0.03), (X1 + 0.2, 40, -0.03)], [(0, 1, 2, 3)], YARD)
-yard.box((26, 0, 1.2), (0.2, 60, 2.4), WALL_HIGH)
+yard.box((26, 0, 1.2), (0.2, 60, 2.4), CURB)
 yard.build()
 
 # --- Luminárias de LED -----------------------------------------------------------------------------------------
@@ -234,11 +218,11 @@ duct.build()
 
 # --- Sala de controle ------------------------------------------------------------------------------------------
 room = Part("PREDIO_sala")
-RX, RY, RH = -5.0, -6.9, 3.0  # quina livre: a sala vai de X0 a RX e de Y0 a RY
-room.box(((X0 + RX) / 2, (Y0 + RY) / 2, RH + 0.12), (RX - X0 + 0.16, RY - Y0 + 0.16, 0.24), PANEL_DARK)
+RX, RY, RH = ROOM  # a sala vai de X0 a RX e de Y0 a RY
+room.box(((X0 + RX) / 2, (Y0 + RY) / 2, RH + 0.12), (RX - X0 + 0.16, RY - Y0 + 0.16, 0.24), SMOOTH)
 room.box(((X0 + RX) / 2, (Y0 + RY) / 2, RH - 0.01), (RX - X0, RY - Y0, 0.02), CEILING)
-room.box(((X0 + RX) / 2, (Y0 + RY) / 2, 0.004), (RX - X0, RY - Y0, 0.008), PANEL_DARK)
-DOOR0, DOOR1 = -6.5, -5.5  # vão da porta, na face do corredor
+room.box(((X0 + RX) / 2, (Y0 + RY) / 2, 0.004), (RX - X0, RY - Y0, 0.008), SMOOTH)
+DOOR0, DOOR1 = ROOM_DOOR  # vão da porta, na face do corredor
 posts = [X0 + 0.03, -8.85, -7.67, DOOR0, DOOR1, RX]
 for x in posts:
     room.box((x, RY, RH / 2), (0.06, 0.08, RH), PROFILE)
@@ -246,25 +230,32 @@ for x0, x1 in zip(posts, posts[1:]):
     for z in (0.05, 2.2, RH - 0.03):
         if not (z == 0.05 and x0 == DOOR0):
             room.box(((x0 + x1) / 2, RY, z), (x1 - x0, 0.07, 0.06), PROFILE)
-    glass.flat([(x0, RY, 0.05), (x1, RY, 0.05), (x1, RY, RH), (x0, RY, RH)], [(0, 1, 2, 3)], PANE)
+    low = 2.2 if x0 == DOOR0 else 0.05
+    glass.flat([(x0, RY, low), (x1, RY, low), (x1, RY, RH), (x0, RY, RH)], [(0, 1, 2, 3)], PANE)
 for y in (Y0 + 0.03, (Y0 + RY) / 2):
     room.box((RX, y, RH / 2), (0.08, 0.06, RH), PROFILE)
 for z in (0.05, 2.2, RH - 0.03):
     room.box((RX, (Y0 + RY) / 2, z), (0.07, RY - Y0, 0.06), PROFILE)
 glass.flat([(RX, Y0, 0.05), (RX, RY, 0.05), (RX, RY, RH), (RX, Y0, RH)], [(0, 1, 2, 3)], PANE)
-# puxador da porta
-for s in (-1, 1):
-    room.rod((DOOR1 - 0.14, RY + s * 0.075, 0.8), (DOOR1 - 0.14, RY + s * 0.075, 1.4), 0.014, PROFILE, 16)
-    for z in (0.86, 1.34):
-        room.rod((DOOR1 - 0.14, RY, z), (DOOR1 - 0.14, RY + s * 0.075, z), 0.008, PROFILE, 12)
+# porta de correr, aberta por cima do vidro vizinho, com trilho e puxador
+LX0, LX1, LY = DOOR0 - 1.0, DOOR0, RY + 0.085
+room.box(((LX0 + DOOR1) / 2, LY, 2.27), (DOOR1 - LX0 + 0.1, 0.05, 0.08), PROFILE)
+for x in (LX0 + 0.03, LX1 - 0.03):
+    room.box((x, LY, 1.125), (0.06, 0.035, 2.21), PROFILE)
+for z in (0.05, 2.2):
+    room.box(((LX0 + LX1) / 2, LY, z), (LX1 - LX0, 0.035, 0.06), PROFILE)
+glass.flat([(LX0, LY, 0.05), (LX1, LY, 0.05), (LX1, LY, 2.2), (LX0, LY, 2.2)], [(0, 1, 2, 3)], PANE)
+room.rod((LX1 - 0.13, LY + 0.06, 0.8), (LX1 - 0.13, LY + 0.06, 1.4), 0.014, PROFILE, 16)
+for z in (0.86, 1.34):
+    room.rod((LX1 - 0.13, LY, z), (LX1 - 0.13, LY + 0.06, z), 0.008, PROFILE, 12)
 # telão na parede do fundo da sala e mesa de frente para a planta
 room.box((-7.7, Y0 + 0.05, 1.75), (2.46, 0.07, 1.42), BLACK, chamfer=0.008)
 room.picture((-7.7, Y0 + 0.0862, 1.75), (-1, 0, 0), (0, 0, 1), 2.4, 1.35, SCREEN)
 DX, DYC = -8.2, -7.45
 room.box((DX, DYC, 0.735), (2.6, 0.75, 0.03), DESK, chamfer=0.004)
 for s in (-1, 1):
-    room.box((DX + s * 1.2, DYC, 0.36), (0.05, 0.65, 0.72), PANEL_DARK)
-room.box((DX, DYC + 0.28, 0.5), (2.34, 0.02, 0.4), PANEL_DARK)
+    room.box((DX + s * 1.2, DYC, 0.36), (0.05, 0.65, 0.72), SMOOTH)
+room.box((DX, DYC + 0.28, 0.5), (2.34, 0.02, 0.4), SMOOTH)
 for k in range(3):
     x = DX - 0.72 + 0.72 * k
     room.box((x, DYC + 0.12, 0.76), (0.24, 0.18, 0.012), BLACK, chamfer=0.004)
@@ -294,8 +285,8 @@ glass.build()
 
 # --- Placas ----------------------------------------------------------------------------------------------------
 signs = Part("PREDIO_placas")
-plate(signs, (7.5, Y1 - 0.009, 2.7), (1, 0, 0), 2.4, 0.6, "caldeira")
-plate(signs, (-6.0, RY + 0.049, 2.6), (-1, 0, 0), 0.95, 0.209, "sala")
+plate(signs, (7.5, Y1 - 0.009, 4.45), (1, 0, 0), 2.4, 0.6, "caldeira")
+plate(signs, (-6.0, RY + 0.049, 2.62), (-1, 0, 0), 0.95, 0.209, "sala")
 plate(signs, (X1 - 0.009, (DY0 + DY1) / 2, DH + 0.3), (0, -1, 0), 0.9, 0.3, "saida")
 plate(signs, (X1 - 0.009, -2.2, 1.75), (0, -1, 0), 0.42, 0.54, "epi")
 signs.build()

@@ -8,6 +8,7 @@ import { HDRCubeTexture } from '@babylonjs/core/Materials/Textures/hdrCubeTextur
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Scene } from '@babylonjs/core/scene';
 import { BakedLight, createToneTexture } from './bakedLight';
+import { blinkLamps, lampKind, type Lamp } from './lamps';
 import hallUrl from './assets/hall.hdr?url';
 import platformUrl from './assets/platform.hdr?url';
 import toneUrl from './assets/tone.bin?url';
@@ -33,8 +34,8 @@ interface Surface {
 }
 
 /** Caixa do galpão, de parede a parede, em metros. */
-const hallCenter = new Vector3(0, 4.1, 1);
-const hallSize = new Vector3(20, 8.2, 12);
+const hallCenter = new Vector3(0, 4.6, 2);
+const hallSize = new Vector3(20, 9.2, 14);
 /** Só peças inteiras acima disto refletem o panorama do alto. */
 const platformHeight = 3.3;
 /** Quanto a rugosidade borra o reflexo; calibrado contra os renders do Blender (o padrão do Babylon é 0,8). */
@@ -89,6 +90,9 @@ export class PlantScene {
   private platformPanorama: HDRCubeTexture | null = null;
   private chosenQuality: SceneQuality = loadQuality();
   private auto: AutoQuality | null = null;
+  /** Luzes que piscam; com “reduzir movimento”, a lista fica vazia, e elas, acesas. */
+  private lamps: Lamp[] = [];
+  private seconds = 0;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     configureDecoders();
@@ -146,6 +150,12 @@ export class PlantScene {
       mesh.hasVertexAlpha = false;
     }
     this.reflectPlatform(model.visible);
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.lamps = model.visible.flatMap((mesh) => {
+        const kind = lampKind(mesh.name);
+        return kind ? [{ kind, mesh }] : [];
+      });
+    }
     this.surfaces = this.scene.materials
       .filter((material) => material instanceof PBRMaterial)
       .map((material) => ({
@@ -326,6 +336,8 @@ export class PlantScene {
       });
       this.placeWalkCamera();
     }
+    this.seconds += seconds;
+    blinkLamps(this.lamps, this.seconds);
     this.scene.render();
     this.report();
     const lower = this.auto?.frame(seconds);

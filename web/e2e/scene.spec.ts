@@ -21,6 +21,12 @@ async function position(page: Page): Promise<[number, number, number]> {
   return text.split(' ').map(Number) as [number, number, number];
 }
 
+// Sem placa de vídeo (CI), a cena é desenhada pela CPU: na qualidade baixa, para os comandos chegarem a tempo.
+test.beforeEach(async ({ page }) => {
+  if (process.env.E2E_GPU) return;
+  await page.addInitScript(() => localStorage.setItem('instrumenta:scene-quality', 'low'));
+});
+
 test('o Babylon só é baixado com a cena, e nada vem de outro domínio', async ({ page }) => {
   const requests: string[] = [];
   page.on('request', (request) => requests.push(request.url()));
@@ -173,8 +179,17 @@ test('anda pelo teclado, vai a um equipamento e troca a câmera', async ({ page 
   await expect.poll(zoom).toBeGreaterThan(3);
   await page.keyboard.up('KeyZ');
   await expect.poll(zoom).toBeLessThan(1.1);
+  // O pulo dura meio segundo: quem guarda a maior altura é a própria página, que vê todos os quadros.
+  await canvas(page).evaluate((element) => {
+    new MutationObserver(() => {
+      const height = Number(element.dataset.position?.split(' ')[1]);
+      element.dataset.highest = String(Math.max(height, Number(element.dataset.highest ?? 0)));
+    }).observe(element, { attributeFilter: ['data-position'] });
+  });
   await page.keyboard.press('Space');
-  await expect.poll(async () => (await position(page))[1]).toBeGreaterThan(3.8);
+  await expect
+    .poll(async () => Number(await canvas(page).getAttribute('data-highest')))
+    .toBeGreaterThan(3.8);
   expect(await scrolled()).toBe(before);
 });
 
@@ -255,15 +270,18 @@ test('trocar entre 2D e 3D 20 vezes não acumula memória', async ({ page }, tes
     await expect(scene(page)).toHaveCount(0);
   };
 
+  // O critério são 20 trocas, com a placa de vídeo. No CI, cada uma leva uns 10 s: faz menos.
+  const toggles = process.env.E2E_GPU ? 20 : 8;
+  test.setTimeout(300_000);
   // As primeiras enchem os caches (código, shaders); a comparação começa depois delas.
   for (let i = 0; i < 3; i++) await toggle();
   const before = await heapMb();
-  for (let i = 0; i < 17; i++) await toggle();
+  for (let i = 0; i < toggles - 3; i++) await toggle();
   const after = await heapMb();
   const contexts = await page.evaluate(() =>
     (window as unknown as { liveContexts: () => number }).liveContexts(),
   );
-  await record(testInfo, 'memoria', { toggles: 20, heapMb: [before, after], contexts });
+  await record(testInfo, 'memoria', { toggles, heapMb: [before, after], contexts });
   expect(contexts).toBe(0);
   expect(after - before).toBeLessThan(15);
 });

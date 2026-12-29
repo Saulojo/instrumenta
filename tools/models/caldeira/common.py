@@ -11,7 +11,7 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from caldeira.sizes import *  # noqa: E402, F403
 from kit import Part  # noqa: E402
-from surfaces import bare, blocks, paint, photo, picture, plain  # noqa: E402
+from surfaces import bare, blocks, paint, panels, photo, picture, plain  # noqa: E402
 
 if "--" in sys.argv:
     bpy.ops.wm.read_factory_settings(use_empty=True)

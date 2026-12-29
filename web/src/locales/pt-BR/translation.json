@@ -689,7 +689,8 @@
         "PT-101": "Transmissor de pressão",
         "PI-101": "Manômetro",
         "PSV-101": "Válvula de alívio",
-        "PAINEL": "Painel de campo"
+        "PAINEL": "Painel de campo",
+        "SALA": "Sala de controle"
       }
     }
   },

@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from cad_mesh import apply_normals, reduce, turn_normals  # noqa: E402
 from caldeira.places import place_all  # noqa: E402
+from caldeira.sizes import Y0, Y1  # noqa: E402
 from lighting import light_plant, use_gpu  # noqa: E402
 from surfaces import paint, plain  # noqa: E402
 
@@ -149,7 +150,7 @@ def seen_from(o, kind, c):
     if o.name == "PREDIO_cobertura" and kind.startswith("telha"):
         return Vector((0, 0, -1))
     if o.name == "PREDIO_paredes" and kind.startswith("telha"):
-        return Vector((0, -math.copysign(1, c.y), 0)) if abs(c.y + 1) > 5.98 else Vector((-math.copysign(1, c.x), 0, 0))
+        return Vector((0, -math.copysign(1, c.y), 0)) if abs(c.y - (Y0 + Y1) / 2) > (Y1 - Y0) / 2 - 0.02 else Vector((-math.copysign(1, c.x), 0, 0))
     if o.name == "Q-101_chaparia" and kind == "chapa_caldeira":
         if c.z > 4.1 or (c.y < -0.6 and c.z > 3.71):
             return Vector((0, 0, 1))
@@ -182,7 +183,7 @@ for o in meshes():
     bm.free()
 
 # --- Luz por vértice: corta o que é comprido, para a sombra ter onde aparecer ------------------------------------
-FINE = {"TB-101_isolamento": 0.11, "L-10": 0.22, "Q-101_queimador": 0.25, "PLATAFORMA": 0.5, "PREDIO_eletrocalha": 1.6, "INSTRUMENTOS_cabos": 0.4}
+FINE = {"TB-101_isolamento": 0.11, "L-10": 0.22, "Q-101_queimador": 0.25, "PLATAFORMA": 0.5, "PREDIO_eletrocalha": 1.6, "INSTRUMENTOS_cabos": 0.4, "PREDIO_sala": 0.45, "PREDIO_duto": 0.6}
 lit = [o for o in meshes() if o not in mapped]
 for o in lit:
     bm = bmesh.new()
@@ -332,7 +333,7 @@ def denoise(pixels):
         for dx in range(-2, 3):
             if dx or dy:
                 near, near_tone = np.roll(rgb, (dy, dx), (0, 1)), np.roll(tone, (dy, dx), (0, 1))
-                w = np.exp(-((near_tone - tone) ** 2) / 0.03 - (dx * dx + dy * dy) / 4).astype(np.float32)
+                w = np.exp(-((near_tone - tone) ** 2) / 0.07 - (dx * dx + dy * dy) / 4).astype(np.float32)
                 total += near * w[:, :, None]
                 weight += w
     return total / weight[:, :, None]
@@ -341,7 +342,7 @@ def denoise(pixels):
 raw = np.empty(MAP_SIZE * MAP_SIZE * 4, np.float32)
 image.pixels.foreach_get(raw)
 raw = raw.reshape(MAP_SIZE, MAP_SIZE, 4)
-baked = denoise(raw)
+baked = denoise(denoise(raw))
 # Raiz cúbica em 8 bits: gasta mais níveis no escuro, onde o olho nota os degraus.
 coded = np.cbrt(np.clip(baked / MAP_RANGE, 0, 1))
 light_map = bpy.data.images.new("light_map_site", MAP_SIZE, MAP_SIZE, is_data=True)
@@ -384,13 +385,15 @@ for o in meshes():
         o.data.color_attributes.render_color_index = list(o.data.color_attributes).index(o.data.color_attributes["Light"])
 
 MAT["vidro"].node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.6  # sem o panorama torto na vidraça
+if "vidro_sala" in MAT:
+    MAT["vidro_sala"].node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.35
 
 for o in meshes():
     if "N" in o.data.attributes:
         o.data.attributes.remove(o.data.attributes["N"])
 
 # --- Materiais do arquivo: cor direta da foto, sem o nó da sujeira, e imagens do tamanho que a peça pede ---------
-LARGE = {"piso", "blocos_cinza", "blocos_claros", "chapa_caldeira", "chapa_xadrez", "tubo_agua_verde", "tubo_gas_amarelo", "estrutura_cinza"}
+LARGE = {"piso", "blocos_cinza", "blocos_claros", "painel_isolante", "painel_grafite", "chapa_caldeira", "chapa_xadrez", "tubo_agua_verde", "tubo_gas_amarelo", "estrutura_cinza"}
 for m in MAT:
     if not m.node_tree:
         continue

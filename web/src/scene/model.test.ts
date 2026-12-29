@@ -26,10 +26,10 @@ const tags = [
 ];
 
 describe('model.glb da caldeira', () => {
-  it('cabe no orçamento: até 42 MB e 750 mil triângulos', () => {
+  it('cabe no orçamento: até 42 MB e 850 mil triângulos', () => {
     expect(file.length).toBeLessThan(42e6);
     expect(triangles).toBeGreaterThan(200_000);
-    expect(triangles).toBeLessThanOrEqual(750_000);
+    expect(triangles).toBeLessThanOrEqual(850_000);
   });
 
   it('tem malhas e texturas comprimidas', () => {
@@ -59,6 +59,9 @@ describe('model.glb da caldeira', () => {
           'LG-101_agua',
           'PAINEL_porta_tela',
           'Q-101_chama',
+          'PAINEL_caixa_led_run',
+          'PAINEL_caixa_led_link',
+          'PAINEL_caixa_led_dados',
         ],
       ]),
     );

@@ -31,6 +31,11 @@ describe('qualidade gráfica', () => {
     expect(run(auto, 25, 30)).toEqual(['low']);
   });
 
+  it('numa placa que mal dá conta, vai direto para a baixa, mesmo com menos de 2 quadros por segundo', () => {
+    expect(run(new AutoQuality(), 10, 5)).toEqual(['low']);
+    expect(run(new AutoQuality(), 1.3, 5)).toEqual(['low']);
+  });
+
   it('não desce por causa de um quadro longo isolado', () => {
     const auto = new AutoQuality();
     run(auto, 60, 2);

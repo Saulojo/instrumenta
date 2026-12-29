@@ -1,6 +1,6 @@
 # Validação — Etapa 14A: Base 3D
 
-> **Em validação.** Faltam os endereços dos modelos no GrabCAD e o roteiro manual, que dependem do autor, e o CI. Em 28/12/2026 o autor recusou a aparência da maquete: ela é toda refeita na 14B, que aproveita só a disposição, as vistas e a colisão. O 3D ainda não é a tela inicial: isso é a 14F (D103).
+> **Em validação.** Faltam o roteiro manual assinado pelo autor e o CI. Os números abaixo são de 29/12/2026, já com os modelos fiéis da 14B e o galpão moderno. Em 28/12/2026 o autor recusou a aparência da maquete: ela é toda refeita na 14B, que aproveita só a disposição, as vistas e a colisão. O 3D ainda não é a tela inicial: isso é a 14F (D103).
 
 - Branch: `etapa-14a-base-3d`
 - Evidências: `docs/validacao/etapa-14a/` e `docs/validacao/img/etapa-14a-*.png`
@@ -42,13 +42,13 @@ Os nomes dos objetos e os materiais com nome de cor (`0.792157_0.819608_…`) s�
 
 | # | Critério | Como foi verificado | Resultado |
 | --- | --- | --- | --- |
-| 1 | Mesmo `model.glb` duas vezes; nomes, tamanho e triângulos conferidos | `npm run export -- caldeira --out` duas vezes; `model.test.ts` | Passa: SHA-256 `c2f53ee81f4b7ccf…` nas duas e no repositório; 1,29 MB e 33064 triângulos |
-| 2 | Inventário, com a autoria confirmada | Tabela acima | Inventário feito e origem informada (GrabCAD); **faltam o autor e o endereço de cada modelo** |
-| 3 | Até 10 s a 50 Mbit/s, e até 3 s com o cache | `scene.spec.ts`, com a rede limitada pelo Chromium (50 Mbit/s, 60 ms) e a placa de vídeo (`E2E_GPU=1`); `carregamento.json` | Passa: 2,1 s e 1,0 s |
+| 1 | Mesmo `model.glb` duas vezes; nomes, tamanho e triângulos conferidos | `npm run export -- caldeira --out` duas vezes; `model.test.ts` | Passa: SHA-256 `dca09e09401897e8…` nas duas e no repositório; 40,58 MB e 846.702 triângulos |
+| 2 | Inventário, com a autoria confirmada | Tabela acima | Passa: os endereços vieram do autor, e a autoria está em `docs/modelos-3d.md` |
+| 3 | Até 10 s a 50 Mbit/s, e até 3 s com o cache | `scene.spec.ts`, com a rede limitada pelo Chromium (50 Mbit/s, 60 ms) e a placa de vídeo (`E2E_GPU=1`); `carregamento.json` | Passa: 9,3 s e 1,5 s, com 45,9 MB na primeira vez |
 | 4 | Sem 3D, nada do Babylon; com 3D, nenhum outro domínio | `scene.spec.ts`: lista todos os pedidos da página | Passa |
-| 5 | Não atravessar nem cair | `walker.test.ts`: no modelo de verdade, correndo em 16 direções a partir de cada vista do térreo e da plataforma, subindo a escada e caindo, com a posição conferida a cada quadro | Automático passa; **falta o roteiro manual** |
+| 5 | Não atravessar nem cair | `walker.test.ts`: no modelo de verdade, correndo em 16 direções a partir de cada vista do térreo e da plataforma, subindo a escada e caindo, com a posição conferida a cada quadro | Automático passa, com a sala de controle. O autor andou pela cena em 28/12/2026, e os defeitos que achou viraram teste (`etapa-14b.md`); **falta preencher o roteiro manual** |
 | 6 | Pareamento e alarme em tela cheia | `scene.spec.ts`: com o mouse preso na cena, chega um mestre, a pessoa aceita, e PSH-101 dispara | Passa |
-| 7 | Sem WebGL, 2D com aviso; 20 trocas sem acumular memória | `scene.spec.ts`; `memoria.json` | Passa: de 14,9 para 14,8 MB depois da coleta, e nenhum contexto WebGL aberto |
+| 7 | Sem WebGL, 2D com aviso; 20 trocas sem acumular memória | `scene.spec.ts`; `memoria.json` | Passa: de 22,4 para 25,5 MB depois da coleta (limite: 15 MB a mais), e nenhum contexto WebGL aberto |
 
 Quadros por segundo no PC de desenvolvimento, em 1920 × 1080: 60. A medida que vale é a do notebook de referência (14F), ainda a definir.
 
@@ -59,7 +59,13 @@ Quadros por segundo no PC de desenvolvimento, em 1920 × 1080: 60. A medida que 
 - **Cena esperando para sempre:** o servidor respondia 404 ao panorama `.hdr`. O tipo foi registrado, e, se a luz ambiente falhar, a cena abre sem ela.
 - **Babylon na página inicial:** ao juntar os módulos, uma função comum do Vite foi parar no pacote dele. Ela ficou num arquivo à parte, e o critério 4 confere.
 
+- **Qualidade automática presa na alta** (29/12/2026): com menos de 2 quadros por segundo, os quadros longos eram ignorados, e a cena nunca descia de qualidade. Agora três seguidos, ou menos de 15 quadros por segundo, levam direto à baixa.
+
 ## Testes
+
+Em 29/12/2026, com a placa de vídeo: `npm test`, 34 arquivos e 293 testes; `npm run lint`; os 7 testes de `scene.spec.ts`; e `dotnet test` do servidor, 63 testes. Todos passam. A cena também passa nos 7 testes desenhada só pela CPU, como no CI, a uns 3 quadros por segundo, com 8 trocas entre 2D e 3D em vez de 20.
+
+Em 28/12/2026, com a maquete:
 
 ```text
 npm test                         32 arquivos, 275 testes: passam

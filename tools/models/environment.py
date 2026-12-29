@@ -13,6 +13,7 @@ from pathlib import Path
 import bpy
 
 sys.path.insert(0, str(Path(__file__).parent))
+from caldeira.sizes import Y0, Y1  # noqa: E402
 from lighting import light_plant, use_gpu  # noqa: E402
 
 scene = bpy.context.scene
@@ -32,7 +33,7 @@ scene.render.image_settings.file_format = "HDR"
 scene.render.image_settings.color_mode = "RGB"
 folder = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
 objects = [o for o in scene.objects if o.type != "LIGHT"]
-for name, place, keep in (("hall", (0.0, -1.0, 4.1), ("PREDIO_", "EXTERIOR_")), ("platform", (0.6, -1.5, 5.1), ("",))):
+for name, place, keep in (("hall", (0.0, (Y0 + Y1) / 2, 4.1), ("PREDIO_", "EXTERIOR_")), ("platform", (0.6, -1.5, 5.1), ("",))):
     for obj in objects:
         obj.hide_render = not obj.name.startswith(keep)
     view.location = place

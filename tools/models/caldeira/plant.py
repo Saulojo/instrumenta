@@ -25,7 +25,7 @@ FRAME, ALU, BOLT, GALV, PRIMER, RUBBER, GASKET, WELD = (MAT[n] for n in ("estrut
 CLAD = paint("chapa_caldeira", "#8E9BA3", 2.0, "container_side", 0.35, contrast=1.7, strength=0.3)
 if MODERN:  # capa de alumínio, como nas caldeiras novas
     bpy.data.materials.remove(CLAD)
-    CLAD = bare("chapa_caldeira", "#C2C6C8", 0.92, 0.36, 2.0, contrast=0.16, strength=0.05)
+    CLAD = bare("chapa_caldeira", "#C2C6C8", 0.92, 0.36, 2.0, contrast=0.07, strength=0.05)
 TRIM = paint("arremate_caldeira", "#33444F", 1.6, wear=0.5, contrast=1.0)
 INOX = bare("inox_plaqueta", "#B9BCBC", 1.0, 0.3, 0.3, contrast=0.4, strength=0.06)
 INK = plain("gravacao", "#111315", 0.6)

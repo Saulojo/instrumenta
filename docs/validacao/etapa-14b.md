@@ -13,11 +13,11 @@ Windows 11 Pro 10.0.26300, NVIDIA GeForce RTX 4060 Ti, Node 26.13.0, Blender 5.3
 
 | Assunto | Como ficou |
 | --- | --- |
-| Malha | 731 mil triângulos em 232 grupos de desenho; o render tem 1,12 milhão, com o miolo da caldeira, que volta na vista em corte (14E) |
+| Malha | 847 mil triângulos em 276 grupos de desenho (731 mil até 28/12/2026); o render tem 1,12 milhão, com o miolo da caldeira, que volta na vista em corte (14E) |
 | Luz e sombra | Calculadas no Blender e gravadas: textura de 3520 × 3520 nas superfícies grandes e luz por vértice nas peças. Nada é calculado no navegador |
 | Tom da imagem | Tabela tirada do próprio Blender (AgX), em vez de uma fórmula parecida |
 | Reflexos | Dois panoramas da planta: um do galpão, corrigido pela caixa do prédio, e um do alto da plataforma |
-| Arquivo | 41,5 MB; depois da primeira vez, fica guardado no navegador (Cache Storage, porque o cache comum recusa arquivos desse tamanho) |
+| Arquivo | 40,6 MB; depois da primeira vez, fica guardado no navegador (Cache Storage, porque o cache comum recusa arquivos desse tamanho) |
 
 A primeira versão no site, com 309 mil triângulos, foi recusada pelo autor ("está parecendo massinha ainda"). A comparação com o render, na mesma câmera, mostrou as causas: peças reduzidas demais, tom de cor aproximado, reflexo borrado e faces com a luz gravada no lado errado.
 
@@ -59,6 +59,20 @@ Na volta seguinte, o autor apontou mais três pontos:
 
 ![FV-102, queimador e visor de nível](img/etapa-14b-perto-3.jpg)
 
+## Galpão moderno e quadro elétrico
+
+Em 29/12/2026 o autor pediu um galpão mais bonito e próximo de fotos reais que enviou, e os componentes do quadro refeitos. Aprovou os dois nos renders ("O galpão moderno está muito bom e o quadro elétrico também") e escolheu o moderno para o site. O clássico fica guardado (`tools/models/README.md`).
+
+| Assunto | Como ficou |
+| --- | --- |
+| Galpão | 20 × 14 m: piso epóxi, passarela azul, painéis isolantes, treliças, 12 luminárias de LED, bases com cantoneiras, duto de ventilação e placas |
+| Sala de controle | Entra-se pela porta aberta; telão e monitores com imagem fixa até a 14C |
+| Quadro | Componentes com as cores e etiquetas de cada parte, calhas, bornes numerados, relés de interface, remota de E/S e fios |
+| Luzes que piscam | RUN a 1 Hz, LINK e DADOS com o ritmo da rede (`lamps.ts`); com "reduzir movimento", ficam acesas |
+| Leitura sem zoom | Campo de visão de 49° na vertical (eram 60°) e pelo menos 1,4 ponto desenhado por ponto da tela na qualidade alta |
+
+![Cena do site com o galpão moderno](img/etapa-14b-galpao-moderno.jpg)
+
 ## Critérios
 
 | Critério | Como foi verificado | Resultado |
@@ -68,8 +82,8 @@ Na volta seguinte, o autor apontou mais três pontos:
 | Instrumento que indica tem escala legível e parte móvel separada | Capturas | Em parte: PI-101 e LG-101 prontos; os mostradores dos transmissores estão apagados até a 14C |
 | Quatro opções de qualidade, sem recarregar, e a escolha guardada | `quality.test.ts` e uso na tela | Passa |
 | Ficha de cada equipamento com fonte e dimensões | — | **Não feito** |
-| Cena dentro do orçamento e 60 fps no computador de referência | `scene.spec.ts` com `E2E_GPU=1`; custo por quadro medido à parte | Orçamento: passa (42 MB, 750 mil triângulos). 60 fps: só na RTX 4060 Ti; **falta medir no laboratório** |
-| Capturas aprovadas pelo autor | Renders aprovados em 28/12/2026 | **Falta** a aprovação da cena no site |
+| Cena dentro do orçamento e 60 fps no computador de referência | `scene.spec.ts` com `E2E_GPU=1`; custo por quadro medido à parte | Orçamento: passa (40,6 de 42 MB, 847 de 850 mil triângulos). 60 fps: só na RTX 4060 Ti; **falta medir no laboratório** |
+| Capturas aprovadas pelo autor | Renders aprovados em 28/12/2026 | Renders do galpão moderno e do quadro aprovados em 29/12/2026. **Falta** a aprovação da cena no site |
 
 ## Medidas
 
@@ -77,7 +91,7 @@ Na volta seguinte, o autor apontou mais três pontos:
 | --- | --- |
 | Primeira abertura a 50 Mbit/s e 60 ms | 9,2 a 9,5 s, com cerca de 46 MB transferidos (limite: 10 s) |
 | Abertura seguinte | 1,5 a 2,2 s (antes do Cache Storage, 8,2 s) |
-| Quadro em 1920 × 1080, alta / média / baixa | 1,19 / 0,76 / 0,69 ms na RTX 4060 Ti |
+| Quadro em 1920 × 1080, alta / média / baixa (28/12/2026, antes do galpão moderno) | 1,19 / 0,76 / 0,69 ms na RTX 4060 Ti |
 
 O custo por quadro não se converte direto para uma placa da série GT 700, que é dezenas de vezes mais lenta: só a medição no laboratório decide se a baixa basta.
 

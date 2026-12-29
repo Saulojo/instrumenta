@@ -46,18 +46,18 @@ class Bench(Part):
         u0, v0, u1, v1 = uv(name)
         self.add([Vector(p) * MM for p in ((x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1))], [(0, 1, 2, 3)], [[(u0, v0), (u1, v0), (u1, v1), (u0, v1)]], self.labels)
 
-    def led(self, name, frame, px, py, r, mat):
+    def led(self, name, frame, px, py, r, mat, lift=0.0):
         """Luz sobre o LED desenhado no ponto (px, py) da etiqueta `name`, que ocupa `frame` = (x0, x1, z0, z1, y)."""
         x0, x1, z0, z1, y = frame
         _, _, w, h = RECTS[name]
-        c = Vector((x0 + (x1 - x0) * px / w, y - 0.25, z1 - (z1 - z0) * py / h)) * MM
+        c = Vector((x0 + (x1 - x0) * px / w, y - 0.25 - lift, z1 - (z1 - z0) * py / h)) * MM
         self.lathe(c, (0, -1, 0), [(0, r * MM), (0.0003, r * 0.8 * MM), (0.0005, 0)], mat, 14)
 
 
 def interior(M):
     """Tudo o que não vem do CAD. Devolve os objetos."""
     labels = M["etiquetas"]
-    green, amber = plain("led_verde", "#4BE07A", 0.3, emission=2.5), plain("led_ambar", "#F0B73A", 0.3, emission=2.5)
+    green, amber = plain("led_verde", "#22D65A", 0.3, emission=0.9), plain("led_ambar", "#F5A010", 0.3, emission=0.9)
     colors = [plain(f"fio_{name}", color, 0.42) for name, color in (("azul", "#1D4C96"), ("preto", "#17181A"), ("vermelho", "#A3211C"), ("cinza", "#8A8F93"), ("branco", "#D6D7D3"), ("laranja", "#D46A17"))]
     tip = plain("terminal_fio", "#C9CCCE", 0.35, metallic=0.9)
 
@@ -123,8 +123,14 @@ def interior(M):
         extra.block(x, x + 15.7, -78, -18.6, rz0 + 0.5, rz1 - 0.5, M["plastico_claro"], 1.0)
     remote = (rx0, rx1, rz0, rz1, -80.3)
     extra.label("remota", *remote)
-    for k, mat in ((0, green), (2, green), (3, amber)):
-        extra.led("remota", remote, 60, 300 + k * 72, 1.3, mat)
+    # os que piscam: por baixo, o LED apagado; por cima, o aceso, num objeto à parte que o site mostra e esconde
+    off = plain("led_apagado", "#26332B", 0.35)
+    blinking = []
+    for k, tag, mat in ((0, "run", green), (2, "link", green), (3, "dados", amber)):
+        extra.led("remota", remote, 60, 300 + k * 72, 1.75, off)
+        lamp = Bench(f"PE_caixa_led_{tag}", labels)
+        lamp.led("remota", remote, 60, 300 + k * 72, 1.75, mat, 0.15)
+        blinking.append(lamp)
     lit = [(m, k) for m, state in enumerate((0b00111010, 0b00000101, 0b1111, 0b0011, 0b0111)) for k in range(8) if state >> k & 1]
     for m, k in lit:
         extra.led("remota", remote, 312 + m * 177 + (48 if k % 2 == 0 else 117), 145 + (k // 2) * 52, 1.15, green)
@@ -144,7 +150,7 @@ def interior(M):
     extra.label("visor_inversor", -98, -68, 21.6, 32.8, -165.2)
     # fundo do quadro: chapa com os prensa-cabos dos cabos de campo
     extra.block(-215, 215, -238, -26, -397.5, -394.5, M["ral7035"], 0.8)
-    extra.block(-290, 290, 0.3, 2.0, -390, 390, M["ral7035"])  # fecha os furos de fixação no fundo
+    extra.block(-290, 290, 0.3, 2.0, -390, 390, M["plastico_preto"])  # fecha os furos de fixação no fundo
     for k in range(6):
         c = Vector((-125 + 50 * k, -118 - 32 * (k % 2), -394.5)) * MM
         extra.lathe(c, (0, 0, 1), [(0, 0.016), (0.005, 0.016), (0.005, 0.016), (0.005, 0.0)], M["plastico_preto"], 6)
@@ -162,14 +168,14 @@ def interior(M):
         for a, p, b in zip(pts, pts[1:], pts[2:]):
             c = min(0.008, (a - p).length * 0.45, (b - p).length * 0.45)
             s, e = p + (a - p).normalized() * c, p + (b - p).normalized() * c
-            path += [s * (1 - t) ** 2 + p * 2 * t * (1 - t) + e * t * t for t in (0, 0.33, 0.67, 1)]
-        wires.sweep(path + [pts[-1]], r * MM, colors[color], 6)
+            path += [s * (1 - t) ** 2 + p * 2 * t * (1 - t) + e * t * t for t in (0, 0.5, 1)]
+        wires.sweep(path + [pts[-1]], r * MM, colors[color], 5)
 
     def wire(x, y, z, duct_z, color, r=1.25, bulge=7, shift=0.0):
         """Do borne em (x, y, z) até a calha em `duct_z`: ponta metálica, luva colorida e uma folga para fora."""
         way = math.copysign(1, duct_z - z)
-        wires.rod(Vector((x, y, z)) * MM, Vector((x, y, z + way * 3)) * MM, r * 0.55 * MM, tip, 7)
-        wires.rod(Vector((x, y, z + way * 3)) * MM, Vector((x, y, z + way * 8)) * MM, r * 1.35 * MM, colors[color if color != 1 else 3], 8)
+        wires.rod(Vector((x, y, z)) * MM, Vector((x, y, z + way * 3)) * MM, r * 0.55 * MM, tip, 5)
+        wires.rod(Vector((x, y, z + way * 3)) * MM, Vector((x, y, z + way * 8)) * MM, r * 1.35 * MM, colors[color if color != 1 else 3], 6)
         run([(x, y, z + way * 7), (x, y - bulge * 0.4, z + way * 13), (x + shift * 0.6, 0.45 * y - 27, 0.4 * z + 0.6 * duct_z), (x + shift, -45, duct_z - way * 6), (x + shift, -42, duct_z + way * 9)], color, r)
 
     for k in range(61):
@@ -206,4 +212,4 @@ def interior(M):
     x, z = rx0 + (rx1 - rx0) * 150 / 1200, rz1 - (rz1 - rz0) * 725 / 1104
     wires.block(x - 5.5, x + 5.5, -98, -80, z - 5, z + 4, M["plastico_claro"], 1)
     run([(x, -98, z), (x, -112, z - 1), (x - 1, -112, z - 22), (x - 2, -96, 172), (x - 2, -56, 150), (x - 2, -44, 130)], 5, 2.7)
-    return [ducts.build(), strip.build(), extra.build(), wires.build()]
+    return [part.build() for part in (ducts, strip, extra, wires, *blinking)]

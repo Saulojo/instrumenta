@@ -545,7 +545,7 @@ PANEL = (  # começo do nome, material, triângulos por ocorrência
     # refeitos em medida no caldeira/panel.py
     ("Calha", None, 0), ("Tampa_Calha", None, 0), ("borne 2", None, 0), ("Borner", None, 0),
 )
-ZONES = (("Q2A5", "disjuntor", 9000, 0), ("DISJUNTOR", "disjuntor", 9000, 0), ("msr127", "rele", 5000, 0.9), ("SVO", "inversor", 26000, 0), ("CWBC18", "contator", 22000, 0), ("fonte", "fonte", 5000, 0))
+ZONES = (("Q2A5", "disjuntor", 9000, 0), ("DISJUNTOR", "disjuntor", 9000, 0), ("msr127", "rele", 5000, 0.9), ("SVO", "inversor", 18000, 0), ("CWBC18", "contator", 15000, 0), ("fonte", "fonte", 5000, 0))
 
 
 def panel():
@@ -571,6 +571,17 @@ def panel():
     print("painel sem regra", unknown)
     for o in interior(M):
         adopt(o, "PAINEL")
+    # Chapas grandes em pedaços: a luz é gravada nos vértices, e só com os dos cantos, escondidos, o fundo ficaria escuro.
+    for o in [o for o in bpy.data.collections["PAINEL"].objects if "NSYCRN" in o.name]:
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        for _ in range(4):
+            long = [e for e in bm.edges if e.calc_length() > 0.14]
+            bmesh.ops.subdivide_edges(bm, edges=long, cuts=1, use_grid_fill=True)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+        bm.to_mesh(o.data)
+        bm.free()
+        apply_normals(o)
     for o in bpy.data.collections["PAINEL"].objects:
         if "IHM" in o.name:
             # Tela acesa na frente da IHM. A porta está aberta a 45°: `out` sai dela, e `side` vai para a direita de quem olha.

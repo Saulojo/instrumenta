@@ -120,7 +120,7 @@ function roundVertices(document) {
 const temporary = mkdtempSync(join(tmpdir(), 'instrumenta-model-'));
 try {
   if (values.rebuild) {
-    const work = join(here, 'sources', 'work', 'site');
+    const work = join(here, 'sources', 'work', process.env.PLANT_HALL === 'classico' ? 'site-classico' : 'site');
     const script = (name) => ['--python', join(here, scenario, name), '--'];
     mkdirSync(work, { recursive: true });
     runBlender([...script('hall.py'), join(work, 'galpao.blend')]);

@@ -1,4 +1,4 @@
-"""Galpão clássico: piso de concreto, blocos, telha trapezoidal e pórticos. Quem o chama é o hall.py."""
+"""Galpão clássico: piso de concreto, blocos, telha trapezoidal e pórticos. Quem o chama é o hall.py, com PLANT_HALL=classico."""
 
 from caldeira.common import *  # noqa: F403
 

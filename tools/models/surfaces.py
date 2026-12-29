@@ -58,8 +58,9 @@ def surface(name, color, normal, arm, tile, strength=1.0):
     links.new(mix.outputs[2], bsdf.inputs["Base Color"])
     bump = nodes.new("ShaderNodeNormalMap")
     bump.inputs["Strength"].default_value = strength
-    links.new(tex["normal"].outputs[0], bump.inputs["Color"])
-    links.new(bump.outputs[0], bsdf.inputs["Normal"])
+    if strength > 0.02:  # relevo que não se vê não vai para o arquivo
+        links.new(tex["normal"].outputs[0], bump.inputs["Color"])
+        links.new(bump.outputs[0], bsdf.inputs["Normal"])
     split = nodes.new("ShaderNodeSeparateColor")
     links.new(tex["arm"].outputs[0], split.inputs[0])
     links.new(split.outputs[1], bsdf.inputs["Roughness"])
@@ -115,6 +116,24 @@ def blocks(name, color, tile=1.6):
     light = plaster.mean(axis=2) / np.median(plaster.mean(axis=2))
     tone = np.clip(1 + (light - 1) * 0.8, 0.5, 1.2) * (0.72 + 0.28 * height) * (0.96 + 0.06 * block)
     return surface(name, hexa(color) * tone[..., None], normal, arm, tile, 0.9)
+
+
+def panels(name, color, joint=0.3):
+    """Parede de painel isolante, 1 m por repetição: junta deitada na altura `joint` e três frisos entre as juntas."""
+    size = 1024
+    z = (np.arange(size) + 0.5) / size  # a primeira linha da imagem é a de baixo
+    height = np.ones(size)
+    for k in range(4):
+        d = np.abs((z - joint - k / 4 + 0.5) % 1 - 0.5)
+        flat, edge = (0.004, 0.009) if k == 0 else (0.002, 0.005)
+        height = np.minimum(height, np.clip((d - flat) / (edge - flat), 0, 1) if k == 0 else 0.45 + 0.55 * np.clip((d - flat) / (edge - flat), 0, 1))
+    photo = pixels("hangar_concrete_floor_color")[::2, ::2][:size, :size].mean(axis=2)
+    tone = np.clip(1 + (photo / np.median(photo) - 1) * 0.04, 0.9, 1.1) * (0.55 + 0.45 * height)[:, None]
+    normal = np.full((size, size, 3), 0.5)
+    normal[:, :, 1] -= np.clip(np.gradient(height) * 2.2, -0.42, 0.42)[:, None]
+    normal[:, :, 2] = np.sqrt(np.clip(1 - (2 * normal[:, :, 1] - 1) ** 2, 0, 1)) / 2 + 0.5
+    arm = np.dstack([np.ones_like(tone), np.full_like(tone, 0.4), np.zeros_like(tone)])
+    return surface(name, hexa(color) * tone[..., None], normal, arm, 1.0, 1.0)
 
 
 def plain(name, color, rough=0.5, metallic=0.0, emission=0.0, alpha=1.0, transmission=0.0):
