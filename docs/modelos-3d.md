@@ -1,6 +1,6 @@
 # Modelos e texturas de terceiros na planta em 3D
 
-Tudo o que não foi feito pelo projeto, com autor, endereço e licença. A lista vai para os créditos do site (Etapa 14B). O CAD original fica fora do repositório, em `tools/models/sources/` (ignorada pelo Git).
+Tudo o que não foi feito pelo projeto, com autor, endereço e licença. A lista fica só aqui, no repositório: o site leva ao GitHub pelo rodapé. O CAD original fica fora do repositório, em `tools/models/sources/` (ignorada pelo Git).
 
 O GrabCAD aceita [uso público não comercial com crédito ao autor e link do modelo](https://help.grabcad.com/article/246-how-can-models-be-used-and-shared). Uso comercial exige a permissão do autor: se o Instrumenta um dia for vendido, estes modelos precisam dela ou são trocados.
 

@@ -3,18 +3,19 @@
  * (KTX2). O mesmo .blend gera sempre o mesmo arquivo, byte a byte.
  *
  *   npm run export -- caldeira                 → scenarios/caldeira/model.glb
- *   npm run export -- caldeira --rebuild       refaz antes o .blend a partir do build.py
+ *   npm run export -- caldeira --rebuild       refaz antes o .blend, do CAD à luz gravada (precisa de sources/)
  *   npm run export -- caldeira --out x.glb     grava noutro lugar (para comparar)
  *
  * O Blender é achado por BLENDER (caminho do programa), pela pasta padrão ou pela Steam.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { Worker } from 'node:worker_threads';
 import { NodeIO } from '@gltf-transform/core';
 import {
   ALL_EXTENSIONS,
@@ -23,18 +24,20 @@ import {
 } from '@gltf-transform/extensions';
 import { dedup, getTextureColorSpace, prune, quantize, reorder, weld } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
-import { encodeToKTX2 } from 'ktx2-encoder';
-import { PNG } from 'pngjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { rebuild: { type: 'boolean', default: false }, out: { type: 'string' } },
+  options: {
+    rebuild: { type: 'boolean', default: false },
+    blend: { type: 'string' },
+    out: { type: 'string' },
+  },
 });
 const scenario = positionals[0];
 if (!scenario) throw new Error('Uso: npm run export -- <cenário> [--rebuild] [--out arquivo.glb]');
 
-const blend = join(here, scenario, `${scenario}.blend`);
+const blend = values.blend ? resolve(values.blend) : join(here, scenario, `${scenario}.blend`);
 const target = values.out
   ? resolve(values.out)
   : join(here, '..', '..', 'scenarios', scenario, 'model.glb');
@@ -54,13 +57,77 @@ function runBlender(args) {
   execFileSync(
     blender,
     ['-t', '4', '--background', '--factory-startup', '--python-exit-code', '1', ...args],
-    { stdio: ['ignore', 'ignore', 'inherit'] },
+    { stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, MODEL_LIGHT: '1' } },
   );
+}
+
+/**
+ * Compressão das texturas, que é a parte lenta: poucos processos ao mesmo tempo, e o resultado guardado pelo conteúdo,
+ * para uma exportação que só mudou malhas não refazer todas.
+ */
+const cache = join(here, 'sources', 'work', 'ktx2');
+const workers = Array.from({ length: 4 }, () => new Worker(new URL('ktx2-worker.mjs', import.meta.url)));
+const waiting = new Map();
+let next = 0;
+for (const worker of workers) {
+  worker.on('message', ({ id, encoded }) => {
+    waiting.get(id).resolve(encoded);
+    waiting.delete(id);
+  });
+  worker.on('error', (error) => {
+    for (const { reject } of waiting.values()) reject(error);
+  });
+}
+
+async function compress(job) {
+  const key = createHash('sha256').update(job.png).update(`uastc ${job.srgb} ${job.rdo}`).digest('hex');
+  const file = join(cache, `${key}.ktx2`);
+  if (existsSync(file)) return new Uint8Array(readFileSync(file));
+  const id = next++;
+  const encoded = await new Promise((resolve, reject) => {
+    waiting.set(id, { resolve, reject });
+    workers[id % workers.length].postMessage({ ...job, id });
+  });
+  mkdirSync(cache, { recursive: true });
+  writeFileSync(file, encoded);
+  return encoded;
+}
+
+/**
+ * Tira a precisão que não se vê (0,1 mm na posição, 1/4096 na textura, 12 bits na luz), para a malha comprimir melhor.
+ */
+function roundVertices(document) {
+  const steps = { POSITION: 8192, TEXCOORD_0: 4096, TEXCOORD_1: 16384 };
+  const done = new Set();
+  for (const mesh of document.getRoot().listMeshes()) {
+    for (const primitive of mesh.listPrimitives()) {
+      for (const semantic of primitive.listSemantics()) {
+        const accessor = primitive.getAttribute(semantic);
+        if (done.has(accessor)) continue;
+        done.add(accessor);
+        const values = accessor.getArray();
+        const step = steps[semantic];
+        if (step) values.forEach((v, i) => (values[i] = Math.round(v * step) / step));
+        else if (semantic === 'COLOR_0') {
+          values.forEach((v, i) => (values[i] = Math.min(65535, Math.round(v / 16) * 16)));
+        }
+        accessor.setArray(values);
+      }
+    }
+  }
 }
 
 const temporary = mkdtempSync(join(tmpdir(), 'instrumenta-model-'));
 try {
-  if (values.rebuild) runBlender(['--python', join(here, scenario, 'build.py'), '--', blend]);
+  if (values.rebuild) {
+    const work = join(here, 'sources', 'work', 'site');
+    const script = (name) => ['--python', join(here, scenario, name), '--'];
+    mkdirSync(work, { recursive: true });
+    runBlender([...script('hall.py'), join(work, 'galpao.blend')]);
+    runBlender([...script('equipment.py'), join(work, 'equipamentos.blend')]);
+    runBlender([join(work, 'galpao.blend'), ...script('plant.py'), join(work, 'planta.blend')]);
+    runBlender([join(work, 'planta.blend'), ...script('site.py'), blend]);
+  }
   const raw = join(temporary, 'raw.glb');
   runBlender([blend, '--python', join(here, 'export_glb.py'), '--', raw]);
 
@@ -74,6 +141,7 @@ try {
     dedup(),
     // As vistas e os alvos são nós sem malha: ficam.
     prune({ keepLeaves: true, keepAttributes: false }),
+    roundVertices,
     weld(),
     reorder({ encoder: MeshoptEncoder, target: 'size' }),
     // Só as normais: quantizar posições mudaria a origem dos nós, que é o eixo de giro de discos e volantes.
@@ -81,26 +149,26 @@ try {
   );
 
   const textures = document.getRoot().listTextures();
-  for (const texture of textures) {
-    const srgb = getTextureColorSpace(texture) === 'srgb';
-    if (texture.getMimeType() !== 'image/png') {
-      throw new Error(`A textura ${texture.getName()} é ${texture.getMimeType()}; use PNG no Blender.`);
-    }
-    const encoded = await encodeToKTX2(texture.getImage(), {
-      imageDecoder: (png) => {
-        const { width, height, data } = PNG.sync.read(Buffer.from(png));
-        return Promise.resolve({ width, height, data: new Uint8Array(data) });
-      },
-      isUASTC: true,
-      needSupercompression: true,
-      enableRDO: true,
-      rdoQualityLevel: 1.5,
-      generateMipmap: true,
-      isPerceptual: srgb,
-      isSetKTX2SRGBTransferFunc: srgb,
-    });
-    texture.setImage(encoded).setMimeType('image/ktx2').setURI('');
-  }
+  const lights = new Set(
+    document
+      .getRoot()
+      .listMaterials()
+      .map((material) => material.getOcclusionTexture()),
+  );
+  await Promise.all(
+    textures.map(async (texture) => {
+      if (texture.getMimeType() !== 'image/png') {
+        throw new Error(`A textura ${texture.getName()} é ${texture.getMimeType()}; use PNG no Blender.`);
+      }
+      const encoded = await compress({
+        png: texture.getImage(),
+        srgb: getTextureColorSpace(texture) === 'srgb',
+        // Na textura de luz, perda demais vira manchas nas paredes lisas.
+        rdo: lights.has(texture) ? 0.5 : 2.5,
+      });
+      texture.setImage(encoded).setMimeType('image/ktx2').setURI('');
+    }),
+  );
   if (textures.length > 0) document.createExtension(KHRTextureBasisu).setRequired(true);
   document
     .createExtension(EXTMeshoptCompression)
@@ -108,8 +176,11 @@ try {
     .setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
 
   await io.write(target, document);
+  const size = (list) => (list.reduce((sum, item) => sum + item, 0) / 1e6).toFixed(2);
+  console.log(`${textures.length} texturas, ${size(textures.map((texture) => texture.getImage().length))} MB`);
 } finally {
   rmSync(temporary, { recursive: true, force: true });
+  await Promise.all(workers.map((worker) => worker.terminate()));
 }
 
 const bytes = readFileSync(target);

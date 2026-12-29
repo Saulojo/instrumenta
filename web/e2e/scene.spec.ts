@@ -87,7 +87,7 @@ test('a 50 Mbit/s, a cena abre em até 10 s, e em até 3 s com o cache', async (
     second,
     ...rendering,
   });
-  expect(first.seconds).toBeLessThan(10);
+  expect(first.seconds).toBeLessThan(process.env.E2E_GPU ? 10 : 20);
   // O critério vale com placa de vídeo (E2E_GPU=1); sem ela, quem demora é a montagem da cena pela CPU, e não a rede.
   expect(second.seconds).toBeLessThan(process.env.E2E_GPU ? 3 : 10);
   expect(second.transferredBytes).toBeLessThan(first.transferredBytes / 5);
@@ -143,6 +143,25 @@ test('anda pelo teclado, vai a um equipamento e troca a câmera', async ({ page 
   await expect
     .poll(async () => Math.abs((await position(page))[0] - orbit[0]))
     .toBeGreaterThan(0.2);
+
+  // A roda aproxima a câmera, e o espaço pula: nenhum dos dois rola a página.
+  const scrolled = () => page.evaluate(() => window.scrollY);
+  const before = await scrolled();
+  const far = await position(page);
+  await page.mouse.wheel(0, -400);
+  await expect
+    .poll(async () => {
+      const near = await position(page);
+      return Math.hypot(near[0] - far[0], near[1] - far[1], near[2] - far[2]);
+    })
+    .toBeGreaterThan(0.1);
+  expect(await scrolled()).toBe(before);
+  await page.getByTestId('camera-walk').click();
+  await expect(canvas(page)).toBeFocused();
+  await expect.poll(async () => (await position(page))[1]).toBeCloseTo(3.7, 1);
+  await page.keyboard.press('Space');
+  await expect.poll(async () => (await position(page))[1]).toBeGreaterThan(3.8);
+  expect(await scrolled()).toBe(before);
 });
 
 test('em tela cheia, o pareamento e o alarme aparecem e podem ser respondidos', async ({
@@ -157,7 +176,7 @@ test('em tela cheia, o pareamento e o alarme aparecem e podem ser respondidos', 
   const view = page.viewportSize();
   const box = await scene(page).boundingBox();
   if (!view || !box) throw new Error('cena sem tamanho');
-  expect(box.width).toBeGreaterThan(view.width * 0.9);
+  expect(box.width).toBe(view.width);
   expect(box.y + box.height).toBeLessThanOrEqual(view.height);
 
   // Com o mouse preso na cena, o pedido o solta para a pessoa responder.
@@ -179,6 +198,14 @@ test('em tela cheia, o pareamento e o alarme aparecem e podem ser respondidos', 
   await evidence(page, testInfo, 'tela-cheia-alarme');
   master.close();
 
+  // M prende e solta o mouse sem sair da tela cheia, e o botão de sair continua à mão.
+  const locked = () => page.evaluate(() => document.pointerLockElement !== null);
+  await canvas(page).focus();
+  await page.keyboard.press('KeyM');
+  await expect.poll(locked).toBe(true);
+  await page.keyboard.press('KeyM');
+  await expect.poll(locked).toBe(false);
+  expect(await page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
   await page.getByTestId('fullscreen').click();
   await expect(page.getByTestId('tab-process')).toBeVisible();
 });

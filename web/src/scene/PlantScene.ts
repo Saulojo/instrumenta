@@ -1,25 +1,48 @@
 import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Engine } from '@babylonjs/core/Engines/engine';
-import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
-import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
-import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
-import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent';
-import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
+import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import { HDRCubeTexture } from '@babylonjs/core/Materials/Textures/hdrCubeTexture';
-import { RenderTargetTexture } from '@babylonjs/core/Materials/Textures/renderTargetTexture';
-import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Scene } from '@babylonjs/core/scene';
-import environmentUrl from './assets/boiler-house.hdr?url';
+import { BakedLight, createToneTexture } from './bakedLight';
+import hallUrl from './assets/hall.hdr?url';
+import platformUrl from './assets/platform.hdr?url';
+import toneUrl from './assets/tone.bin?url';
 import { configureDecoders } from './decoders';
+import { createDetailTexture } from './detailTexture';
 import { loadPlantModel, startViewId, type PlantModel, type PlantView } from './plantModel';
+import {
+  AutoQuality,
+  loadQuality,
+  qualitySettings,
+  saveQuality,
+  type QualityLevel,
+  type SceneQuality,
+} from './quality';
 import { eyeHeightM, Walker } from './walker';
 
 export type CameraMode = 'walk' | 'orbit';
 
-/** O prédio não faz sombra: a luz principal entra como se ele não estivesse lá. */
-const shadowless = /^PREDIO_/;
+/** Chapa lisa e superfícies com textura própria: sem o grão fino de perto. */
+const smooth = /^(aluminio_capa|telha|piso|patio|blocos|concreto|haste|inox)/;
+
+/** Material da planta com o que a qualidade gráfica liga e desliga. */
+interface Surface {
+  material: PBRMaterial;
+  light: BakedLight;
+  normalMap: BaseTexture | null;
+}
+
+/** Caixa do galpão, de parede a parede, em metros. */
+const hallCenter = new Vector3(0, 4.1, 1);
+const hallSize = new Vector3(20, 8.2, 12);
+/** Só peças inteiras acima disto refletem o panorama do alto. */
+const platformHeight = 3.3;
+/** Quanto a rugosidade borra o reflexo; calibrado contra os renders do Blender (o padrão do Babylon é 0,8). */
+const reflectionBlur = 0.55;
 const maxPitch = (Math.PI / 180) * 85;
 const mouseRadiansPerPixel = 0.0022;
 const dragRadiansPerPixel = 0.004;
@@ -56,6 +79,10 @@ export class PlantScene {
   private mode: CameraMode = 'walk';
   private dragging: number | null = null;
   private lastReport = '';
+  private surfaces: Surface[] = [];
+  private platformPanorama: HDRCubeTexture | null = null;
+  private chosenQuality: SceneQuality = loadQuality();
+  private auto: AutoQuality | null = null;
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     configureDecoders();
@@ -65,8 +92,6 @@ export class PlantScene {
       powerPreference: 'high-performance',
       loseContextOnDispose: true,
     });
-    // Telas de alta densidade: até 1,5 ponto por pixel, que já parece nítido e custa metade de 2.
-    this.engine.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio || 1, 1.5));
     this.scene = new Scene(this.engine);
     this.scene.useRightHandedSystem = true;
     this.scene.skipPointerMovePicking = true;
@@ -101,15 +126,50 @@ export class PlantScene {
 
   /** Monta a planta e começa a desenhar. Resolve quando o primeiro quadro completo está na tela. */
   async load(data: Uint8Array): Promise<void> {
-    this.model = await loadPlantModel(this.scene, data);
+    const [model, toneData] = await Promise.all([
+      loadPlantModel(this.scene, data),
+      fetch(toneUrl).then((response) => response.arrayBuffer()),
+    ]);
     if (this.scene.isDisposed) return;
-    this.setUpShadows(this.model);
-    for (const mesh of this.model.visible) mesh.freezeWorldMatrix();
+    this.model = model;
+    const tone = createToneTexture(this.scene, new Uint8Array(toneData));
+    for (const mesh of this.model.visible) {
+      mesh.freezeWorldMatrix();
+      // A cor dos vértices é luz gravada, lida pelo BakedLight, e não a cor da peça.
+      mesh.useVertexColors = false;
+      mesh.hasVertexAlpha = false;
+    }
+    this.reflectPlatform(model.visible);
+    const detail = createDetailTexture(this.scene);
+    this.surfaces = this.scene.materials
+      .filter((material) => material instanceof PBRMaterial)
+      .map((material) => {
+        if (material.bumpTexture && !smooth.test(material.name)) {
+          material.detailMap.texture = detail;
+          material.detailMap.diffuseBlendLevel = 0.18;
+          material.detailMap.bumpLevel = 0.5;
+          material.detailMap.roughnessBlendLevel = 0.25;
+        }
+        return { material, light: new BakedLight(material, tone), normalMap: material.bumpTexture };
+      });
+    this.setQuality(this.chosenQuality);
     this.goTo(startViewId);
     this.setMode('walk');
     await this.scene.whenReadyAsync();
     if (this.scene.isDisposed) return;
     this.updateLoop();
+  }
+
+  get quality(): SceneQuality {
+    return this.chosenQuality;
+  }
+
+  /** Troca a qualidade na hora e a guarda para a próxima vez. */
+  setQuality(quality: SceneQuality): void {
+    this.chosenQuality = quality;
+    saveQuality(quality);
+    this.auto = quality === 'auto' ? new AutoQuality() : null;
+    this.applyQuality(quality === 'auto' ? 'high' : quality);
   }
 
   setMode(mode: CameraMode): void {
@@ -119,7 +179,7 @@ export class PlantScene {
     if (mode === 'orbit') {
       if (document.pointerLockElement === this.canvas) document.exitPointerLock();
       this.scene.activeCamera = this.orbitCamera;
-      this.orbitCamera.attachControl(true);
+      this.orbitCamera.attachControl(false);
     } else {
       this.orbitCamera.detachControl();
       this.scene.activeCamera = this.walkCamera;
@@ -162,50 +222,84 @@ export class PlantScene {
 
   private setUpLight(): void {
     const { scene } = this;
-    scene.clearColor.set(0.55, 0.62, 0.68, 1);
-    // Sem a luz ambiente (falha de rede), a cena abre assim mesmo, só com as luzes diretas.
-    const environment: HDRCubeTexture = new HDRCubeTexture(
-      environmentUrl,
-      scene,
-      128,
-      false,
-      true,
-      false,
-      true,
-      null,
-      (message) => {
-        console.warn(message);
-        scene.environmentTexture = null;
-        environment.dispose();
-      },
-    );
-    scene.environmentTexture = environment;
-    scene.environmentIntensity = 0.9;
-    scene.imageProcessingConfiguration.toneMappingEnabled = true;
-    scene.imageProcessingConfiguration.toneMappingType =
-      ImageProcessingConfiguration.TONEMAPPING_ACES;
-    scene.imageProcessingConfiguration.exposure = 1.1;
-    const sky = new HemisphericLight('sky', Vector3.Up(), scene);
-    sky.intensity = 0.25;
-    sky.groundColor = new Color3(0.35, 0.34, 0.32);
+    // Céu claro visto pelas janelas, já no tom da imagem.
+    scene.clearColor.set(0.82, 0.87, 0.92, 1);
+    // A luz da planta vem gravada no modelo; daqui saem só os reflexos. O panorama do galpão foi feito no centro dele:
+    // com a caixa do prédio, cada peça reflete as janelas e as luminárias no lugar certo.
+    const hall = this.loadPanorama(hallUrl);
+    hall.boundingBoxPosition = hallCenter;
+    hall.boundingBoxSize = hallSize;
+    scene.environmentTexture = hall;
+    this.platformPanorama = this.loadPanorama(platformUrl);
+    scene.environmentIntensity = 1;
+    // O BakedLight cuida da exposição e do tom: o Babylon entrega a cor linear.
+    scene.imageProcessingConfiguration.applyByPostProcess = true;
   }
 
-  /** Sombra da luz principal. Nada do que faz sombra anda pela planta: um mapa desenhado uma vez basta. */
-  private setUpShadows(model: PlantModel): void {
-    const sun = new DirectionalLight('sun', new Vector3(0.45, -1, -0.55).normalize(), this.scene);
-    sun.position = new Vector3(-6, 14, 9);
-    sun.intensity = 2.2;
-    const shadows = new ShadowGenerator(2048, sun);
-    shadows.usePercentageCloserFiltering = true;
-    shadows.bias = 0.0015;
-    shadows.normalBias = 0.015;
-    for (const mesh of model.visible) {
-      const name = mesh.name.startsWith('PREDIO_') ? mesh.name : (mesh.parent?.name ?? mesh.name);
-      if (!shadowless.test(name)) shadows.addShadowCaster(mesh, false);
-      mesh.receiveShadows = true;
+  private loadPanorama(url: string): HDRCubeTexture {
+    const { scene } = this;
+    const panorama: HDRCubeTexture = new HDRCubeTexture(
+      url,
+      scene,
+      256,
+      false,
+      true,
+      false,
+      true,
+      () => {
+        // Só vale com a imagem já carregada: antes, o Babylon descarta o ajuste.
+        panorama.lodGenerationScale = reflectionBlur;
+      },
+      // Sem os reflexos (falha de rede), a cena abre assim mesmo.
+      (message) => {
+        console.warn(message);
+        if (scene.environmentTexture === panorama) scene.environmentTexture = null;
+        if (this.platformPanorama === panorama) this.platformPanorama = null;
+        panorama.dispose();
+      },
+    );
+    return panorama;
+  }
+
+  /** As peças do alto refletem o que está em volta do tubulão: ganham uma cópia do material com outro panorama. */
+  private reflectPlatform(meshes: readonly AbstractMesh[]): void {
+    const panorama = this.platformPanorama;
+    if (!panorama) return;
+    const copies = new Map<PBRMaterial, PBRMaterial>();
+    for (const mesh of meshes) {
+      const { material } = mesh;
+      if (!(material instanceof PBRMaterial)) continue;
+      if (mesh.getBoundingInfo().boundingBox.minimumWorld.y < platformHeight) continue;
+      let copy = copies.get(material);
+      if (!copy) {
+        copy = material.clone(`${material.name}_alto`, true);
+        copy.reflectionTexture = panorama;
+        copies.set(material, copy);
+      }
+      mesh.material = copy;
     }
-    const map = shadows.getShadowMap();
-    if (map) map.refreshRate = RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
+  }
+
+  private applyQuality(level: QualityLevel): void {
+    const settings = qualitySettings[level];
+    const ratio = window.devicePixelRatio || 1;
+    this.engine.setHardwareScalingLevel(
+      1 / (settings.pixelRatio < 1 ? settings.pixelRatio : Math.min(ratio, settings.pixelRatio)),
+    );
+    for (const texture of this.scene.textures) {
+      texture.anisotropicFilteringLevel = settings.anisotropy;
+    }
+    for (const { material, light, normalMap } of this.surfaces) {
+      material.unfreeze();
+      material.bumpTexture = settings.normalMaps ? normalMap : null;
+      light.reliefEnabled = settings.relief;
+      material.detailMap.isEnabled = settings.relief && material.detailMap.texture !== null;
+    }
+    // Nada muda nos materiais entre um quadro e outro: congelados, custam bem menos CPU.
+    this.scene.executeWhenReady(() => {
+      for (const { material } of this.surfaces) material.freeze();
+    });
+    this.canvas.dataset.quality = level;
   }
 
   /** Só desenha com a aba à vista: escondida, a cena não gasta CPU nem placa de vídeo. */
@@ -232,6 +326,8 @@ export class PlantScene {
     }
     this.scene.render();
     this.report();
+    const lower = this.auto?.frame(seconds);
+    if (lower) this.applyQuality(lower);
   }
 
   /** Gancho de depuração dos testes: onde a pessoa está, em metros, nos atributos do canvas. */
@@ -278,12 +374,33 @@ export class PlantScene {
     canvas.addEventListener(
       'keydown',
       (event) => {
-        if (this.mode !== 'walk' || !walkKeys.has(event.code)) return;
         if (event.ctrlKey || event.altKey || event.metaKey) return;
+        if (event.code === 'Space') {
+          // Com a cena em uso, o espaço não rola a página.
+          event.preventDefault();
+          if (this.mode === 'walk' && !event.repeat) this.walker.jump();
+          return;
+        }
+        if (event.code === 'KeyM' && !event.repeat) {
+          // Solta o mouse sem sair da tela cheia (o Esc do navegador faz os dois), e o prende de novo.
+          event.preventDefault();
+          if (document.pointerLockElement === canvas) document.exitPointerLock();
+          else this.lockPointer();
+          return;
+        }
+        if (this.mode !== 'walk' || !walkKeys.has(event.code)) return;
         event.preventDefault();
         this.keys.add(event.code);
       },
       { signal },
+    );
+    // Girando em volta, ou com o mouse preso, a roda é da cena; andando com o mouse solto, ela rola a página.
+    canvas.addEventListener(
+      'wheel',
+      (event) => {
+        if (this.mode === 'orbit' || document.pointerLockElement === canvas) event.preventDefault();
+      },
+      { signal, passive: false },
     );
     canvas.addEventListener('keyup', (event) => this.keys.delete(event.code), { signal });
     canvas.addEventListener(

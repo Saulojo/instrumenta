@@ -39,11 +39,11 @@ let walker: Walker;
 
 /** Caixas dos equipamentos em planta (x, z) e a altura até onde valem, com folga para o contato. */
 const solids = [
-  { name: 'fornalha', x: [-2.5, 2.5], z: [-1.6, 1.6], y: [0, 3.6] },
-  { name: 'bomba', x: [-8.7, -7.3], z: [-2.95, -2.45], y: [0, 1.1] },
-  { name: 'painel', x: [-9.95, -9.5], z: [3.8, 5.4], y: [0, 2] },
+  { name: 'caldeira', x: [-2.25, 2.25], z: [-2.3, 1.0], y: [0, 3.6] },
+  { name: 'bomba', x: [-8.6, -7.5], z: [-2.95, -2.45], y: [0, 1.0] },
+  { name: 'painel', x: [-9.98, -9.75], z: [4.3, 4.9], y: [0, 2] },
   { name: 'linha de vapor', x: [4.7, 9.8], z: [-0.1, 0.1], y: [0, 1.9] },
-  { name: 'linha de gás', x: [-9.8, -3.2], z: [1.55, 1.65], y: [0, 1.8] },
+  { name: 'linha de gás', x: [-9.8, -2.5], z: [1.55, 1.65], y: [0, 1.8] },
 ] as const;
 
 function insideSolid({ x, y, z }: Vector3): string | undefined {
@@ -133,7 +133,7 @@ describe('andar pela planta', () => {
 
   it('não atravessa a caldeira, nem correndo', () => {
     const end = walk(new Vector3(0, 0, 4.5), new Vector3(0, 0, -4), 4, running);
-    expect(end.z).toBeGreaterThan(1.6);
+    expect(end.z).toBeGreaterThan(1.3);
   });
 
   it('correndo em 16 direções a partir de cada vista do térreo, fica dentro do prédio', () => {
@@ -157,6 +157,80 @@ describe('andar pela planta', () => {
       walk(start, start.add(new Vector3(Math.sin(angle), 0, Math.cos(angle))), 3, running);
       // Só se desce pela escada, que começa em x = 3,9.
       if (walker.feet.x < 3.8) expect(walker.feet.y).toBeGreaterThan(platformHeight - 0.1);
+    }
+  });
+
+  it('pula uns 40 cm, só a partir do chão, e volta ao mesmo lugar', () => {
+    const still = { forward: 0, right: 0, run: false };
+    walker.place(new Vector3(0, 0, 5), new Vector3(0, 0, 0));
+    walker.advance(1 / 30, still);
+    walker.jump();
+    let top = 0;
+    for (let i = 0; i < 40; i++) {
+      walker.advance(1 / 30, still);
+      if (i === 5) walker.jump();
+      top = Math.max(top, walker.feet.y);
+    }
+    expect(top).toBeGreaterThan(0.35);
+    expect(top).toBeLessThan(0.45);
+    expect(walker.feet.y).toBeCloseTo(0, 2);
+    expect(walker.moving).toBe(false);
+  });
+
+  it('correndo e pulando em 16 direções da plataforma, não passa do guarda-corpo', () => {
+    const start = new Vector3(1.4, platformHeight, 2.3);
+    for (let k = 0; k < 16; k++) {
+      const angle = (k * Math.PI) / 8;
+      walker.place(start, start.add(new Vector3(Math.sin(angle), 0, Math.cos(angle))));
+      for (let i = 0; i < 90; i++) {
+        walker.jump();
+        walker.advance(1 / 30, running);
+        // Voltando da escada, a altura acompanha a rampa com um pequeno atraso.
+        if (walker.feet.x < 3.8) expect(walker.feet.y).toBeGreaterThan(platformHeight - 0.2);
+      }
+    }
+  });
+
+  /** Degrau `k` de 0 (pé) a 1 (topo): x e altura do piso da escada, que tem 1 m de largura em volta de z = 2,36. */
+  const stair = (k: number) => ({ x: 8.3 - 4.4 * k, y: platformHeight * k });
+
+  it('de dentro da escada, ninguém atravessa o corrimão, nem correndo e pulando', () => {
+    for (let k = 0.1; k <= 0.95; k += 0.05) {
+      const { x, y } = stair(k);
+      const from = new Vector3(x, y, 2.36);
+      for (const side of [-1, 1]) {
+        for (const lean of [-0.5, 0, 0.5]) {
+          walker.place(from, from.add(new Vector3(lean, 0, side)));
+          for (let i = 0; i < 60; i++) {
+            if (i % 20 === 0) walker.jump();
+            walker.advance(1 / 30, running);
+            // Fora do pé e do topo, só se sai da escada pelas pontas.
+            if (walker.feet.x > 4 && walker.feet.x < 8.2) {
+              expect(Math.abs(walker.feet.z - 2.36), `degrau ${k.toFixed(2)}`).toBeLessThan(0.45);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it('de fora, ninguém entra na escada pelo lado nem fica preso nela', () => {
+    for (let x = 4.2; x <= 8.2; x += 0.2) {
+      for (const side of [-1, 1]) {
+        const from = new Vector3(x, 0, 2.36 + side * 1.4);
+        const back = from.add(new Vector3(0, 0, side));
+        walker.place(from, new Vector3(x, 0, 2.36));
+        for (let i = 0; i < 60; i++) {
+          if (i % 20 === 0) walker.jump();
+          walker.advance(1 / 30, running);
+          expect(walker.feet.y, `x = ${x.toFixed(1)}`).toBeLessThan(0.5);
+        }
+        // Dá meia-volta e sai andando.
+        const stuck = walker.feet.clone();
+        walker.place(stuck, back.add(new Vector3(0, 0, side * 5)));
+        for (let i = 0; i < 30; i++) walker.advance(1 / 30, ahead);
+        expect(Vector3.Distance(walker.feet, stuck), `x = ${x.toFixed(1)}`).toBeGreaterThan(0.6);
+      }
     }
   });
 

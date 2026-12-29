@@ -5,6 +5,7 @@ blender -b --factory-startup --python caldeira/equipment.py -- sources/work/equi
 """
 
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -18,6 +19,7 @@ sys.path.insert(0, str(ROOT))
 from surfaces import bare, paint, picture, plain  # noqa: E402
 
 CAD = ROOT / "sources" / "work" / "cad"
+LIGHT = os.environ.get("MODEL_LIGHT") == "1"  # versão do site
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
 M = {
@@ -105,6 +107,8 @@ def erase(parts):
 
 def finish(collection, name, parts, material, triangles, sharp=35, dirt=0.75, uv_scale=1.0):
     """Junta, reduz, suaviza, mapeia e suja uma parte do equipamento."""
+    if LIGHT:
+        triangles = min(triangles, max(100, round(triangles * 0.85)))
     if not parts:
         raise SystemExit(f"{collection}/{name}: nenhuma peça")
     bpy.ops.object.select_all(action="DESELECT")
@@ -195,6 +199,10 @@ def move(parts, offset, scale=1.0):
 def control_valve():
     [o] = load("valvula-controle")
     o.data.transform(Matrix.Scale(0.001, 4))  # o IGES veio mil vezes maior
+    for v in o.data.vertices:  # rebaixa a marca em relevo até o pescoço do corpo, que é redondo (raio de 120 mm)
+        radius = math.hypot(v.co.x, v.co.y)
+        if 0.1201 < radius < 0.1225 and 0.098 < v.co.z < 0.18 and v.co.y > 0.08 and abs(v.co.x) < 0.09:
+            v.co.x, v.co.y = v.co.x * 0.12 / radius, v.co.y * 0.12 / radius
     weld(o)
     groups = {k: [] for k in ("corpo", "castelo", "haste", "atuador", "posicionador", "regulador", "relogios", "tubo", "parafusos", "fora")}
     for p in islands(o):
@@ -484,6 +492,13 @@ def panel():
         if rule[1] is None:
             bpy.data.objects.remove(o)
             continue
+        if LIGHT and name.lower().startswith("borne"):  # bornes de 8 mm: basta o contorno de cada um
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            hull = bmesh.ops.convex_hull(bm, input=bm.verts)
+            bmesh.ops.delete(bm, geom=list({*hull["geom_interior"], *hull["geom_unused"]}), context="VERTS")
+            bm.to_mesh(o.data)
+            bm.free()
         side = "porta" if name.startswith(DOOR) else "caixa"
         finish("PAINEL", f"PE_{side}_{name[:24]}", [o], rule[1], rule[2], dirt=0.6)
     print("painel sem regra", unknown)
@@ -496,6 +511,14 @@ def panel():
             across = [p.dot(side) for p in points]
             height = [p.z for p in points]
             c = out * front + side * (min(across) + max(across)) / 2 + Vector((0, 0, (min(height) + max(height)) / 2 + 0.008))
+            # moldura: a face da frente do CAD tem furos demais para sobreviver à redução
+            w, h = side * ((max(across) - min(across)) / 2 - 0.002), Vector((0, 0, (max(height) - min(height)) / 2 - 0.002))
+            b = c - out * 0.0002 - Vector((0, 0, 0.008))
+            frame = bpy.data.meshes.new("PE_porta_moldura")
+            frame.from_pydata([b - w - h, b + w - h, b + w + h, b - w + h], [], [(0, 1, 2, 3)])
+            frame.uv_layers.new(name="UVMap").uv.foreach_set("vector", [0, 0, 0.5, 0, 0.5, 0.4, 0, 0.4])
+            frame.materials.append(M["plastico_preto"])
+            bpy.data.collections["PAINEL"].objects.link(bpy.data.objects.new("PE_porta_moldura", frame))
             w, h = side * 0.080, Vector((0, 0, 0.050))
             mesh = bpy.data.meshes.new("PE_porta_tela")
             mesh.from_pydata([c - w - h, c + w - h, c + w + h, c - w + h], [], [(0, 1, 2, 3)])

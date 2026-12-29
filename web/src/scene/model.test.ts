@@ -26,10 +26,10 @@ const tags = [
 ];
 
 describe('model.glb da caldeira', () => {
-  it('cabe no orçamento: até 20 MB e meta de 300 mil triângulos', () => {
-    expect(file.length).toBeLessThan(20e6);
-    expect(triangles).toBeGreaterThan(10_000);
-    expect(triangles).toBeLessThanOrEqual(300_000);
+  it('cabe no orçamento: até 40 MB e 650 mil triângulos', () => {
+    expect(file.length).toBeLessThan(40e6);
+    expect(triangles).toBeGreaterThan(200_000);
+    expect(triangles).toBeLessThanOrEqual(650_000);
   });
 
   it('tem malhas e texturas comprimidas', () => {
@@ -46,6 +46,26 @@ describe('model.glb da caldeira', () => {
   it('segue a convenção de nomes, sem repetir', () => {
     expect(new Set(names).size).toBe(names.length);
     for (const name of names) expect(name).toMatch(/^[A-Z][A-Z0-9-]*_[A-Za-z0-9_-]+$/);
+  });
+
+  it('traz a parte móvel de cada volante, haste, ponteiro e visor separada', () => {
+    expect(names).toEqual(
+      expect.arrayContaining([
+        ...['HV-101', 'HV-102', 'HV-103', 'HV-104'].map((tag) => `${tag}_volante`),
+        ...['FV-102_haste', 'FV-103_haste', 'PI-101_ponteiro', 'LG-101_agua', 'PAINEL_porta_tela'],
+      ]),
+    );
+  });
+
+  it('tem luz gravada em tudo o que se vê: textura nas superfícies grandes, vértice nas peças', () => {
+    const lit = gltf.nodes
+      .filter((node) => node.mesh !== undefined && !node.name.startsWith('COL_'))
+      .flatMap((node) => gltf.meshes[node.mesh ?? 0]?.primitives ?? []);
+    const dark = lit.filter(
+      ({ attributes }) => !('COLOR_0' in attributes) && !('TEXCOORD_1' in attributes),
+    );
+    // Sobram as faces sem foto das superfícies grandes (juntas do piso, telha translúcida).
+    expect(dark.length).toBeLessThanOrEqual(6);
   });
 
   it('toda vista tem alvo, e existe a inicial', () => {

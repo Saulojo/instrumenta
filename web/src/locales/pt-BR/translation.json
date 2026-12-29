@@ -641,7 +641,7 @@
   },
   "scene": {
     "title": "Planta em 3D",
-    "canvasLabel": "Planta em 3D. Ande com W, A, S e D, olhe com as setas ou o mouse e use Ir para para chegar a um equipamento.",
+    "canvasLabel": "Planta em 3D. Ande com W, A, S e D, pule com o espaço, olhe com as setas ou o mouse, solte o mouse com M e use Ir para para chegar a um equipamento.",
     "loading": "Carregando a planta em 3D… {{percent}}%",
     "preparing": "Montando a cena…",
     "failed": "Não foi possível carregar a planta em 3D.",
@@ -652,12 +652,21 @@
     "walk": "Andar",
     "orbit": "Girar em volta",
     "goTo": "Ir para",
+    "quality": {
+      "label": "Qualidade: {{quality}}",
+      "auto": "automática",
+      "high": "alta",
+      "medium": "média",
+      "low": "baixa"
+    },
     "help": {
       "walk": "Clique na cena para olhar com o mouse",
       "move": "andar",
       "look": "olhar",
       "run": "correr",
-      "release": "soltar o mouse",
+      "space": "Espaço",
+      "jump": "pular",
+      "release": "soltar ou prender o mouse",
       "orbit": "Arraste para girar e role para aproximar"
     },
     "places": {
@@ -677,6 +686,7 @@
         "LG-101": "Visor de nível",
         "LT-101": "Transmissor de nível",
         "PT-101": "Transmissor de pressão",
+        "PI-101": "Manômetro",
         "PSV-101": "Válvula de alívio",
         "PAINEL": "Painel de campo"
       }

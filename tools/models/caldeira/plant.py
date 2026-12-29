@@ -28,7 +28,8 @@ WHITE = plain("fundo_visor", "#E4E7E4", 0.4)
 BLUE = plain("agua_do_visor", "#3E8FB5", 0.08)
 GLOW = plain("brilho_fornalha", "#FF8A2A", 0.4, emission=6.0)
 
-with bpy.data.libraries.load(str(WORK / "equipamentos.blend")) as (source, target):
+# os equipamentos ficam ao lado do galpão aberto: na pasta da versão de render ou na do site
+with bpy.data.libraries.load(str(Path(bpy.data.filepath).parent / "equipamentos.blend")) as (source, target):
     target.collections = source.collections
 KIT = {c.name.split(".")[0]: c for c in target.collections}
 
@@ -194,28 +195,30 @@ for x, y, z, axis in ((-1.72, BY0, 2.02, (0, -1, 0)), (BX0, 1.75, 1.6, (-1, 0, 0
         t = math.pi * k / 3
         fittings.lathe(Vector((x, y, z)) + a * 0.115 + (u * math.cos(t) + w * math.sin(t)) * 0.07, a, [(0, 0.009), (0.008, 0.009), (0.008, 0)], BOLT, 6)
 # isolamento do tubulão, em chapas de 60 cm com cintas
+drum = Part("TB-101_isolamento")
 x = BX0 - 0.03
 while x < BX1:
     end = min(x + 0.76, BX1 + 0.03)
-    fittings.lathe((x, DY, DZ), (1, 0, 0), [(0, DR), (0.004, DR + 0.005), (0.03, DR + 0.005), (0.034, DR), (end - x, DR)], ALU, 72)
-    fittings.lathe((x + 0.38, DY, DZ), (1, 0, 0), [(0, DR), (0.0005, DR + 0.002), (0.019, DR + 0.002), (0.0195, DR)], BOLT, 72)
+    drum.lathe((x, DY, DZ), (1, 0, 0), [(0, DR), (0.004, DR + 0.005), (0.03, DR + 0.005), (0.034, DR), (end - x, DR)], ALU, 72)
+    drum.lathe((x + 0.38, DY, DZ), (1, 0, 0), [(0, DR), (0.0005, DR + 0.002), (0.019, DR + 0.002), (0.0195, DR)], BOLT, 72)
     x = end
 for x, s in ((BX0 - 0.03, -1), (BX1 + 0.03, 1)):
     # calota isolada em gomos, com a boca de visita no centro
     dome = [(0.16 * math.sin(a), 0.24 + (DR - 0.24) * math.cos(a)) for a in (math.pi / 2 * k / 8 for k in range(9))]
-    fittings.lathe((x, DY, DZ), (s, 0, 0), dome, ALU, 72)
+    drum.lathe((x, DY, DZ), (s, 0, 0), dome, ALU, 72)
     for k in range(12):
         t0 = 2 * math.pi * k / 12
         ribs = [Vector((x + s * (a + 0.001), DY + q * math.cos(t0), DZ + q * math.sin(t0))) for a, q in dome]
-        fittings.sweep(ribs, 0.004, ALU, 6)
-    fittings.lathe((x, DY, DZ), (s, 0, 0), [(0.10, 0.24), (0.19, 0.24), (0.19, 0.24), (0.205, 0.23), (0.205, 0.0)], TRIM, 48)
-    fittings.lathe((x + s * 0.205, DY, DZ), (s, 0, 0), [(0, 0.17), (0.02, 0.165), (0.02, 0.165), (0.024, 0.0)], PRIMER, 40)
+        drum.sweep(ribs, 0.004, ALU, 6)
+    drum.lathe((x, DY, DZ), (s, 0, 0), [(0.10, 0.24), (0.19, 0.24), (0.19, 0.24), (0.205, 0.23), (0.205, 0.0)], TRIM, 48)
+    drum.lathe((x + s * 0.205, DY, DZ), (s, 0, 0), [(0, 0.17), (0.02, 0.165), (0.02, 0.165), (0.024, 0.0)], PRIMER, 40)
     for k in (-1, 1):  # travessas da boca de visita
-        fittings.box((x + s * 0.255, DY + k * 0.085, DZ), (0.03, 0.035, 0.42), FRAME, chamfer=0.006)
-        fittings.bolt((x + s * 0.262, DY + k * 0.085, DZ), (s, 0, 0), 0.02, 0.04, BOLT)
+        drum.box((x + s * 0.255, DY + k * 0.085, DZ), (0.03, 0.035, 0.42), FRAME, chamfer=0.006)
+        drum.bolt((x + s * 0.262, DY + k * 0.085, DZ), (s, 0, 0), 0.02, 0.04, BOLT)
     for k in range(10):
         t0 = 2 * math.pi * k / 10
-        fittings.lathe((x + s * 0.205, DY + 0.205 * math.cos(t0), DZ + 0.205 * math.sin(t0)), (s, 0, 0), [(0, 0.014), (0.012, 0.014), (0.012, 0.0)], BOLT, 6)
+        drum.lathe((x + s * 0.205, DY + 0.205 * math.cos(t0), DZ + 0.205 * math.sin(t0)), (s, 0, 0), [(0, 0.014), (0.012, 0.014), (0.012, 0.0)], BOLT, 6)
+drum.build()
 # chaminé isolada, com colarinho no telhado
 cx, cy = 1.35, 1.55
 fittings.box((cx, cy, 4.36), (0.9, 0.9, 0.24), TRIM, chamfer=0.02)
@@ -257,6 +260,15 @@ def tap(points, r, mat=GALV):
         path += [s * (1 - t) ** 2 + p * 2 * t * (1 - t) + e * t * t for t in (k / 6 for k in range(7))]
     top.sweep(path + [pts[-1]], r, mat, 14)
 
+
+# alavanca de teste: garfo no capuz, pino e braço que levanta a haste
+lx, lz = -0.35, 5.02 + (0.191 + 0.675) * 0.9
+top.lathe((lx, DY, lz - 0.05), (0, 0, 1), [(0, 0.029), (0, 0.036), (0, 0.036), (0.03, 0.036), (0.03, 0.036), (0.034, 0.03)], TRIM, 28)
+for s in (-1, 1):
+    top.box((lx + 0.034, DY + s * 0.014, lz + 0.005), (0.026, 0.006, 0.075), TRIM, chamfer=0.002)
+top.rod((lx + 0.036, DY - 0.022, lz + 0.03), (lx + 0.036, DY + 0.022, lz + 0.03), 0.006, BOLT, 12)
+top.box((lx - 0.115, DY, lz + 0.03), (0.33, 0.012, 0.024), MAT["tinta_volante"], chamfer=0.003)
+top.ring((lx - 0.27, DY, lz + 0.03), (0, 1, 0), 0.016, 0.004, BOLT, 20, 8)
 
 # bocal de reserva do CAD, fechado com flange cego
 top.rod((0.89, 0, 4.78), (0.89, 0, 4.885), 0.0445, PRIMER, 28)

@@ -21,6 +21,8 @@ const runSpeed = 4.6;
 /** Tempo para chegar à velocidade pedida, e para parar. */
 const accelerationSeconds = 0.09;
 const gravity = 9.81;
+/** Velocidade de saída do pulo: sobe uns 40 cm, como uma pessoa. */
+const jumpSpeed = 2.8;
 /** Passo fixo do movimento: o resultado não depende dos quadros por segundo, e nenhum passo atravessa uma parede. */
 const stepSeconds = 1 / 120;
 const maxCatchUpSeconds = 0.25;
@@ -38,6 +40,7 @@ export class Walker {
   private readonly body: Mesh;
   private readonly velocity = new Vector3();
   private readonly lastGround = new Vector3();
+  /** Velocidade de queda; negativa enquanto sobe no pulo. */
   private fallSpeed = 0;
   private pending = 0;
 
@@ -60,7 +63,12 @@ export class Walker {
   }
 
   get moving(): boolean {
-    return this.velocity.lengthSquared() > 1e-4 || this.fallSpeed > 0;
+    return this.velocity.lengthSquared() > 1e-4 || this.fallSpeed !== 0;
+  }
+
+  /** Pula, se estiver no chão. */
+  jump(): void {
+    if (this.fallSpeed === 0) this.fallSpeed = -jumpSpeed;
   }
 
   /** Avança `seconds` de movimento. */
@@ -113,7 +121,8 @@ export class Walker {
     this.feet.y -= this.fallSpeed * stepSeconds;
     if (ground !== null && this.feet.y <= ground) {
       this.feet.y = ground;
-      this.fallSpeed = 0;
+      // Subindo numa rampa, o pulo continua.
+      this.fallSpeed = Math.min(this.fallSpeed, 0);
     } else if (this.feet.y < this.lastGround.y - 20) {
       // Rede de segurança: um buraco no modelo não deixa ninguém caindo para sempre.
       this.feet.copyFrom(this.lastGround);

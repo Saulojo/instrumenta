@@ -20,4 +20,7 @@ bpy.ops.export_scene.gltf(
     export_lights=False,
     export_extras=False,
     export_image_format="AUTO",
+    # A luz de cada vértice é o atributo de cor ativo (caldeira/site.py).
+    export_vertex_color="ACTIVE",
+    export_all_vertex_colors=False,
 )

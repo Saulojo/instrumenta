@@ -1,9 +1,8 @@
 /* Cena 3D na aba Processo (T20, Etapa 14A). */
 .scene {
   position: relative;
-  height: clamp(24rem, 68vh, 54rem);
+  height: max(24rem, calc(100dvh - var(--scene-top)));
   overflow: hidden;
-  border-radius: var(--radius-md);
   background: var(--color-surface-sunken);
 }
 
@@ -89,6 +88,48 @@
   text-align: center;
 }
 
+/*
+ * Com a cena aberta, ela vai de borda a borda, logo abaixo do menu superior e até o fim da janela, com todos os botões por
+ * cima. Distúrbios, valores forçados e tendências ficam embaixo, rolando a página.
+ */
+.plant__main:has(.process--3d) {
+  padding: 0 0 var(--space-6);
+}
+
+.process--3d .process__synoptic--3d {
+  position: relative;
+  flex-basis: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.process--3d .process__synoptic--3d .ui-panel__header {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  z-index: 1;
+  margin: 0;
+}
+
+.process--3d .process__synoptic--3d .ui-panel__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.process--3d .process__synoptic--3d .ui-segmented {
+  background: var(--color-surface);
+}
+
+.process--3d .process__side,
+.process--3d .process__trends {
+  margin-inline: var(--space-4);
+}
+
 /* Tela cheia: ficam a barra de estado, os avisos, os alarmes e a cena. */
 .plant--immersive {
   height: 100vh;
@@ -111,8 +152,8 @@
   min-height: 0;
 }
 
-.plant--immersive .plant__main {
-  padding: var(--space-2);
+.plant--immersive .plant__main:has(.process--3d) {
+  padding: 0;
 }
 
 .plant--immersive .process__main {

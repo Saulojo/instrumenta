@@ -6,22 +6,22 @@ Do Blender ao `scenarios/<cenário>/model.glb` (D12, D107). Precisa do Blender 5
 cd tools/models
 npm ci
 npm run export -- caldeira              # caldeira.blend → scenarios/caldeira/model.glb
-npm run export -- caldeira --rebuild    # refaz antes o .blend pelo build.py
+npm run export -- caldeira --rebuild    # refaz antes o .blend, do CAD à luz gravada
 ```
 
-O mesmo `.blend` gera sempre o mesmo arquivo, byte a byte. Se o Blender não for achado, diga o caminho do programa na variável `BLENDER`.
+O mesmo `.blend` gera sempre o mesmo arquivo, byte a byte. O `--rebuild` precisa de `sources/` (texturas e CAD) e de uma placa de vídeo da NVIDIA para gravar a luz em poucos minutos. Se o Blender não for achado, diga o caminho do programa na variável `BLENDER`.
 
 | Arquivo | O que faz |
 | --- | --- |
-| `geometry.py` | Peças básicas (caixa, tubo, flange, volante) para montar plantas por script. |
-| `caldeira/build.py` | Maquete da casa de caldeira (Etapa 14A), nas medidas do cenário. |
 | `caldeira/caldeira.blend` | Fonte do modelo, no Git LFS (`git lfs install` antes de clonar). |
-| `export_glb.py`, `export.mjs` | Exportação e compressão: malhas em Meshopt, texturas em KTX2 (UASTC). |
-| `environment.py` | Panorama HDR do interior, para a luz ambiente e os reflexos (`web/src/scene/assets`). |
+| `export_glb.py`, `export.mjs`, `ktx2-worker.mjs` | Exportação e compressão: malhas em Meshopt, texturas em KTX2 (UASTC), guardadas em `sources/work/ktx2` para não refazer as que não mudaram. |
+| `lighting.py` | Sol, céu e luminárias: a mesma luz no render, na gravação e nos panoramas. |
+| `environment.py` | Dois panoramas HDR, do galpão e do alto da plataforma, para os reflexos (`web/src/scene/assets`). |
+| `tone.py` | Tabela com a transformação de cores do Blender (AgX), para o site ter o mesmo tom dos renders. |
 
 ## Qualidade de render (Etapa 14B)
 
-O que vai substituir a maquete, aprovado primeiro em render. Medidas de norma e texturas de foto; o CAD de terceiros e as texturas ficam em `sources/`, fora do Git ([créditos](../../docs/modelos-3d.md)).
+A planta é aprovada primeiro em render. Medidas de norma e texturas de foto; o CAD de terceiros e as texturas ficam em `sources/`, fora do Git ([créditos](../../docs/modelos-3d.md)).
 
 | Arquivo | O que faz |
 | --- | --- |
@@ -38,6 +38,16 @@ O que vai substituir a maquete, aprovado primeiro em render. Medidas de norma e 
 | `render_view.py` | Renderiza uma vista da planta montada. |
 
 Ordem para refazer tudo: `dials.py`, depois `hall.py` e `equipment.py`, depois `plant.py`. O comando de cada um está no começo do arquivo.
+
+## Da planta de render à do site
+
+Com `MODEL_LIGHT=1`, os mesmos roteiros geram uma planta mais leve, com as mesmas medidas (o `--rebuild` já faz tudo, em `sources/work/site`). Depois, `caldeira/site.py`:
+
+1. junta as peças de cada equipamento e deixa à parte o que se move, brilha ou é transparente;
+2. grava a luz do `lighting.py`: uma textura para as superfícies grandes (no lugar da oclusão do glTF, com a segunda UV) e a cor de cada vértice para as peças. O navegador não calcula luz nem sombra: quem lê as duas é o `web/src/scene/bakedLight.ts`, com as mesmas escalas;
+3. chama o `caldeira/places.py`, que põe as colisões (`COL_`) e os lugares (`VISTA_` e `ALVO_`) e também roda sozinho, sem gravar a luz de novo.
+
+`BAKE_QUALITY=0.1` grava com menos amostras, para testar depressa.
 
 ## Nomes dos objetos
 

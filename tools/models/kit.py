@@ -5,6 +5,7 @@ aparecer na escala certa em qualquer peça.
 """
 
 import math
+import os
 import random
 
 import bpy
@@ -22,7 +23,14 @@ FLANGES = {
 PROFILES = {"HEA240": (230, 240, 7.5, 12), "IPE330": (330, 160, 7.5, 11.5), "HEA140": (133, 140, 5.5, 8.5), "UPN160": (160, 65, 7.5, 10.5)}
 
 
+# MODEL_LIGHT=1 gera a versão do site: mesmas medidas, com menos lados nas peças redondas e parafusos simples.
+LIGHT = os.environ.get("MODEL_LIGHT") == "1"
+
 _shift = random.Random(5)
+
+
+def sides(count):
+    return count if not LIGHT or count <= 8 else max(8, round(count * 0.8 / 2) * 2)
 
 
 def shifted(uvs):
@@ -117,6 +125,7 @@ class Part:
 
     def lathe(self, origin, axis, profile, mat, segments=32):
         """Revolução de (distância no eixo, raio); quinas vivas onde o perfil repete o ponto."""
+        segments = sides(segments)
         d, u, w = axes(axis)
         o, t, v, faces, uvs, run = Vector(origin), mat["tile"], [], [], [], [0.0]
         for a, b in zip(profile, profile[1:]):
@@ -141,6 +150,7 @@ class Part:
         return self.lathe(a, Vector(b) - Vector(a), [(0, 0), (0, r), (0, r), (length, r), (length, r), (length, 0)], mat, segments)
 
     def sweep(self, path, r, mat, segments=20, closed=False):
+        segments = sides(segments)
         pts, n, t = [Vector(p) for p in path], len(path), mat["tile"]
         _, u, _ = axes(pts[1] - pts[0])
         v, faces, uvs, run = [], [], [], [0.0]
@@ -170,6 +180,10 @@ class Part:
         """Parafuso com cabeça sextavada, porca e arruelas, com aperto `grip` centrado em `center`."""
         a, c = Vector(axis).normalized(), Vector(center)
         s, h = d * 0.87, d * 0.66
+        if LIGHT:
+            for side in (-1, 1):
+                self.lathe(c + a * side * grip / 2, a * side, [(0, s), (h * 0.8, s), (h * 0.8, s), (h, s * 0.86), (h, s * 0.86), (h, 0)], mat, 6)
+            return self
         for side in (-1, 1):
             face = c + a * side * grip / 2
             self.lathe(face, a * side, [(0, d * 1.1), (0.003, d * 1.1), (0.003, d * 1.1), (0.003, 0)], mat, 16)
@@ -238,7 +252,7 @@ class Part:
                 p = a + line * pos
                 self.lathe(p - line * 0.012, line, [(0, r), (0.004, r + 0.004), (0.02, r + 0.004), (0.024, r)], clad_mat, 36)
                 self.lathe(p + line * 0.45, line, [(0, r), (0.0005, r + 0.0015), (0.019, r + 0.0015), (0.0195, r)], weld_mat, 36)
-                for k in range(6):
+                for k in range(0 if LIGHT else 6):
                     q = p + line * (0.08 + 0.15 * k) + (u * 0.6 - w * 0.8) * r
                     self.lathe(q, u * 0.6 - w * 0.8, [(0, 0.005), (0.002, 0.004), (0.003, 0)], weld_mat, 8)
                 pos += 1.0

@@ -696,7 +696,7 @@ Ao fim da Fase 3, a caldeira tem modelo realista, aparece em 3D e em VR, mostra 
 
 - Baixar os modelos do protótipo ([`Assets/Models`](https://github.com/Saulojo/IC_Proccess_Simulation/tree/main/Assets/Models): tubulão, válvula borboleta, sensor de vazão, bomba, tubos e a planta final texturizada, de 114 MB no Git LFS) e fazer o inventário: triângulos, texturas, escala, origem e autoria. Decidir peça a peça: aproveitar, corrigir ou trocar.
 - Lista do que falta, comparando o inventário com os equipamentos da 14B.
-- Roteiro repetível do `.blend` ao `.glb`: objetos nomeados `TAG_parte`, em metros, com malha e texturas comprimidas. Orçamento da cena: até 20 MB e meta de 300 mil triângulos, dos quais até 150 mil para a caldeira, a peça principal. A meta pode ser passada quando a peça ganha qualidade visível, desde que o 3D fique em 60 fps no notebook de referência *(autor, 28/12/2026)*; o Quest tem o próprio ajuste na Etapa 19.
+- Roteiro repetível do `.blend` ao `.glb`: objetos nomeados `TAG_parte`, em metros, com malha e texturas comprimidas. Orçamento da cena: até 40 MB e 650 mil triângulos (eram 20 MB e 300 mil até 28/12/2026; com menos, o autor viu as peças com aspecto de massinha), dos quais até 150 mil para a caldeira, a peça principal. A meta pode ser passada quando a peça ganha qualidade visível, desde que o 3D fique em 60 fps no notebook de referência *(autor, 28/12/2026)*; o Quest tem o próprio ajuste na Etapa 19.
 - `model.glb` servido com o cenário, com cache longo e endereço que muda quando o arquivo muda.
 - Cena Babylon.js: luz e reflexos por imagem (PBR), sombras, piso, tela de carregamento com progresso e mensagem de erro com nova tentativa. A aba oculta para de desenhar.
 - Câmera em primeira pessoa: WASD, mouse com *pointer lock*, correr, gravidade, degraus e colisão. Também uma câmera orbital, para toque e para quem não usa o modo jogo, e uma lista “Ir para” com os equipamentos, que funciona só com o teclado.
@@ -731,7 +731,7 @@ Ao fim da Fase 3, a caldeira tem modelo realista, aparece em 3D e em VR, mostra 
 **Escopo**
 
 - De onde vem cada peça, nesta ordem *(pedido do autor, 28/12/2026)*: 1) modelo do protótipo; 2) modelo pronto, procurado primeiro no GrabCAD e no TraceParts; 3) modelagem no Blender, pela conexão MCP.
-- Modelo pronto só entra com origem conhecida e uso público não comercial permitido. O autor e o endereço de cada um ficam em `docs/modelos-3d.md` e aparecem nos créditos do site. O CAD original não vai para o repositório, só a malha convertida. Se a licença não permitir ou não for clara, a peça serve só de referência de forma, e o modelo é feito no Blender.
+- Modelo pronto só entra com origem conhecida e uso público não comercial permitido. O autor e o endereço de cada um ficam em `docs/modelos-3d.md`, no GitHub, e não aparecem no site *(decisão do autor, 28/12/2026)*. O CAD original não vai para o repositório, só a malha convertida. Se a licença não permitir ou não for clara, a peça serve só de referência de forma, e o modelo é feito no Blender.
 - Arquivos CAD (STEP e afins) são convertidos em malha e simplificados antes de entrar, sem logotipo nem nome do fabricante.
 - Ficha de cada equipamento com fotos, catálogos e normas de referência (só como referência, com a fonte citada) e as dimensões. Medidas coerentes com o cenário: tubulão de 1,2 m por 4 m, vazões de até 4 kg/s de água e 5 kg/s de vapor, tubos dimensionados pela velocidade usual de cada fluido.
 - Equipamentos: caldeira aquatubular compacta com tubulão, fornalha e queimador; bomba P-101 com motor, acoplamento e base; FV-101 (borboleta, com atuador e posicionador), FV-102 e FV-103; PSV-101 com descarga; transmissores LT, PT, FT-101 e FT-102 com tomadas, manifold e mostrador; chaves de nível e pressostato; manômetro PI-101 e visor de nível LG-101; válvulas manuais HV-101 a HV-104, com volante; painel elétrico com IHM.
@@ -745,7 +745,7 @@ Ao fim da Fase 3, a caldeira tem modelo realista, aparece em 3D e em VR, mostra 
 **Validação**
 
 - [ ] Toda tag da tabela da caldeira do descritivo tem objeto na cena, e todo objeto animado existe com o nome previsto (teste automático).
-- [ ] Todo modelo de terceiros está em `docs/modelos-3d.md`, com autor, endereço e licença, e nos créditos do site.
+- [ ] Todo modelo de terceiros está em `docs/modelos-3d.md`, com autor, endereço e licença.
 - [ ] Todo instrumento que indica tem escala legível e a parte móvel separada; nenhuma superfície de equipamento com cor lisa.
 - [ ] As quatro opções de qualidade gráfica mudam a cena sem recarregar a página, e a escolha fica guardada.
 - [ ] Ficha de cada equipamento com fonte, dimensão de referência e dimensão do modelo; diferença de até 5% nas dimensões principais.
@@ -846,7 +846,7 @@ Ideia nova entra aqui antes de virar código, com a subetapa que a recebe ou o m
 
 | Data | Ideia | Destino |
 | --- | --- | --- |
-| | | |
+| 28/12/2026 | O mostrador do transmissor obedece à configuração, como na vida real: valor na unidade escolhida, % da faixa ou corrente do laço (mA), mudado inclusive pelo PACTware *(pedido do autor)*. | 14C: o modo do mostrador é um parâmetro do instrumento no servidor, igual para todos os que olham, e o mostrador o segue. A escrita pelo PACTware vem com a etapa do HART. A conferir lá: o DTM genérico "Generic H7" pode não ter tela para isso, porque nos transmissores reais essa opção costuma ficar no DTM do fabricante; a troca de unidade (comando 44) ele tem. |
 
 ### Etapa 15 — Modelo realista da caldeira
 

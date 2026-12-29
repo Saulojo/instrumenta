@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button, MenuButton, Notice, SegmentedControl } from '../design/components';
 import { fetchScenarios } from '../net/api';
 import { translateDynamic } from '../ui/format';
-import { downloadModel } from './download';
+import { loadModel } from './download';
 import { PlantScene, type CameraMode } from './PlantScene';
+import { sceneQualities, type SceneQuality } from './quality';
 import './scene.css';
 
 export interface SceneViewProps {
@@ -22,6 +23,8 @@ export default function SceneView({ scenarioId, onToggleFullscreen }: SceneViewP
   const [status, setStatus] = useState<Status>({ kind: 'loading', fraction: 0 });
   const [mode, setMode] = useState<CameraMode>('walk');
   const [attempt, setAttempt] = useState(0);
+  const [quality, setQuality] = useState<SceneQuality>('auto');
+  const [top, setTop] = useState(0);
 
   useEffect(() => {
     const element = canvas.current;
@@ -33,7 +36,7 @@ export default function SceneView({ scenarioId, onToggleFullscreen }: SceneViewP
       const scenarios = await fetchScenarios(abort.signal);
       const model = scenarios.find((s) => s.id === scenarioId)?.model;
       if (!model) throw new Error(`Cenário sem modelo 3D: ${scenarioId}`);
-      const data = await downloadModel(
+      const data = await loadModel(
         model.url,
         model.bytes,
         (fraction) => setStatus({ kind: 'loading', fraction }),
@@ -43,6 +46,7 @@ export default function SceneView({ scenarioId, onToggleFullscreen }: SceneViewP
       await plant.load(data);
       if (abort.signal.aborted) return;
       setScene(plant);
+      setQuality(plant.quality);
       setStatus({ kind: 'ready' });
     }
 
@@ -60,6 +64,17 @@ export default function SceneView({ scenarioId, onToggleFullscreen }: SceneViewP
     };
   }, [scenarioId, attempt]);
 
+  // A cena vai até o fim da janela, comece ela onde começar (com ou sem faixa de alarmes em cima).
+  useEffect(() => {
+    const frame = canvas.current?.parentElement;
+    if (!frame) return;
+    const measure = () => setTop(Math.round(frame.getBoundingClientRect().top + window.scrollY));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(document.body);
+    return () => observer.disconnect();
+  }, []);
+
   function changeMode(next: CameraMode) {
     setMode(next);
     scene?.setMode(next);
@@ -72,7 +87,12 @@ export default function SceneView({ scenarioId, onToggleFullscreen }: SceneViewP
   const percent = status.kind === 'loading' ? Math.round(status.fraction * 100) : 100;
 
   return (
-    <div className="scene" data-status={status.kind} data-testid="scene">
+    <div
+      className="scene"
+      style={{ '--scene-top': `${top}px` } as CSSProperties}
+      data-status={status.kind}
+      data-testid="scene"
+    >
       <canvas
         // Um canvas novo a cada tentativa: o anterior pode ter perdido o contexto da placa de vídeo.
         key={attempt}
@@ -152,6 +172,21 @@ export default function SceneView({ scenarioId, onToggleFullscreen }: SceneViewP
             >
               {t('scene.goTo')}
             </MenuButton>
+            <MenuButton
+              size="sm"
+              data-testid="scene-quality"
+              items={sceneQualities.map((id) => ({
+                id,
+                label: t(`scene.quality.${id}`),
+                testId: `quality-${id}`,
+                onSelect: () => {
+                  scene.setQuality(id);
+                  setQuality(id);
+                },
+              }))}
+            >
+              {t('scene.quality.label', { quality: t(`scene.quality.${quality}`) })}
+            </MenuButton>
           </div>
           <SceneHelp mode={mode} />
         </>
@@ -174,7 +209,8 @@ function SceneHelp({ mode }: { mode: CameraMode }) {
     { keys: ['W', 'A', 'S', 'D'], text: t('scene.help.move') },
     { keys: ['←', '↑', '↓', '→'], text: t('scene.help.look') },
     { keys: ['Shift'], text: t('scene.help.run') },
-    { keys: ['Esc'], text: t('scene.help.release') },
+    { keys: [t('scene.help.space')], text: t('scene.help.jump') },
+    { keys: ['M'], text: t('scene.help.release') },
   ];
   return (
     <div className="scene__help" aria-hidden="true">

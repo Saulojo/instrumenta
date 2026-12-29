@@ -158,17 +158,16 @@ export function ProcessTab({
   );
 
   const shows3d = processView === '3d' && scene3d;
-  // Em tela cheia, a cena fica com o espaço do que a barra de estado já diz: sem mestre e sem alarmes.
-  const immersive = shows3d && fullscreen;
+  // A cena fica com o espaço do que a barra de estado já diz: sem mestre e sem alarmes.
 
   return (
-    <div className="process">
+    <div className={shows3d ? 'process process--3d' : 'process'}>
       {processView === '3d' && !scene3d && (
         <Notice live="none" title={t('scene.unsupportedTitle')} data-testid="scene-unsupported">
           {t('scene.unsupported')}
         </Notice>
       )}
-      {noMaster && !immersive && (
+      {noMaster && !shows3d && (
         <NoMasterNotice
           welcome={welcome}
           modbus={view.modbus}
@@ -177,7 +176,7 @@ export function ProcessTab({
         />
       )}
 
-      {(!immersive || view.alarms.length > 0) && (
+      {(!shows3d || view.alarms.length > 0) && (
         <AlarmBand alarms={alarmItems(t, i18n.language, scenarioId, view.alarms, view.faults)} />
       )}
 
