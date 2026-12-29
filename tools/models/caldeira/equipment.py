@@ -16,6 +16,7 @@ from mathutils import Matrix, Vector
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from cad_mesh import apply_normals, reduce  # noqa: E402
 from surfaces import bare, paint, picture, plain  # noqa: E402
 
 CAD = ROOT / "sources" / "work" / "cad"
@@ -24,7 +25,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 
 M = {
     "ferro": paint("ferro_cinza", "#5C6468", 0.5, wear=0.7, contrast=1.3, rough=0.05, strength=1.2),
-    "aco_fundido": bare("aco_fundido", "#8B8E8D", 0.75, 0.5, 0.35, contrast=0.9, strength=0.45),
+    "aco_fundido": bare("aco_fundido", "#8E9190", 0.8, 0.46, 0.35, contrast=0.4, strength=0.3),
     "atuador": paint("tinta_atuador", "#2C6A54", 0.7, wear=0.5, contrast=0.9),
     "preto": paint("tinta_preta", "#23272A", 0.6, wear=0.7, contrast=1.2, rough=0.05),
     "grafite": paint("tinta_grafite", "#454C52", 0.8, wear=0.6, contrast=1.0),
@@ -33,11 +34,11 @@ M = {
     "laranja": paint("tinta_laranja", "#C9640F", 0.5, wear=0.2, contrast=0.6),
     "amarelo": paint("tinta_alavanca", "#D2A017", 0.4, wear=0.6, contrast=0.8),
     "ral7035": paint("chapa_ral7035", "#B4B8B3", 2.4, "container_side", 0.0, contrast=1.2, strength=0.12),
-    "aluminio": bare("aluminio_fundido", "#A9ADAE", 0.85, 0.42, 0.25, contrast=0.6, strength=0.3),
+    "aluminio": bare("aluminio_fundido", "#AEB2B3", 0.85, 0.44, 0.4, contrast=0.16, strength=0.1),
     "inox": bare("inox", "#B4B7B7", 1.0, 0.24, 0.4, contrast=0.5, strength=0.08),
-    "zincado": bare("parafuso_zincado", "#9FA19D", 0.95, 0.36, 0.12, contrast=0.6),
+    "zincado": bare("parafuso_zincado", "#A4A6A3", 0.95, 0.36, 0.2, contrast=0.25),
     "haste": bare("haste_polida", "#C3C5C4", 1.0, 0.15, 0.3, contrast=0.4, strength=0.05),
-    "latao": bare("latao", "#A8843F", 1.0, 0.33, 0.2, contrast=0.8, strength=0.12),
+    "latao": bare("latao", "#7E6A45", 0.9, 0.52, 0.35, contrast=0.35, strength=0.08),
     "cobre": bare("cobre", "#9C5B3C", 1.0, 0.36, 0.2, contrast=0.9, strength=0.1),
     "pvc": bare("pvc_cinza", "#8F9391", 0.0, 0.55, 0.4, contrast=0.3, strength=0.1),
     "plastico_claro": bare("plastico_claro", "#C6C7C1", 0.0, 0.48, 0.3, contrast=0.25, strength=0.08),
@@ -47,6 +48,7 @@ M = {
     "plastico_amarelo": bare("plastico_amarelo", "#D8AE1E", 0.0, 0.42, 0.3, contrast=0.25, strength=0.06),
     "sinal_verde": plain("lente_verde", "#2FBF5B", 0.2, emission=1.2),
     "mostrador": picture("mostrador_pi101", ROOT / "sources" / "work" / "mostrador.png", 0.5),
+    "mostrador_ar": picture("mostrador_ar", ROOT / "sources" / "work" / "mostrador_ar.png", 0.4),
     "tela": picture("tela_ihm", ROOT / "sources" / "work" / "ihm.png", emission=0.55),
     "agua": plain("agua_visor", "#7FA9B8", 0.03, transmission=0.6),
     "vidro": plain("vidro_mostrador", "#E9EFEF", 0.05, alpha=0.12),
@@ -125,16 +127,12 @@ def finish(collection, name, parts, material, triangles, sharp=35, dirt=0.75, uv
     bmesh.ops.triangulate(bm, faces=bm.faces)
     bm.to_mesh(o.data)
     bm.free()
-    if len(o.data.polygons) > triangles:
-        modifier = o.modifiers.new("reduz", "DECIMATE")
-        modifier.ratio = triangles / len(o.data.polygons)
-        bpy.ops.object.modifier_apply(modifier="reduz")
-    o.data.shade_smooth()
-    o.data.set_sharp_from_angle(angle=math.radians(sharp))
+    reduce(o, triangles, sharp)
     o.data.materials.clear()
     o.data.materials.append(M[material])
     box_uv(o, M[material]["tile"] * uv_scale or 1.0)
     soil(o, dirt)
+    apply_normals(o)
     o.name = o.data.name = name
     for c in o.users_collection:
         c.objects.unlink(o)
@@ -203,6 +201,8 @@ def control_valve():
         radius = math.hypot(v.co.x, v.co.y)
         if 0.1201 < radius < 0.1225 and 0.098 < v.co.z < 0.18 and v.co.y > 0.08 and abs(v.co.x) < 0.09:
             v.co.x, v.co.y = v.co.x * 0.12 / radius, v.co.y * 0.12 / radius
+        if -0.054 < v.co.x < 0.002 and 0.2259 < v.co.y < 0.2272 and 0.596 < v.co.z < 0.614:  # a da plaqueta do posicionador
+            v.co.y = 0.226
     weld(o)
     groups = {k: [] for k in ("corpo", "castelo", "haste", "atuador", "posicionador", "regulador", "relogios", "tubo", "parafusos", "fora")}
     for p in islands(o):
@@ -235,10 +235,16 @@ def control_valve():
         groups[key].append(p)
     print("válvula de controle", {k: len(v) for k, v in groups.items()})
     erase(groups.pop("fora"))
-    spec = {"corpo": ("aco_fundido", 9000), "castelo": ("aco_fundido", 2500), "haste": ("haste", 1500), "atuador": ("atuador", 14000), "posicionador": ("aluminio", 5000), "regulador": ("grafite", 2500), "relogios": ("plastico_claro", 1500), "tubo": ("cobre", 900), "parafusos": ("zincado", 8000)}
+    spec = {"corpo": ("aco_fundido", 9000), "castelo": ("aco_fundido", 2500), "haste": ("haste", 1500), "atuador": ("atuador", 14000), "posicionador": ("aluminio", 7000), "regulador": ("grafite", 5000), "relogios": ("inox", 4000), "tubo": ("cobre", 900), "parafusos": ("zincado", 8000)}
     for key, parts in groups.items():
         if parts:
             finish("VALVULA_CONTROLE", f"VC_{key}", parts, *spec[key])
+    # os três manômetros do posicionador: suprimento, sinal e saída
+    points = np.array([v.co for v in bpy.data.objects["VC_relogios"].data.vertices])
+    low, high = points.min(0), points.max(0)
+    for k in range(3):
+        z = low[2] + (high[2] - low[2]) * (2 * k + 1) / 6
+        disc("VALVULA_CONTROLE", f"VC_mostrador{k}", Vector(((low[0] + high[0]) / 2, high[1] + 0.0008, z)), (high[2] - low[2]) / 6 * 0.84, "mostrador_ar", front="Y")
 
 
 def gate_valve():
@@ -332,8 +338,20 @@ def gas_train():
     turn = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))  # as solenoides ficam para cima
     for o in everything:
         o.data.transform(turn @ Matrix.Translation((0, 0.0105, -0.0445)))
+    for o in list(groups["valvulas"]):
+        # a alavanca é da mesma peça que o corpo: sai pela posição, para ter outra cor
+        lever = o.copy()
+        lever.data = o.data.copy()
+        bpy.context.scene.collection.objects.link(lever)
+        for piece, outside in ((o, False), (lever, True)):
+            bm = bmesh.new()
+            bm.from_mesh(piece.data)
+            bmesh.ops.delete(bm, geom=[f for f in bm.faces if (max(v.co.y for v in f.verts) < -0.066) != outside], context="FACES")
+            bm.to_mesh(piece.data)
+            bm.free()
+        groups["alavancas"].append(lever)
     print("rampa", {k: len(v) for k, v in groups.items()})
-    spec = {"valvulas": ("latao", 6000), "tubos": ("preto", 5000), "bloco": ("aluminio", 1500), "solenoides": ("grafite", 3500), "pressostatos": ("plastico_preto", 1500), "linha": ("inox", 1500), "relogio": ("inox", 3000), "conexoes": ("zincado", 4000), "modulacao": ("grafite", 7000)}
+    spec = {"valvulas": ("latao", 17000), "alavancas": ("amarelo", 5000), "tubos": ("preto", 5000), "bloco": ("aluminio", 9000), "solenoides": ("grafite", 8000), "pressostatos": ("plastico_preto", 3500), "linha": ("inox", 1500), "relogio": ("inox", 3000), "conexoes": ("zincado", 4000), "modulacao": ("grafite", 7000)}
     for key, members in groups.items():
         if members:
             finish("RAMPA", f"RG_{key}", members, *spec[key])
@@ -455,14 +473,16 @@ def pressure_gauge():
     finish("MANOMETRO", "PI_ponteiro", [pointer], "plastico_preto", 100)
 
 
-def disc(collection, name, center, radius, material):
-    """Disco virado para −X, com UV de 0 a 1."""
+def disc(collection, name, center, radius, material, front="-X"):
+    """Disco virado para −X (ou +Y), com UV de 0 a 1."""
     n = 64
     ring = [(math.cos(2 * math.pi * k / n), math.sin(2 * math.pi * k / n)) for k in range(n)]
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata([center + Vector((0, -c * radius, s * radius)) for c, s in ring], [], [tuple(range(n))])
     if mesh.polygons[0].normal.x > 0:
         mesh.flip_normals()
+    if front == "Y":
+        mesh.transform(Matrix.Translation(center) @ Matrix.Rotation(math.radians(-90), 4, "Z") @ Matrix.Translation(-center))
     layer = mesh.uv_layers.new(name="UVMap")
     for loop in mesh.loops:
         c, s = ring[loop.vertex_index]
@@ -473,7 +493,7 @@ def disc(collection, name, center, radius, material):
 
 DOOR = ("NSYCRN86250P_ASM_BODY_CRN86_250#BODY_CRN86_250;BODY_CRN86_250_2", "IHM", "SW1", "P20BKR1", "Reset", "SINALEIRO", "Button Housing", "NO Contact", "Yellow LED")
 PANEL = (  # começo do nome, material, triângulos por ocorrência
-    ("NSYCRN", "ral7035", 2500), ("Calha", "pvc", 900), ("Tampa_Calha", "pvc", 60), ("Pano Ray", "zincado", 500), ("borne 2", "pvc", 260), ("Borner", "plastico_verde", 260),
+    ("NSYCRN", "ral7035", 9000), ("Calha", "pvc", 900), ("Tampa_Calha", "pvc", 60), ("Pano Ray", "zincado", 500), ("borne 2", "pvc", 260), ("Borner", "plastico_verde", 260),
     ("Q2A5", "plastico_claro", 700), ("DISJUNTOR", "plastico_claro", 900), ("CWBC18", "plastico_claro", 2500), ("SVO", "grafite", 5000), ("fonte", "plastico_claro", 2500),
     ("msr127", "plastico_vermelho", 1800), ("IHM", "plastico_preto", 2500), ("SW1", "plastico_preto", 700), ("P20BKR1", "plastico_vermelho", 1200), ("SINALEIRO", "sinal_verde", 400),
     ("194", "plastico_amarelo", 1200), ("ALLEN", "plastico_amarelo", 1200), ("KC NAME", None, 0), ("XBM", None, 0),

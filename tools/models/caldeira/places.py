@@ -83,7 +83,7 @@ def place_all():
     collide("plataforma_frente", (0.55, -2.31, PZ - 0.15), (6.7, 1.18, 0.3))
     collide("plataforma_lado", (3.31, -0.11, PZ - 0.15), (1.18, 3.22, 0.3))
     # Guarda-corpos e corrimãos param até acima da cabeça: com menos, pulando se passa por cima.
-    for name, (ax, ay), (bx, by) in (("frente", (-2.76, -2.86), (3.86, -2.86)), ("caldeira", (-2.76, -1.76), (2.68, -1.76)), ("costado", (2.76, -1.76), (2.76, -0.75)), ("ponta", (-2.76, -2.86), (-2.76, -1.76)), ("lado", (3.86, -1.76), (3.86, 1.46)), ("fundo", (2.76, 1.46), (3.86, 1.46))):
+    for name, (ax, ay), (bx, by) in (("frente", (-2.76, -2.86), (3.86, -2.86)), ("caldeira", (-2.76, -1.76), (2.76, -1.76)), ("costado", (2.76, -1.76), (2.76, -0.75)), ("ponta", (-2.76, -2.86), (-2.76, -1.76)), ("lado", (3.86, -1.76), (3.86, 1.46)), ("fundo", (2.76, 1.46), (3.86, 1.46))):
         collide(f"guarda_{name}", ((ax + bx) / 2, (ay + by) / 2, PZ + 1.2), (abs(bx - ax) + 0.1, abs(by - ay) + 0.1, 2.4))
     collide("costado_aberto", (2.76, 0.35, PZ + 1.2), (0.1, 2.2, 2.4))
     for k, (x, y) in enumerate(((-2.7, -2.8), (0.55, -2.8), (3.8, -2.8), (-2.7, -1.82), (3.8, 1.4), (2.82, 1.4))):

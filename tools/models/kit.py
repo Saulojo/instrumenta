@@ -209,7 +209,9 @@ class Part:
             hub = ro + th * 0.75
             prof += [(gap + th, hub + 0.004), (gap + th + 0.004, hub), (gap + th * 1.7, ro + 0.007), (gap + th * 1.7 + 0.007, ro)]
             self.lathe(c, d * side, prof, mat, 40)
-        self.lathe(c - d * gap, d, [(0, rb - bd), (2 * gap, rb - bd)], gasket_mat, 32)
+        # Junta de face inteira, até quase a borda: sem ela, sobra uma fresta escura e a união parece solta.
+        slit = gap + 0.002
+        self.lathe(c - d * slit, d, [(0, rf - 0.003), (slit + 0.004 if single else 2 * slit, rf - 0.003)], gasket_mat, 40)
         grip = th + mate + 0.004 if single else 2 * (gap + th)
         shift = d * ((mate - th) / 2) if single else Vector()
         for k in range(count):
@@ -242,7 +244,7 @@ class Part:
         r = ro + clad
         self.sweep(path, r, clad_mat, 36)
         for p, d in ((pts[0], pts[0] - pts[1]), (pts[-1], pts[-1] - pts[-2])):  # arremate que fecha o isolamento
-            self.lathe(p, d, [(-0.004, r + 0.003), (0.004, r + 0.003), (0.004, r + 0.003), (0.012, r - 0.02), (0.012, ro)], clad_mat, 36)
+            self.lathe(p, d, [(-0.004, r + 0.003), (0.002, r + 0.003), (0.002, r + 0.003), (clad, ro + 0.012), (clad, ro + 0.012), (clad + 0.004, ro - 0.001)], clad_mat, 36)
         # Capa em chapas de 1 m: friso na emenda, cinta de aço e fileira de parafusos no fecho.
         for a, b in zip(pts, pts[1:]):
             line, length = (b - a).normalized(), (b - a).length
@@ -257,6 +259,49 @@ class Part:
                     self.lathe(q, u * 0.6 - w * 0.8, [(0, 0.005), (0.002, 0.004), (0.003, 0)], weld_mat, 8)
                 pos += 1.0
         return self
+
+    def picture(self, center, right, up, width, height, mat):
+        """Retângulo com a imagem inteira do material (`surfaces.picture`)."""
+        c, u, v = Vector(center), Vector(right).normalized() * width / 2, Vector(up).normalized() * height / 2
+        return self.add([c - u - v, c + u - v, c + u + v, c - u + v], [(0, 1, 2, 3)], [[(0, 0), (1, 0), (1, 1), (0, 1)]], mat)
+
+    def disc(self, center, right, up, radius, mat, segments=40):
+        """Disco com a imagem inteira do material."""
+        c, u, v = Vector(center), Vector(right).normalized(), Vector(up).normalized()
+        ring = [(math.cos(2 * math.pi * k / segments), math.sin(2 * math.pi * k / segments)) for k in range(segments)]
+        return self.add([c + (u * x + v * y) * radius for x, y in ring], [tuple(range(segments))], [[(0.5 + x / 2, 0.5 + y / 2) for x, y in ring]], mat)
+
+    def conduit(self, points, mat, r=0.0135, every=1.4):
+        """Eletroduto com curvas, luvas e buchas nas pontas."""
+        pts = [Vector(p) for p in points]
+        path = [pts[0]]
+        for a, p, b in zip(pts, pts[1:], pts[2:]):
+            c = min(0.12, (a - p).length * 0.45, (b - p).length * 0.45)
+            s, e = p + (a - p).normalized() * c, p + (b - p).normalized() * c
+            path += [s * (1 - t) ** 2 + p * 2 * t * (1 - t) + e * t * t for t in (k / 6 for k in range(7))]
+        path.append(pts[-1])
+        self.sweep(path, r, mat, 14)
+        for a, b in zip(pts, pts[1:]):
+            d = (b - a).normalized()
+            for k in range(int((b - a).length / every)):
+                self.lathe(a + d * (0.5 + every * k), d, [(0, r), (0, r + 0.004), (0.02, r + 0.004), (0.02, r)], mat, 12)
+        for p, d in ((pts[0], pts[1] - pts[0]), (pts[-1], pts[-2] - pts[-1])):
+            self.lathe(p, d, [(0, 0), (0, r + 0.005), (0, r + 0.005), (0.018, r + 0.005), (0.018, r + 0.005), (0.018, r)], mat, 6)
+        return self
+
+    def gland(self, point, out, mat, r=0.0105):
+        """Prensa-cabo: porca de encosto, corpo sextavado e porca de aperto, para fora em `out`. Devolve a ponta."""
+        p, d = Vector(point), Vector(out).normalized()
+        self.lathe(p - d * 0.004, d, [(0, r * 1.75), (0.009, r * 1.75), (0.009, r * 1.75), (0.009, r * 1.3), (0.013, r * 1.3)], mat, 6)
+        self.lathe(p, d, [(0.009, r * 1.55), (0.022, r * 1.55), (0.022, r * 1.55), (0.034, r * 1.1), (0.034, r * 0.8)], mat, 20)
+        return p + d * 0.03
+
+    def flex(self, start, start_out, end, end_out, mat, r=0.0085, reach=0.18):
+        """Cabo ou conduíte flexível entre duas pontas, saindo de cada uma na direção dada."""
+        a, b = Vector(start), Vector(end)
+        p, q = a + Vector(start_out).normalized() * reach, b + Vector(end_out).normalized() * reach
+        path = [a * (1 - t) ** 3 + p * 3 * t * (1 - t) ** 2 + q * 3 * t * t * (1 - t) + b * t ** 3 for t in (k / 22 for k in range(23))]
+        return self.sweep(path, r, mat, 12)
 
     def build(self, parent=None, origin=(0, 0, 0)):
         base = Vector(origin)

@@ -159,6 +159,12 @@ test('anda pelo teclado, vai a um equipamento e troca a câmera', async ({ page 
   await page.getByTestId('camera-walk').click();
   await expect(canvas(page)).toBeFocused();
   await expect.poll(async () => (await position(page))[1]).toBeCloseTo(3.7, 1);
+  // Z aproxima enquanto apertado, para ler um mostrador.
+  const zoom = async () => Number(await canvas(page).getAttribute('data-zoom'));
+  await page.keyboard.down('KeyZ');
+  await expect.poll(zoom).toBeGreaterThan(3.5);
+  await page.keyboard.up('KeyZ');
+  await expect.poll(zoom).toBeLessThan(1.1);
   await page.keyboard.press('Space');
   await expect.poll(async () => (await position(page))[1]).toBeGreaterThan(3.8);
   expect(await scrolled()).toBe(before);

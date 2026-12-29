@@ -1,14 +1,18 @@
-"""Desenha o mostrador do manômetro (0 a 16 bar) e a tela da IHM de campo, em sources/work.
+"""Desenha, em sources/work, as imagens das peças: mostrador do PI-101 (0 a 16 bar), manômetros de ar do posicionador, tela da
+IHM de campo, placa e rótulo do extintor e a chama vista pelo visor da fornalha.
 
-uv run --with pillow python dials.py
+uv run --with pillow --with numpy python dials.py
 """
 
 import math
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 OUT = Path(__file__).parent / "sources" / "work"
+# A mesma fonte do site; a padrão do Pillow não tem acentos.
+FONT = Path(__file__).parents[2] / "web" / "node_modules" / "@fontsource" / "ibm-plex-sans" / "files" / "ibm-plex-sans-latin-600-normal.woff"
 START, SWEEP, TOP = 225, 270, 16  # graus (0 à direita, sentido anti-horário) e fundo de escala, em bar
 
 
@@ -22,20 +26,18 @@ def dial():
         a = math.radians(START - SWEEP * value / TOP)
         return c + radius * math.cos(a), c - radius * math.sin(a)
 
-    # Faixa vermelha a partir da abertura da PSV-101 (13 bar)
-    box = [c - r * 0.97, c - r * 0.97, c + r * 0.97, c + r * 0.97]
-    d.arc(box, -(START - SWEEP * 13 / TOP), -(START - SWEEP), fill="#B3261E", width=int(n * 0.022))
-    d.arc([c - r, c - r, c + r, c + r], -START, -(START - SWEEP), fill="#16181A", width=5)
-    for k in range(TOP * 5 + 1):
-        v = k / 5
-        size, width = (0.13, 14) if k % 10 == 0 else (0.10, 9) if k % 5 == 0 else (0.06, 5)
-        d.line([at(v, r), at(v, r * (1 - size))], fill="#16181A", width=width)
-    font = ImageFont.load_default(150)
+    # Números e ponteiro grandes, para ler a dois metros. Faixa vermelha a partir da abertura da PSV-101 (13 bar).
+    box = [c - r * 0.985, c - r * 0.985, c + r * 0.985, c + r * 0.985]
+    d.arc(box, -(START - SWEEP * 13 / TOP), -(START - SWEEP), fill="#C4231B", width=int(n * 0.045))
+    d.arc([c - r, c - r, c + r, c + r], -START, -(START - SWEEP), fill="#0E1011", width=9)
+    for k in range(TOP * 2 + 1):
+        v = k / 2
+        size, width = (0.17, 26) if k % 4 == 0 else (0.13, 16) if k % 2 == 0 else (0.08, 9)
+        d.line([at(v, r), at(v, r * (1 - size))], fill="#0E1011", width=width)
     for v in range(0, TOP + 1, 2):
-        d.text(at(v, r * 0.72), str(v), font=font, fill="#16181A", anchor="mm")
-    d.text((c, c + r * 0.36), "bar", font=ImageFont.load_default(140), fill="#16181A", anchor="mm")
-    d.text((c, c + r * 0.60), "PI-101", font=ImageFont.load_default(90), fill="#16181A", anchor="mm")
-    d.text((c, c + r * 0.74), "CL. 1.0", font=ImageFont.load_default(56), fill="#4A4D50", anchor="mm")
+        d.text(at(v, r * 0.655), str(v), font=ImageFont.load_default(235), fill="#0E1011", anchor="mm", stroke_width=5, stroke_fill="#0E1011")
+    d.text((c, c + r * 0.40), "bar", font=ImageFont.load_default(190), fill="#0E1011", anchor="mm", stroke_width=3, stroke_fill="#0E1011")
+    d.text((c, c + r * 0.70), "PI-101", font=ImageFont.load_default(130), fill="#0E1011", anchor="mm", stroke_width=2, stroke_fill="#0E1011")
     img.save(OUT / "mostrador.png")
 
 
@@ -68,5 +70,123 @@ def screen():
     img.save(OUT / "ihm.png")
 
 
+def air_gauge():
+    """Manômetro de ar de 0 a 7 bar, com o ponteiro parado em 1,4 bar (20 psi, o suprimento usual)."""
+    n = 512
+    img = Image.new("RGB", (n, n), "#F2F1EC")
+    d = ImageDraw.Draw(img)
+    c, r = n / 2, n * 0.45
+
+    def at(value, radius):
+        a = math.radians(225 - 270 * value / 7)
+        return c + radius * math.cos(a), c - radius * math.sin(a)
+
+    d.ellipse([3, 3, n - 3, n - 3], outline="#2A2D2F", width=14)
+    d.arc([c - r * 0.93, c - r * 0.93, c + r * 0.93, c + r * 0.93], -225, 45, fill="#16181A", width=4)
+    for k in range(71):
+        size, width = (0.17, 8) if k % 10 == 0 else (0.08, 3)
+        if k % 10 == 0 or k % 2 == 0:
+            d.line([at(k / 10, r * 0.93), at(k / 10, r * (0.93 - size))], fill="#16181A", width=width)
+    for v in range(8):
+        d.text(at(v, r * 0.6), str(v), font=ImageFont.load_default(56), fill="#16181A", anchor="mm", stroke_width=1, stroke_fill="#16181A")
+    d.text((c, c + r * 0.62), "bar", font=ImageFont.load_default(46), fill="#16181A", anchor="mm")
+    x, y = at(1.4, r * 0.82)
+    bx, by = at(1.4, -r * 0.2)
+    d.line([(bx, by), (x, y)], fill="#0B0C0D", width=11)
+    d.ellipse([c - 20, c - 20, c + 20, c + 20], fill="#0B0C0D")
+    img.save(OUT / "mostrador_ar.png")
+
+
+def extinguisher_sign():
+    """Placa de extintor: símbolo branco sobre vermelho, com a chama ao lado."""
+    n = 1024
+    img = Image.new("RGB", (n, n), "#EDEDE8")
+    d = ImageDraw.Draw(img)
+    d.rectangle([34, 34, n - 34, n - 34], fill="#B0161B")
+    w = "#F1F1EC"
+    d.rounded_rectangle([300, 400, 540, 880], 46, fill=w)  # corpo
+    d.pieslice([300, 330, 540, 500], 180, 360, fill=w)
+    d.rectangle([382, 270, 458, 350], fill=w)  # válvula
+    d.polygon([(340, 232), (600, 180), (610, 214), (350, 272)], fill=w)  # alças
+    d.polygon([(382, 288), (596, 262), (598, 290), (382, 318)], fill=w)
+    d.line([(384, 300), (286, 300), (236, 360), (226, 480), (232, 640)], fill=w, width=30, joint="curve")  # mangueira
+    d.polygon([(212, 630), (252, 630), (272, 770), (192, 770)], fill=w)
+    d.rectangle([330, 520, 510, 540], fill="#B0161B")
+    d.rectangle([330, 720, 510, 740], fill="#B0161B")
+    flame = [(740, 880), (650, 820), (628, 720), (668, 620), (690, 690), (716, 560), (700, 440), (800, 540), (836, 650), (862, 600), (888, 720), (860, 830), (800, 880)]
+    big = Image.new("L", (n, n), 0)
+    ImageDraw.Draw(big).polygon(flame, fill=255)
+    ImageDraw.Draw(big).polygon([(752, 880), (716, 820), (734, 740), (764, 690), (790, 760), (806, 820), (780, 880)], fill=0)
+    big = big.filter(ImageFilter.GaussianBlur(14)).point(lambda v: 255 if v > 128 else 0).filter(ImageFilter.GaussianBlur(1.2))
+    img.paste(Image.new("RGB", (n, n), w), mask=big)
+    img.save(OUT / "placa_extintor.png")
+
+
+def extinguisher_label():
+    """Rótulo genérico, sem fabricante: classe, carga e modo de usar."""
+    w, h = 1024, 1640
+    img = Image.new("RGB", (w, h), "#EFEFEA")
+    d = ImageDraw.Draw(img)
+
+    def text(x, y, value, size, fill="#17191B", bold=2, anchor="mm"):
+        d.text((x, y), value, font=ImageFont.truetype(str(FONT), size), fill=fill, anchor=anchor, stroke_width=bold // 2, stroke_fill=fill)
+
+    d.rectangle([0, 0, w, 250], fill="#1D3F73")
+    text(w / 2, 90, "EXTINTOR DE INCÊNDIO", 74, "#F2F2EE")
+    text(w / 2, 185, "CARGA DE PÓ ABC", 66, "#F2F2EE")
+    for k, (letter, color, name) in enumerate((("A", "#2E7D3A", "SÓLIDOS"), ("B", "#B3261E", "LÍQUIDOS"), ("C", "#1D5C94", "ELÉTRICOS"))):
+        x = w / 6 + k * w / 3
+        if letter == "A":
+            d.polygon([(x, 300), (x - 120, 500), (x + 120, 500)], fill=color)
+        elif letter == "B":
+            d.rectangle([x - 100, 310, x + 100, 500], fill=color)
+        else:
+            d.ellipse([x - 102, 302, x + 102, 502], fill=color)
+        text(x, 425, letter, 130, "#F2F2EE", 4)
+        text(x, 545, name, 40)
+    text(w / 2, 660, "6 kg", 150, bold=5)
+    d.line([(60, 760), (w - 60, 760)], fill="#17191B", width=5)
+    text(w / 2, 820, "MODO DE USAR", 64, bold=3)
+    for k, line in enumerate(("1  Retire o pino de segurança", "2  Segure a mangueira na ponta", "3  Aperte o gatilho", "4  Mire na base do fogo")):
+        d.rounded_rectangle([60, 890 + k * 150, w - 60, 1010 + k * 150], 18, fill="#E0E1DB", outline="#8C8F8E", width=3)
+        text(100, 950 + k * 150, line, 52, bold=1, anchor="lm")
+    d.rectangle([0, h - 110, w, h], fill="#B0161B")
+    text(w / 2, h - 56, "INSPECIONAR TODO MÊS", 54, "#F2F2EE")
+    img.save(OUT / "rotulo_extintor.png")
+
+
+def flame():
+    """Chama de gás dentro da fornalha: línguas amarelas e alaranjadas sobre o refratário em brasa, com a base azulada."""
+    n = 512
+    rng = np.random.default_rng(14)
+    y, x = np.mgrid[0:n, 0:n] / n
+
+    def noise(u, v, cells):
+        grid = rng.random((cells + 2, cells + 2))
+        a, b = np.clip(u, 0, 0.9999) * cells, np.clip(v, 0, 0.9999) * cells
+        i, j = a.astype(int), b.astype(int)
+        f, g = a - i, b - j
+        f, g = f * f * (3 - 2 * f), g * g * (3 - 2 * g)
+        return (grid[i, j] * (1 - f) + grid[i + 1, j] * f) * (1 - g) + (grid[i, j + 1] * (1 - f) + grid[i + 1, j + 1] * f) * g
+
+    sway = (noise(y, x, 4) - 0.5) * 0.22 + (noise(y, x, 9) - 0.5) * 0.09
+    u = np.clip(x + sway * (1 - y) * 1.6, 0, 1)
+    tongues = 0.55 * noise(y * 0.45, u, 9) + 0.3 * noise(y * 0.6, u, 19) + 0.15 * noise(y, u, 34)
+    body = 1 - np.abs(x - 0.5 + sway * 0.5) * 1.55
+    heat = np.clip((tongues * 1.55 - 0.36) * body * (0.55 + 0.75 * y), 0, 1) ** 1.15
+    glow = np.clip(1.15 - 1.6 * np.hypot(x - 0.5, y - 0.62), 0, 1)
+    red = np.clip(0.20 * glow + 2.6 * heat, 0, 1)
+    green = np.clip(0.045 * glow + 1.95 * heat**1.55, 0, 1)
+    blue = np.clip(0.012 * glow + 1.25 * heat**3.4, 0, 1)
+    base = np.clip((y - 0.82) / 0.18, 0, 1) * np.clip(body, 0, 1)
+    red, green, blue = red * (1 - 0.55 * base), green * (1 - 0.25 * base) + 0.06 * base, blue + 0.55 * base * tongues
+    img = Image.fromarray((np.dstack([red, green, blue]).clip(0, 1) * 255).astype(np.uint8))
+    img.filter(ImageFilter.GaussianBlur(1.3)).save(OUT / "chama.png")
+
+
 dial()
+air_gauge()
 screen()
+extinguisher_sign()
+extinguisher_label()
+flame()

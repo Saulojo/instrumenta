@@ -27,7 +27,7 @@ scene.camera = view
 scene.render.engine = "CYCLES"
 scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.seed = 256, True, 14
 use_gpu(scene)
-scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = 1024, 512, 100
+scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = 768, 384, 100
 scene.render.image_settings.file_format = "HDR"
 scene.render.image_settings.color_mode = "RGB"
 folder = Path(sys.argv[sys.argv.index("--") + 1]).resolve()

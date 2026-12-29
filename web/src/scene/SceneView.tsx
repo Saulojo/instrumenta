@@ -210,6 +210,7 @@ function SceneHelp({ mode }: { mode: CameraMode }) {
     { keys: ['←', '↑', '↓', '→'], text: t('scene.help.look') },
     { keys: ['Shift'], text: t('scene.help.run') },
     { keys: [t('scene.help.space')], text: t('scene.help.jump') },
+    { keys: ['Z'], text: t('scene.help.zoom') },
     { keys: ['M'], text: t('scene.help.release') },
   ];
   return (

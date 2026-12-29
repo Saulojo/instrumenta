@@ -641,7 +641,7 @@
   },
   "scene": {
     "title": "Planta em 3D",
-    "canvasLabel": "Planta em 3D. Ande com W, A, S e D, pule com o espaço, olhe com as setas ou o mouse, solte o mouse com M e use Ir para para chegar a um equipamento.",
+    "canvasLabel": "Planta em 3D. Ande com W, A, S e D, pule com o espaço, segure Z para aproximar, olhe com as setas ou o mouse, solte o mouse com M e use Ir para para chegar a um equipamento.",
     "loading": "Carregando a planta em 3D… {{percent}}%",
     "preparing": "Montando a cena…",
     "failed": "Não foi possível carregar a planta em 3D.",
@@ -666,6 +666,7 @@
       "run": "correr",
       "space": "Espaço",
       "jump": "pular",
+      "zoom": "aproximar",
       "release": "soltar ou prender o mouse",
       "orbit": "Arraste para girar e role para aproximar"
     },

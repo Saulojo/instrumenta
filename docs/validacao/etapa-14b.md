@@ -13,11 +13,11 @@ Windows 11 Pro 10.0.26300, NVIDIA GeForce RTX 4060 Ti, Node 26.13.0, Blender 5.3
 
 | Assunto | Como ficou |
 | --- | --- |
-| Malha | 628 mil triângulos em 209 grupos de desenho; o render tem 1,12 milhão, com o miolo da caldeira, que volta na vista em corte (14E) |
+| Malha | 731 mil triângulos em 232 grupos de desenho; o render tem 1,12 milhão, com o miolo da caldeira, que volta na vista em corte (14E) |
 | Luz e sombra | Calculadas no Blender e gravadas: textura de 3520 × 3520 nas superfícies grandes e luz por vértice nas peças. Nada é calculado no navegador |
 | Tom da imagem | Tabela tirada do próprio Blender (AgX), em vez de uma fórmula parecida |
 | Reflexos | Dois panoramas da planta: um do galpão, corrigido pela caixa do prédio, e um do alto da plataforma |
-| Arquivo | 39,3 MB; depois da primeira vez, fica guardado no navegador (Cache Storage, porque o cache comum recusa arquivos desse tamanho) |
+| Arquivo | 41,5 MB; depois da primeira vez, fica guardado no navegador (Cache Storage, porque o cache comum recusa arquivos desse tamanho) |
 
 A primeira versão no site, com 309 mil triângulos, foi recusada pelo autor ("está parecendo massinha ainda"). A comparação com o render, na mesma câmera, mostrou as causas: peças reduzidas demais, tom de cor aproximado, reflexo borrado e faces com a luz gravada no lado errado.
 
@@ -28,6 +28,27 @@ A primeira versão no site, com 309 mil triângulos, foi recusada pelo autor ("e
 
 O que ainda difere: os metais polidos refletem um panorama fixo, então o desenho do reflexo não coincide ponto a ponto com o do render. As peças do render que não existem no site são a orelha de içamento e o bocal do CAD, que fazem parte do miolo da caldeira. As do site que não existem no render foram acrescentadas depois: alavanca de teste da PSV-101 e eletrodutos dos instrumentos.
 
+## Inspeção de perto
+
+O autor andou pela cena em 28/12/2026 e apontou 13 defeitos. Todos foram corrigidos, e 32 pontos da planta foram fotografados de perto na cena do site:
+
+| Defeito | Correção |
+| --- | --- |
+| Peças com aparência de sucata (FV-101, rampa de gás, quadro, posicionador) | A redução do CAD deformava o sombreamento. As normais agora vêm da peça original (`tools/models/cad_mesh.py`), e os metais têm menos manchas |
+| Extintores flutuando, um sem placa | Suporte na parede, rótulo, manômetro, placa e quadrado de 1 m demarcado no piso |
+| Eletroduto que não chegava ao transmissor | Prensa-cabo, flexível e eletroduto até a eletrocalha em FT-101, FT-102, LT-101, PT-101, FV-101 a FV-103, solenoides, chaves de nível e pressostato. A segunda entrada do transmissor fica com bujão |
+| Válvulas de esfera douradas | Latão envelhecido, com alavanca amarela |
+| Junta com fresta | Junta de face inteira, e isolamento com ponta cônica |
+| Visor de chama com cor lisa | Imagem de chama; o movimento, conforme o queimador, é da 14E |
+| Manômetros do posicionador sem desenho | Mostradores de 0 a 7 bar |
+| Tubulão atravessando o corpo da caldeira sem acabamento | Rufos parafusados ao longo do tubulão e colarinho nas pontas |
+| PI-101 ilegível de longe | Mostrador de 250 mm com números maiores, e zoom (tecla Z ou botão direito) |
+| Chaminé cruzando a estrutura do telhado | Passa entre duas terças, com travessas, chapa e colarinho; o mesmo na descarga da PSV-101 |
+| Quadro sem fiação | Fios de comando dos bornes e módulos até as calhas, chicote da porta e corpo da IHM por dentro |
+
+![Peças apontadas, com o zoom da cena](img/etapa-14b-perto-1.jpg)
+![Outros pontos, de perto](img/etapa-14b-perto-2.jpg)
+
 ## Critérios
 
 | Critério | Como foi verificado | Resultado |
@@ -37,14 +58,14 @@ O que ainda difere: os metais polidos refletem um panorama fixo, então o desenh
 | Instrumento que indica tem escala legível e parte móvel separada | Capturas | Em parte: PI-101 e LG-101 prontos; os mostradores dos transmissores estão apagados até a 14C |
 | Quatro opções de qualidade, sem recarregar, e a escolha guardada | `quality.test.ts` e uso na tela | Passa |
 | Ficha de cada equipamento com fonte e dimensões | — | **Não feito** |
-| Cena dentro do orçamento e 60 fps no computador de referência | `scene.spec.ts` com `E2E_GPU=1`; custo por quadro medido à parte | Orçamento: passa (40 MB, 650 mil triângulos). 60 fps: só na RTX 4060 Ti; **falta medir no laboratório** |
+| Cena dentro do orçamento e 60 fps no computador de referência | `scene.spec.ts` com `E2E_GPU=1`; custo por quadro medido à parte | Orçamento: passa (42 MB, 750 mil triângulos). 60 fps: só na RTX 4060 Ti; **falta medir no laboratório** |
 | Capturas aprovadas pelo autor | Renders aprovados em 28/12/2026 | **Falta** a aprovação da cena no site |
 
 ## Medidas
 
 | Medida | Resultado |
 | --- | --- |
-| Primeira abertura a 50 Mbit/s e 60 ms | 9,2 a 9,5 s, com 46 MB transferidos (limite: 10 s) |
+| Primeira abertura a 50 Mbit/s e 60 ms | 9,2 a 9,5 s, com cerca de 46 MB transferidos (limite: 10 s) |
 | Abertura seguinte | 1,5 a 2,2 s (antes do Cache Storage, 8,2 s) |
 | Quadro em 1920 × 1080, alta / média / baixa | 1,19 / 0,76 / 0,69 ms na RTX 4060 Ti |
 

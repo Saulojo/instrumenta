@@ -12,7 +12,6 @@ import hallUrl from './assets/hall.hdr?url';
 import platformUrl from './assets/platform.hdr?url';
 import toneUrl from './assets/tone.bin?url';
 import { configureDecoders } from './decoders';
-import { createDetailTexture } from './detailTexture';
 import { loadPlantModel, startViewId, type PlantModel, type PlantView } from './plantModel';
 import {
   AutoQuality,
@@ -25,9 +24,6 @@ import {
 import { eyeHeightM, Walker } from './walker';
 
 export type CameraMode = 'walk' | 'orbit';
-
-/** Chapa lisa e superfícies com textura própria: sem o grão fino de perto. */
-const smooth = /^(aluminio_capa|telha|piso|patio|blocos|concreto|haste|inox)/;
 
 /** Material da planta com o que a qualidade gráfica liga e desliga. */
 interface Surface {
@@ -45,6 +41,10 @@ const platformHeight = 3.3;
 const reflectionBlur = 0.55;
 const maxPitch = (Math.PI / 180) * 85;
 const mouseRadiansPerPixel = 0.0022;
+/** Abertura da câmera ao andar e com o zoom, que aproxima umas quatro vezes, para ler um mostrador de longe. */
+const normalFov = 1.05;
+const zoomFov = 0.29;
+const zoomSeconds = 0.09;
 const dragRadiansPerPixel = 0.004;
 const keyRadiansPerSecond = 1.7;
 /** Teclas de andar e de olhar, pela posição no teclado (valem em qualquer idioma de teclado). */
@@ -59,6 +59,7 @@ const walkKeys = new Set([
   'ArrowRight',
   'ShiftLeft',
   'ShiftRight',
+  'KeyZ',
 ]);
 
 /**
@@ -76,6 +77,8 @@ export class PlantScene {
   private readonly resizeObserver: ResizeObserver;
   private model: PlantModel | null = null;
   private pitch = 0;
+  /** Zoom pelo botão direito do mouse, enquanto apertado. */
+  private zoomButton = false;
   private mode: CameraMode = 'walk';
   private dragging: number | null = null;
   private lastReport = '';
@@ -101,7 +104,7 @@ export class PlantScene {
     this.walkCamera.inputs.clear();
     this.walkCamera.minZ = 0.05;
     this.walkCamera.maxZ = 80;
-    this.walkCamera.fov = 1.05;
+    this.walkCamera.fov = normalFov;
     this.orbitCamera = new ArcRotateCamera('orbit', 0, 1.2, 9, Vector3.Zero(), this.scene);
     this.orbitCamera.minZ = 0.05;
     this.orbitCamera.maxZ = 80;
@@ -140,18 +143,13 @@ export class PlantScene {
       mesh.hasVertexAlpha = false;
     }
     this.reflectPlatform(model.visible);
-    const detail = createDetailTexture(this.scene);
     this.surfaces = this.scene.materials
       .filter((material) => material instanceof PBRMaterial)
-      .map((material) => {
-        if (material.bumpTexture && !smooth.test(material.name)) {
-          material.detailMap.texture = detail;
-          material.detailMap.diffuseBlendLevel = 0.18;
-          material.detailMap.bumpLevel = 0.5;
-          material.detailMap.roughnessBlendLevel = 0.25;
-        }
-        return { material, light: new BakedLight(material, tone), normalMap: material.bumpTexture };
-      });
+      .map((material) => ({
+        material,
+        light: new BakedLight(material, tone),
+        normalMap: material.bumpTexture,
+      }));
     this.setQuality(this.chosenQuality);
     this.goTo(startViewId);
     this.setMode('walk');
@@ -293,7 +291,6 @@ export class PlantScene {
       material.unfreeze();
       material.bumpTexture = settings.normalMaps ? normalMap : null;
       light.reliefEnabled = settings.relief;
-      material.detailMap.isEnabled = settings.relief && material.detailMap.texture !== null;
     }
     // Nada muda nos materiais entre um quadro e outro: congelados, custam bem menos CPU.
     this.scene.executeWhenReady(() => {
@@ -313,6 +310,8 @@ export class PlantScene {
 
   private frame(): void {
     const seconds = this.engine.getDeltaTime() / 1000;
+    const wanted = this.zoomButton || this.keys.has('KeyZ') ? zoomFov : normalFov;
+    this.walkCamera.fov += (wanted - this.walkCamera.fov) * (1 - Math.exp(-seconds / zoomSeconds));
     if (this.mode === 'walk') {
       const down = (code: string) => (this.keys.has(code) ? 1 : 0);
       this.walker.yaw += (down('ArrowRight') - down('ArrowLeft')) * keyRadiansPerSecond * seconds;
@@ -338,11 +337,14 @@ export class PlantScene {
       this.lastReport = text;
       this.canvas.dataset.position = text;
     }
+    this.canvas.dataset.zoom = (normalFov / this.walkCamera.fov).toFixed(1);
   }
 
+  /** Com zoom, o olhar gira mais devagar, na mesma proporção. */
   private look(yaw: number, pitch: number): void {
-    this.walker.yaw += yaw;
-    this.pitch = Math.max(-maxPitch, Math.min(maxPitch, this.pitch + pitch));
+    const scale = this.walkCamera.fov / normalFov;
+    this.walker.yaw += yaw * scale;
+    this.pitch = Math.max(-maxPitch, Math.min(maxPitch, this.pitch + pitch * scale));
   }
 
   private placeWalkCamera(): void {
@@ -407,6 +409,10 @@ export class PlantScene {
       'pointerdown',
       (event) => {
         if (this.mode !== 'walk') return;
+        if (event.button === 2) {
+          this.zoomButton = true;
+          return;
+        }
         this.dragging = event.pointerId;
         if (event.pointerType === 'mouse') this.lockPointer();
         else canvas.setPointerCapture(event.pointerId);
@@ -415,7 +421,9 @@ export class PlantScene {
     );
     const release = () => {
       this.dragging = null;
+      this.zoomButton = false;
     };
+    canvas.addEventListener('contextmenu', (event) => event.preventDefault(), { signal });
     canvas.addEventListener('pointerup', release, { signal });
     canvas.addEventListener('pointercancel', release, { signal });
     canvas.addEventListener(

@@ -31,7 +31,8 @@ A planta é aprovada primeiro em render. Medidas de norma e texturas de foto; o 
 | `caldeira/hall.py` | Galpão, plataforma, tubulação e instalações. |
 | `convert_cad.py` | Converte CAD baixado (STEP, IGES, SolidWorks, Inventor) em `.glb`, com `uv run convert_cad.py entrada saida.glb`. Montagem do SolidWorks: `--parts pasta-das-pecas`. Testes em `test_convert_cad.py`. |
 | `clean_parts.py`, `clean_boiler.py` | Limpam o CAD da bomba, da válvula, do transmissor e da caldeira. |
-| `dials.py` | Desenha o mostrador do manômetro e a tela da IHM. |
+| `dials.py` | Desenha as imagens das peças: mostradores, tela da IHM, placa e rótulo do extintor e a chama do visor. |
+| `cad_mesh.py` | Reduz a malha do CAD e copia as normais da peça original, para as faces planas continuarem planas. |
 | `caldeira/equipment.py` | Separa, reduz e pinta o CAD convertido: uma coleção por equipamento. |
 | `caldeira/plant.py` | Monta a planta: galpão, equipamentos, chaparia da caldeira e plaquetas. |
 | `render_equipment.py` | Foto de estúdio de um equipamento. |

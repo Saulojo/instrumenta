@@ -20,6 +20,7 @@ from mathutils import Matrix, Vector
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from cad_mesh import apply_normals, reduce, turn_normals  # noqa: E402
 from caldeira.places import place_all  # noqa: E402
 from lighting import light_plant, use_gpu  # noqa: E402
 from surfaces import paint, plain  # noqa: E402
@@ -77,6 +78,7 @@ for o in meshes():
     if o.data.users > 1:
         o.data = o.data.copy()
     if not MOVES.search(o.name):
+        turn_normals(o.data, o.matrix_world)
         o.data.transform(o.matrix_world)
         o.matrix_world = Matrix()
 
@@ -101,22 +103,12 @@ def box_uv(o):
             layer.uv[loop].vector = (c[i] / tile[p.material_index], c[j] / tile[p.material_index])
 
 
-def reduce(o, budget):
-    select([o])
-    o.modifiers.clear()
-    modifier = o.modifiers.new("reduz", "DECIMATE")
-    modifier.ratio = min(1, budget / triangles([o]))
-    bpy.ops.object.modifier_apply(modifier="reduz")
-
-
-for name, budget in (("P-101_conjunto", 28000), ("FV-101_conjunto", 28000), ("FT-101_conjunto", 17000), ("FT-102_conjunto", 17000), ("LT-101_conjunto", 17000), ("PT-101_conjunto", 17000)):
+for name, budget in (("P-101_conjunto", 28000), ("FV-101_conjunto", 45000), ("FT-101_conjunto", 22000), ("FT-102_conjunto", 22000), ("LT-101_conjunto", 22000), ("PT-101_conjunto", 22000)):
     o = bpy.data.objects[name]
     for slot in o.material_slots:
         slot.material = SWAP.get(slot.material.name, slot.material)
     reduce(o, budget)
     bpy.ops.object.material_slot_remove_unused()
-    o.data.shade_smooth()
-    o.data.set_sharp_from_angle(angle=math.radians(35))
     box_uv(o)
 
 # --- Uma peça por conjunto, e à parte o que se move, brilha ou é transparente ------------------------------------
@@ -125,8 +117,6 @@ GROUPS = [(rf"{tag}_", f"{tag}_corpo") for tag in ("HV-101", "HV-102", "HV-103",
 GROUPS += [("Q-101_queimador", "Q-101_queimador"), ("PAINEL_caixa", "PAINEL_caixa"), ("PAINEL_eletrodutos", "PAINEL_eletrodutos"), ("PAINEL_porta", "PAINEL_porta"), ("PLAQUETA_", "PLAQUETAS_texto")]
 for prefix, name in GROUPS:
     join(name, [o for o in meshes() if re.match(prefix + KEEP, o.name)])
-for name, budget in (("PAINEL_caixa", 34000), ("PSV-101_corpo", 22000)):
-    reduce(bpy.data.objects[name], budget)
 
 # Parafusos e grades são miúdos demais para a textura de luz: saem das superfícies grandes.
 MAPPED = ["PREDIO_piso", "PREDIO_faixas", "PREDIO_bases", "PREDIO_estrutura", "PREDIO_paredes", "PREDIO_caixilhos", "PREDIO_cobertura", "PREDIO_portao", "PLATAFORMA_piso", "Q-101_chaparia"]
@@ -192,7 +182,7 @@ for o in meshes():
     bm.free()
 
 # --- Luz por vértice: corta o que é comprido, para a sombra ter onde aparecer ------------------------------------
-FINE = {"TB-101_isolamento": 0.11, "L-10": 0.22, "Q-101_queimador": 0.25, "PLATAFORMA": 0.5, "PREDIO_eletrocalha": 1.6}
+FINE = {"TB-101_isolamento": 0.11, "L-10": 0.22, "Q-101_queimador": 0.25, "PLATAFORMA": 0.5, "PREDIO_eletrocalha": 1.6, "INSTRUMENTOS_cabos": 0.4}
 lit = [o for o in meshes() if o not in mapped]
 for o in lit:
     bm = bmesh.new()
@@ -305,6 +295,8 @@ for o, light in bake_corners(max(1, int(48 * QUALITY))).items():
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
     bm.to_mesh(o.data)
     bm.free()
+for o in lit:
+    apply_normals(o)
 front = bake_corners(VERTEX_SAMPLES)
 front = {o: (light, corner_keys(o.data)) for o, light in front.items()}
 # O CAD tem cascas com a frente para dentro: grava também o avesso e fica com o lado que recebe luz.
@@ -318,6 +310,7 @@ for o in lit:
     turned = np.empty_like(light)
     turned[np.argsort(keys)] = back[o][np.argsort(other)]
     o.data.flip_normals()
+    apply_normals(o)
     now, _ = corner_keys(o.data)
     best = np.where((turned.mean(1) > light.mean(1))[:, None], turned, light)
     LIGHT[o] = np.empty_like(best)
@@ -391,6 +384,10 @@ for o in meshes():
         o.data.color_attributes.render_color_index = list(o.data.color_attributes).index(o.data.color_attributes["Light"])
 
 MAT["vidro"].node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.6  # sem o panorama torto na vidraça
+
+for o in meshes():
+    if "N" in o.data.attributes:
+        o.data.attributes.remove(o.data.attributes["N"])
 
 # --- Materiais do arquivo: cor direta da foto, sem o nó da sujeira, e imagens do tamanho que a peça pede ---------
 LARGE = {"piso", "blocos_cinza", "blocos_claros", "chapa_caldeira", "chapa_xadrez", "tubo_agua_verde", "tubo_gas_amarelo", "estrutura_cinza"}

@@ -14,7 +14,7 @@ from mathutils import Matrix, Vector
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from kit import Part  # noqa: E402
-from surfaces import bare, paint, plain  # noqa: E402
+from surfaces import bare, paint, picture, plain  # noqa: E402
 
 WORK = ROOT / "sources" / "work"
 scene = bpy.context.scene
@@ -26,7 +26,7 @@ INOX = bare("inox_plaqueta", "#B9BCBC", 1.0, 0.3, 0.3, contrast=0.4, strength=0.
 INK = plain("gravacao", "#111315", 0.6)
 WHITE = plain("fundo_visor", "#E4E7E4", 0.4)
 BLUE = plain("agua_do_visor", "#3E8FB5", 0.08)
-GLOW = plain("brilho_fornalha", "#FF8A2A", 0.4, emission=6.0)
+FIRE = picture("chama_fornalha", WORK / "chama.png", 0.2, emission=2.0)
 
 # os equipamentos ficam ao lado do galpão aberto: na pasta da versão de render ou na do site
 with bpy.data.libraries.load(str(Path(bpy.data.filepath).parent / "equipamentos.blend")) as (source, target):
@@ -94,6 +94,54 @@ for k, (tag, x, y, z, base) in enumerate((("FT-101", -4.8, 2.42, 1.2, 0), ("FT-1
     for dx in (-0.075, 0.075):
         for dy in (-0.075, 0.075):
             stands.bolt((x + dx, y + 0.07 + dy, base + 0.012), (0, 0, 1), 0.01, 0.004, BOLT)
+
+# --- Cabos dos instrumentos ------------------------------------------------------------------------------------
+cables = Part("INSTRUMENTOS_cabos")
+
+
+def entry(x, y, z):
+    """Entrada de cabo de um transmissor, do lado direito; a da esquerda fica com o bujão do modelo."""
+    return (x + 0.0685, y + 0.015, z + 0.1506), (1, 0, 0)
+
+
+def connect(points, target, r=0.0135, reach=0.16):
+    """Eletroduto até perto, e dali um flexível até o prensa-cabo do instrumento."""
+    cables.conduit(points, GALV, r)
+    end, before = Vector(points[-1]), Vector(points[-2])
+    place_, out = target
+    cables.flex(end, end - before, cables.gland(place_, out, BOLT), out, RUBBER, 0.0085, reach)
+
+
+connect([(-4.42, 4.2, 3.6), (-4.42, 2.54, 3.6), (-4.42, 2.54, 1.75)], entry(-4.8, 2.42, 1.2))
+connect([(-5.55, 4.2, 3.6), (-5.55, 2.7, 3.6), (-5.55, 2.7, 2.15)], ((-5.889, 2.7, 1.795), (1, 0, 0)))
+connect([(6.6, 4.2, 3.6), (6.6, 4.97, 3.6), (6.6, 4.97, 0.03), (6.6, -0.35, 0.03), (7.29, -0.35, 0.03), (7.29, -0.35, 0.9)], entry(7.2, -0.42, 1.15), reach=0.12)
+connect([(8.0, 4.2, 3.6), (8.0, 4.97, 3.6), (8.0, 4.97, 0.03), (8.0, -0.22, 0.03), (8.0, -0.22, 1.5)], ((8.312, -0.135, 1.86), (-1, 0, 0)))
+connect([(-9.55, -2.35, 3.6), (-9.97, -2.35, 3.6), (-9.97, -2.35, 0.03), (-6.15, -2.35, 0.03), (-6.15, -1.8, 0.03), (-6.15, -1.8, 1.2)], ((-5.846, -1.68, 1.5), (-1, 0, 0)))
+# rampa de gás: caixa de passagem num pedestal, e um cabo para cada solenoide
+cables.conduit([(-6.4, -2.35, 0.03), (-4.47, -2.35, 0.03), (-4.47, -1.9, 0.03), (-4.47, -1.9, 0.72)], GALV)
+cables.box((-4.47, -1.9, 0.8), (0.16, 0.09, 0.16), GALV, chamfer=0.004)
+cables.box((-4.47, -1.948, 0.8), (0.17, 0.008, 0.17), GALV, chamfer=0.003)
+for x in (-0.055, 0.055):
+    for z in (0.735, 0.865):
+        cables.lathe((-4.47 + x * 1.2, -1.952, z), (0, -1, 0), [(0, 0.004), (0.002, 0.004), (0.002, 0)], BOLT, 8)
+for x, valve in ((-4.5, -4.538), (-4.44, -4.412)):
+    cables.flex(cables.gland((x, -1.9, 0.88), (0, 0, 1), BOLT, 0.008), (0, 0, 1), cables.gland((valve, -1.702, 1.33), (0, -1, 0), BOLT, 0.008), (0, -1, 0), RUBBER, 0.0065, 0.16)
+# plataforma: caixa de passagem no guarda-corpo, com LT, PT, chaves de nível e pressostato
+cables.conduit([(2.95, 4.2, 3.6), (2.95, 1.54, 3.6), (2.95, 1.54, 4.44)], GALV, 0.0165)
+cables.box((2.95, 1.5, 4.6), (0.26, 0.12, 0.3), GALV, chamfer=0.004)
+cables.box((2.95, 1.436, 4.6), (0.27, 0.01, 0.31), GALV, chamfer=0.003)
+for x in (-0.115, 0.115):
+    for z in (-0.135, 0.135):
+        cables.lathe((2.95 + x, 1.431, 4.6 + z), (0, -1, 0), [(0, 0.005), (0.003, 0.005), (0.003, 0)], BOLT, 8)
+for z, (target, out), reach in ((4.52, entry(3.05, 1.1, 4.75), 0.2), (4.6, entry(3.05, 0.55, 4.75), 0.35)):
+    cables.flex(cables.gland((3.08, 1.5, z), (1, 0, 0), BOLT), (1, 0, 0), cables.gland(target, out, BOLT), out, RUBBER, 0.0085, reach)
+for z, target in ((4.68, (2.62, 0.384, 4.685)), (4.6, (2.62, 0.144, 4.085))):
+    cables.flex(cables.gland((2.82, 1.5, z), (-1, 0, 0), BOLT), (-1, 0, 0), cables.gland(target, (0, 1, 0), BOLT, 0.008), (0, 1, 0), RUBBER, 0.0065, 0.3)
+cables.conduit([(2.9, 1.5, 4.75), (2.9, 1.5, 5.36), (1.95, 1.5, 5.36), (1.95, -0.43, 5.36)], GALV)
+cables.rod((1.95, 1.5, 4.3), (1.95, 1.5, 5.36), 0.0135, GALV, 14)
+cables.flex((1.95, -0.43, 5.36), (0, -1, 0), cables.gland((1.707, -0.43, 5.37), (1, 0, 0), BOLT, 0.008), (1, 0, 0), RUBBER, 0.0065, 0.09)
+cables.disc((-3.797, -1.6172, 1.304), (1, 0, 0), (0, 0, 1), 0.0225, MAT["mostrador_ar"])  # manômetro da rampa
+cables.build()
 
 # --- Caldeira --------------------------------------------------------------------------------------------------
 vessels, tubes = append("caldeira.blend", ["TB-101_vasos", "Q-101_tubos"])
@@ -166,6 +214,21 @@ for x in (BX0 - 0.03, BX1 + 0.03):  # rufo que fecha a fresta entre o telhado e 
         casing.flat(
             [(x + s, y, z + dz) for s in (-0.004, 0.004) for y, z, dz in ((y0, z0, 0.004), (y1, z1, 0.004), (y1, z1, -0.075), (y0, z0, -0.075))],
             [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (2, 6, 7, 3), (1, 5, 6, 2), (3, 7, 4, 0)], TRIM)
+# rufos no encontro do tubulão com o corpo: aba sobre o telhado e aba encostada no tubulão, com parafusos
+for (y, z), roof_way, drum_way in (((-0.672, 3.92), Vector((0, -0.43, -0.25)), Vector((0, -0.25, 0.632))), ((0.57, 4.47), Vector((0, 1, 0)), Vector((0, -0.30, 0.61)))):
+    for way in (roof_way.normalized() * 0.09, drum_way.normalized() * 0.07):
+        off = Vector((0, 0, 1)).cross(Vector((1, 0, 0))) * 0  # as duas abas saem da mesma linha
+        normal = Vector((1, 0, 0)).cross(way).normalized() * (1 if Vector((1, 0, 0)).cross(way).z > 0 else -1)
+        a, b = Vector((BX0 - 0.03, y, z)) + normal * 0.006 + off, Vector((BX1 + 0.03, y, z)) + normal * 0.006
+        casing.flat([p + q for q in (Vector(), normal * 0.003) for p in (a, b, b + way, a + way)], [(3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], TRIM)
+        for k in range(13):
+            casing.lathe(a + (b - a) * (k + 0.5) / 13 + way * 0.6 + normal * 0.003, normal, [(0, 0.008), (0.004, 0.008), (0.006, 0.004), (0.006, 0)], BOLT, 8)
+for x, s in ((BX0, -1), (BX1, 1)):  # colarinho nas duas pontas, só onde há parede
+    angles = [math.radians(26 - 184.5 * k / 40) for k in range(41)]
+    for a0, a1 in zip(angles, angles[1:]):
+        quad = [(x + s * 0.004, DY + q * math.cos(a), DZ + q * math.sin(a)) for a, q in ((a0, DR - 0.004), (a1, DR - 0.004), (a1, DR + 0.075), (a0, DR + 0.075))]
+        outward = (Vector(quad[1]) - Vector(quad[0])).cross(Vector(quad[2]) - Vector(quad[0])).x * s > 0
+        casing.flat(quad, [(0, 1, 2, 3) if outward else (3, 2, 1, 0)], TRIM)
 casing.build()
 
 fittings = Part("Q-101_acessorios")
@@ -186,15 +249,17 @@ def door(x, z, w, h):
 door(-0.9, 2.02, 0.42, 0.55)
 door(1.25, 2.02, 0.42, 0.55)
 door(0.2, 0.98, 0.5, 0.4)
+flame = Part("Q-101_chama")
 for x, y, z, axis in ((-1.72, BY0, 2.02, (0, -1, 0)), (BX0, 1.75, 1.6, (-1, 0, 0))):  # visores da chama
     a = Vector(axis)
     fittings.lathe((x, y, z), a, [(0, 0.075), (0.09, 0.075), (0.09, 0.075), (0.09, 0.095), (0.09, 0.095), (0.115, 0.095), (0.115, 0.095), (0.115, 0.045), (0.115, 0.045), (0.1, 0.045)], TRIM, 28)
-    fittings.lathe(Vector((x, y, z)) + a * 0.1, a, [(0, 0.045), (0, 0)], GLOW, 24)
+    flame.disc(Vector((x, y, z)) + a * 0.1, Vector((0, 0, 1)).cross(a), (0, 0, 1), 0.046, FIRE)
     for k in range(6):
         _, u, w = (a, Vector((0, 0, 1)), a.cross(Vector((0, 0, 1))))
         t = math.pi * k / 3
         fittings.lathe(Vector((x, y, z)) + a * 0.115 + (u * math.cos(t) + w * math.sin(t)) * 0.07, a, [(0, 0.009), (0.008, 0.009), (0.008, 0)], BOLT, 6)
 # isolamento do tubulão, em chapas de 60 cm com cintas
+flame.build()
 drum = Part("TB-101_isolamento")
 x = BX0 - 0.03
 while x < BX1:
@@ -220,16 +285,30 @@ for x, s in ((BX0 - 0.03, -1), (BX1 + 0.03, 1)):
         drum.lathe((x + s * 0.205, DY + 0.205 * math.cos(t0), DZ + 0.205 * math.sin(t0)), (s, 0, 0), [(0, 0.014), (0.012, 0.014), (0.012, 0.0)], BOLT, 6)
 drum.build()
 # chaminé isolada, com colarinho no telhado
-cx, cy = 1.35, 1.55
-fittings.box((cx, cy, 4.36), (0.9, 0.9, 0.24), TRIM, chamfer=0.02)
-z = 4.48
-fittings.lathe((cx, cy, z), (0, 0, 1), [(0, 0.40), (0.25, 0.30)], ALU, 40)
+cx, cy = 1.35, 2.0  # entre duas terças do telhado, para não cruzar nenhuma
+fittings.box((cx, cy, 4.29), (0.66, 0.62, 0.36), TRIM, chamfer=0.02)
+z = 4.47
+fittings.lathe((cx, cy, z), (0, 0, 1), [(0, 0.31), (0.004, 0.33), (0.03, 0.33), (0.034, 0.30), (0.26, 0.30)], ALU, 40)
 z = 4.73
 while z < 10.4:
     fittings.lathe((cx, cy, z), (0, 0, 1), [(0, 0.30), (0.005, 0.306), (0.03, 0.306), (0.035, 0.30), (0.95, 0.30)], ALU, 40)
     fittings.lathe((cx, cy, z + 0.45), (0, 0, 1), [(0, 0.30), (0.0005, 0.302), (0.019, 0.302), (0.0195, 0.30)], BOLT, 40)
     z += 0.95
-fittings.lathe((cx, cy, 8.35), (0, 0, 1), [(0, 0.45), (0.02, 0.45), (0.12, 0.31)], GALV, 40)
+
+
+def through_roof(part, x, y, r):
+    """Passagem de um tubo pelo telhado: travessas entre as terças, chapa sob a telha e colarinho com cinta."""
+    slope = Vector((0, 0.15 if y > -1 else -0.15, 1)).normalized()
+    height = 8.5 - 0.15 * abs(y + 1)
+    along = Vector((0, 1, -0.15 if y > -1 else 0.15)).normalized()
+    c = Vector((x, y, height + 0.3))
+    for s in (-1, 1):
+        part.beam("UPN160", c + Vector((s * (r + 0.16), 0, -0.09)) - along * 0.53, c + Vector((s * (r + 0.16), 0, -0.09)) + along * 0.53, FRAME, up=(0, 0, 1))
+    part.lathe(c, -slope, [(0, r + 0.12), (0.004, r + 0.12), (0.004, r + 0.12), (0.004, r + 0.02), (0.05, r + 0.004)], GALV, 40)
+    part.lathe((x, y, c.z - 0.16), (0, 0, 1), [(0, r + 0.001), (0, r + 0.005), (0.03, r + 0.005), (0.03, r + 0.001)], BOLT, 40)
+
+
+through_roof(fittings, cx, cy, 0.30)
 fittings.build()
 place("QUEIMADOR", "Q-101_queimador", (-2.28 + 0.012 * 2.1, 0.65, 1.6), -90, 2.1)
 skid = Part("Q-101_apoios")
@@ -245,9 +324,9 @@ top.rod((-0.35, DY, TOP - 0.12), (-0.35, DY, 5.0), 0.0445, PRIMER, 28)
 top.flange((-0.35, DY, 5.02), (0, 0, 1), 80, PRIMER, BOLT, GASKET, single=True, mate=0.04, bolts=8)
 out = DY + 0.178 * 0.9
 zc = 5.02 + 0.191 * 0.9
-top.pipe([(-0.35, out + 0.004, zc), (-0.35, out + 0.36, zc), (-0.35, out + 0.36, 10.0)], 80, PRIMER, WELD)
+top.pipe([(-0.35, out + 0.004, zc), (-0.35, 0.93, zc), (-0.35, 0.93, 10.0)], 80, PRIMER, WELD)
 top.flange((-0.35, out, zc), (0, -1, 0), 80, PRIMER, BOLT, GASKET, single=True, mate=0.03, bolts=8)
-top.lathe((-0.35, out + 0.36, 8.38), (0, 0, 1), [(0, 0.2), (0.02, 0.2), (0.1, 0.05)], GALV, 28)
+through_roof(top, -0.35, 0.93, 0.0445)
 
 
 def tap(points, r, mat=GALV):
@@ -283,7 +362,7 @@ tap([(px, DY - 0.2, TOP - 0.06), (px, DY - 0.2, 5.02), (px, py, 5.02), (px, py, 
 loop = [(px + 0.055 * math.sin(a), py + 0.018 * a / (2 * math.pi) * 2 - 0.018, 5.135 - 0.055 * math.cos(a)) for a in (2 * math.pi * k / 28 for k in range(29))]
 top.sweep(loop, 0.0107, GALV, 12)
 tap([(px, py + 0.018, 5.08), (px, py + 0.018, 5.2), (px, py, 5.24), (px, py, 5.385)], 0.0107)
-G = 1.6
+G = 2.5  # mostrador de 250 mm, o usual em caldeira: lê-se do piso
 place("MANOMETRO", "PI-101", (px, py - 0.0325 * G, 5.30 + 0.0895 * G), 90, G)
 pointer = bpy.data.objects["PI-101_ponteiro"]
 pointer.matrix_world = pointer.matrix_world @ Matrix.Rotation(math.radians(-(-135 + 270 * 10 / 16)) * -1, 4, "X")
@@ -322,6 +401,41 @@ for k, r in ((-0.18, 0.0165), (-0.06, 0.0165), (0.06, 0.0135), (0.18, 0.0135)):
 for z in (2.4, 3.1):
     wires.box((-9.95, -4.6, z), (0.12, 0.5, 0.04), GALV)
 wires.build()
+# fiação: cada borne, disjuntor e módulo ligado à calha mais próxima, em cores de comando
+harness = Part("PAINEL_fiacao")
+WIRES = [plain(f"fio_{name}", color, 0.45) for name, color in (("azul", "#1F3F73"), ("preto", "#17181A"), ("vermelho", "#8C1F1B"), ("cinza", "#7C8084"), ("branco", "#C9CAC6"))]
+XT = -9.934
+
+
+def jumper(y, z, duct, k, x=XT, r=0.0011):
+    """Fio de um terminal em (y, z) até a calha na altura `duct`, com a barriga para fora."""
+    way = math.copysign(1, duct - z)
+    mid = (z + duct) / 2
+    path = [(x - 0.004, y, z), (x + 0.006, y, z + way * 0.006), (x + 0.011, y + 0.001 * ((k * 7) % 5 - 2), mid), (x + 0.003, y + 0.002 * ((k * 5) % 3 - 1), duct - way * 0.004), (x - 0.006, y, duct)]
+    harness.sweep(path, r, WIRES[k], 6)
+
+
+for n in range(61):
+    y = -4.780 + 0.006 * n
+    jumper(y, 1.366, 1.424, (0, 1, 0, 3, 1)[n % 5])
+    jumper(y, 1.311, 1.270, (1, 0, 0, 4, 2)[(n * 3) % 5])
+for n, y in enumerate((-4.721, -4.703, -4.686, -4.668, -4.650)):
+    jumper(y, 1.868, 1.929, (1, 1, 1, 0, 2)[n], -9.915, 0.0017)
+    jumper(y, 1.784, 1.740, (1, 1, 1, 0, 2)[n], -9.915, 0.0017)
+for n in range(4):
+    jumper(-4.555 + 0.006 * n, 1.866, 1.929, (0, 0, 2, 1)[n], -9.90)
+    jumper(-4.555 + 0.006 * n, 1.776, 1.740, (0, 3, 2, 1)[n], -9.90)
+    jumper(-4.560 + 0.010 * n, 1.612, 1.704, (1, 1, 1, 0)[n], -9.90, 0.0017)
+    jumper(-4.560 + 0.010 * n, 1.541, 1.460, (1, 1, 1, 0)[n], -9.90, 0.0017)
+    jumper(-4.480 + 0.008 * n, 1.642, 1.704, (1, 0, 2, 3)[n], -9.90, 0.0014)
+for n in range(6):
+    jumper(-4.735 + 0.020 * n, 1.508, 1.460, (1, 1, 1, 1, 1, 2)[n], -9.90, 0.0022)
+# chicote até a porta, com folga para ela abrir
+door = [(-9.94, -4.37, 1.60), (-9.90, -4.345, 1.59), (-9.80, -4.325, 1.54), (-9.72, -4.335, 1.53), (-9.655, -4.39, 1.57), (-9.615, -4.45, 1.63), (-9.60, -4.49, 1.69)]
+harness.sweep(door, 0.008, RUBBER, 12)
+# corpo da IHM, por dentro da porta aberta a 45°
+harness.box((-9.523 - 0.036, -4.503 - 0.036, 1.735), (0.262, 0.05, 0.185), WIRES[1], chamfer=0.006, yaw=-45)
+harness.build()
 
 # --- Plaquetas: a tag gravada em inox --------------------------------------------------------------------------
 # tag: (x, y, z, de onde pende: y e z do ponto de amarração, ou None se está presa na peça)

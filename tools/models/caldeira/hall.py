@@ -15,7 +15,7 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kit import Part  # noqa: E402
-from surfaces import bare, blocks, paint, photo, plain  # noqa: E402
+from surfaces import bare, blocks, paint, photo, picture, plain  # noqa: E402
 
 if "--" in sys.argv:
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -36,10 +36,16 @@ DOOR = paint("portao", "#4C6A78", 2.0, "container_side", 0.4, contrast=1.5, stre
 WATER = paint("tubo_agua_verde", "#1F6B3E", 0.8, wear=0.7, contrast=0.9)
 GAS = paint("tubo_gas_amarelo", "#D6A818", 0.8, wear=0.8, contrast=0.9)
 PRIMER = paint("aco_escuro", "#3A4044", 0.8, wear=0.9, contrast=1.2)
+FLOOR_RED = paint("faixa_vermelha", "#8E1F18", 1.6, "hangar_concrete_floor", 0.0, contrast=0.9, rough=0.1)
+IMAGES = Path(__file__).resolve().parents[1] / "sources" / "work"
+SIGN = picture("placa_extintor", IMAGES / "placa_extintor.png", 0.45)
+LABEL = picture("rotulo_extintor", IMAGES / "rotulo_extintor.png", 0.4)
+AIR_GAUGE = picture("mostrador_ar", IMAGES / "mostrador_ar.png", 0.4)
+BRASS = bare("latao_registro", "#7E6A45", 0.9, 0.5, 0.35, contrast=0.35, strength=0.08)
 RED = paint("vermelho", "#A21D17", 0.6, wear=0.3, contrast=0.7)
-GALV = bare("zincado", "#9EA3A4", 0.95, 0.4, 0.5, contrast=0.6)
+GALV = bare("zincado", "#A2A7A8", 0.95, 0.42, 0.6, contrast=0.3)
 ALU = bare("aluminio_capa", "#BFC2C3", 0.97, 0.34, 1.6, contrast=0.22, strength=0.05)
-BOLT = bare("parafuso", "#8C8F8E", 0.95, 0.38, 0.2, contrast=0.5)
+BOLT = bare("parafuso", "#959897", 0.95, 0.38, 0.25, contrast=0.25)
 WELD = bare("solda", "#6A6663", 0.8, 0.5, 0.05, contrast=0.8, strength=0.5)
 GRATE = bare("grade", "#7D8283", 0.9, 0.48, 0.3, contrast=0.7)
 CHECKER = photo("chapa_xadrez", "metal_plate", 1.0, gain=1.5, gray=0.85, tint="#C8CDD0")
@@ -107,7 +113,6 @@ grate.build()
 stripes = Part("PREDIO_faixas")
 for cx, cy, sx, sy in ((-0.2, -3.75, 15.6, 0.1), (-0.2, -5.15, 15.6, 0.1), (-8.0, -4.45, 0.1, 1.3)):
     stripes.box((cx, cy, 0.0006), (sx, sy, 0.0012), STRIPE)
-stripes.build()
 
 bases = Part("PREDIO_bases")
 bases.box((0, 0.6, 0.12), (5.0, 3.9, 0.24), CURB, chamfer=0.02)
@@ -268,40 +273,70 @@ ladder((-9.6, 4.3), (9.0, 4.3), 3.6)
 ladder((-9.55, 4.15), (-9.55, -4.6), 3.6)
 
 
-def conduit(points, r=0.0135):
-    """Eletroduto zincado com curvas e abraçadeiras."""
-    pts = [Vector(p) for p in points]
-    path = [pts[0]]
-    for a, p, b in zip(pts, pts[1:], pts[2:]):
-        c = min(0.12, (a - p).length * 0.45, (b - p).length * 0.45)
-        s, e = p + (a - p).normalized() * c, p + (b - p).normalized() * c
-        path += [s * (1 - t) ** 2 + p * 2 * t * (1 - t) + e * t * t for t in (k / 6 for k in range(7))]
-    path.append(pts[-1])
-    tray.sweep(path, r, GALV, 12)
-    for a, b in zip(pts, pts[1:]):
-        d = (b - a).normalized()
-        for k in range(int((b - a).length / 1.4)):
-            tray.lathe(a + d * (0.5 + 1.4 * k), d, [(0, r), (0, r + 0.004), (0.02, r + 0.004), (0.02, r)], GALV, 12)
-
-
-conduit([(-7.9, 4.2, 3.6), (-7.9, 4.86, 3.6), (-7.9, 4.86, 0.03), (-7.9, 3.14, 0.03), (-7.9, 3.14, 0.69), (-7.9, 2.82, 0.69)])
-conduit([(-5.75, 4.2, 3.62), (-5.75, 2.7, 3.62), (-5.75, 2.7, 1.83), (-5.9, 2.7, 1.83)])
-conduit([(-4.6, 4.2, 3.62), (-4.6, 2.42, 3.62), (-4.6, 2.42, 1.345), (-4.725, 2.42, 1.345)])
+# Bomba P-101; os cabos dos instrumentos estão no plant.py, junto deles.
+tray.conduit([(-7.9, 4.2, 3.6), (-7.9, 4.86, 3.6), (-7.9, 4.86, 0.03), (-7.9, 3.14, 0.03), (-7.9, 3.14, 0.69), (-7.9, 2.82, 0.69)], GALV)
 tray.build()
 
 safety = Part("PREDIO_seguranca")
-for x, y in ((-4.0, 4.78), (9.75, -2.2)):
-    safety.lathe((x, y, 0.75), (0, 0, 1), [(0, 0), (0, 0.075), (0.01, 0.08), (0.42, 0.08), (0.47, 0.07), (0.5, 0.03), (0.54, 0.028), (0.54, 0)], RED, 28)
-    safety.box((x, y - 0.02, 1.32), (0.03, 0.12, 0.035), BLACK, chamfer=0.004)
-    safety.sweep([(x + 0.02, y - 0.05, 1.29), (x + 0.1, y - 0.07, 1.22), (x + 0.11, y - 0.06, 1.0), (x + 0.09, y - 0.03, 0.85)], 0.009, RUBBER, 10)
-    if y > 0:  # placa de sinalização: extintor branco sobre vermelho, com borda
-        safety.box((x, 4.897, 1.95), (0.3, 0.006, 0.3), WHITE)
-        safety.box((x, 4.893, 1.95), (0.28, 0.004, 0.28), RED)
-        safety.box((x, 4.889, 1.92), (0.07, 0.004, 0.14), WHITE)
-        safety.box((x, 4.889, 2.005), (0.035, 0.004, 0.03), WHITE)
-        safety.box((x + 0.03, 4.889, 2.03), (0.09, 0.004, 0.012), WHITE)
-        safety.box((x + 0.065, 4.889, 1.975), (0.012, 0.004, 0.11), WHITE)
+
+
+def extinguisher(x, y, out):
+    """Extintor de pó de 6 kg pendurado na parede em (x, y), com placa em cima e área demarcada no piso. `out` sai da parede."""
+    o, up = Vector(out), Vector((0, 0, 1))
+    side = up.cross(o)
+    wall = Vector((x, y, 0))
+    c = wall + o * 0.115 + up * 0.72  # eixo do cilindro
+    # suporte: chapa na parede, gancho no gargalo e cinta no meio
+    safety.box(wall + o * 0.004 + up * 1.16, (0.09 if abs(o.y) > 0.5 else 0.008, 0.008 if abs(o.y) > 0.5 else 0.09, 0.2), FRAME, chamfer=0.002)
+    for s in (-1, 1):
+        safety.rod(wall + o * 0.004 + side * 0.028 * s + up * 1.225, wall + o * 0.125 + side * 0.028 * s + up * 1.225, 0.004, FRAME, 10)
+        safety.bolt(wall + o * 0.008 + side * 0.03 * s + up * 1.1, o, 0.007, 0.002, BOLT)
+    safety.lathe(c + up * 0.045, up, [(0, 0.0815), (0.001, 0.083), (0.024, 0.083), (0.025, 0.0815)], FRAME, 40)
+    safety.rod(wall + up * 0.777, wall + o * 0.04 + up * 0.777, 0.012, FRAME, 12)
+    # cilindro com saia, ombro redondo e gargalo
+    dome = [(0.415 + 0.075 * math.sin(a), 0.028 + 0.052 * math.cos(a)) for a in (math.pi / 2 * k / 8 for k in range(9))]
+    safety.lathe(c, up, [(0, 0), (0, 0.072), (0, 0.072), (0.012, 0.079), (0.02, 0.079), (0.02, 0.079), (0.024, 0.08), (0.415, 0.08)] + dome[1:] + [(0.505, 0.028), (0.505, 0.0)], RED, 40)
+    # válvula de latão, manômetro, alças e pino com anel
+    v = c + up * 0.505
+    safety.lathe(v, up, [(0, 0.021), (0.02, 0.021), (0.02, 0.021), (0.02, 0.015), (0.055, 0.015), (0.055, 0.0)], BRASS, 20)
+    safety.lathe(v + up * 0.032, o, [(0, 0.008), (0.018, 0.008), (0.018, 0.008), (0.018, 0.017), (0.018, 0.017), (0.026, 0.017), (0.026, 0.017), (0.0265, 0.0)], GALV, 24)
+    safety.disc(v + up * 0.032 + o * 0.0268, up.cross(o), up, 0.0145, AIR_GAUGE)
+    for height, tilt in ((0.056, 0.0), (0.082, 0.028)):
+        a, b = v + up * height - side * 0.018, v + up * (height + tilt) + side * 0.105
+        safety.extrude([(-0.011, -0.004), (0.011, -0.004), (0.013, 0.005), (-0.013, 0.005)], a, b, BLACK, up=up)
+    safety.rod(v + up * 0.07 - o * 0.018, v + up * 0.07 + o * 0.022, 0.002, GALV, 8)
+    safety.ring(v + up * 0.07 + o * 0.031, side, 0.009, 0.0012, GALV, 20, 6)
+    # mangueira presa ao corpo, com o bico para baixo
+    a = v + up * 0.035 - side * 0.015
+    points = [a, a - side * 0.05 + up * 0.012, c - side * 0.118 + up * 0.44, c - side * 0.112 + up * 0.3, c - side * 0.106 + up * 0.17]
+    hose = []
+    for k in range(25):
+        s = k / 24 * (len(points) - 1)
+        n = min(int(s), len(points) - 2)
+        p0, p1, p2, p3 = (points[max(0, min(len(points) - 1, n + d))] for d in (-1, 0, 1, 2))
+        f = s - n
+        hose.append(0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f ** 3))
+    safety.sweep(hose, 0.0085, RUBBER, 12)
+    safety.lathe(hose[-1] + up * 0.01, -up, [(0, 0.011), (0.02, 0.012), (0.02, 0.012), (0.1, 0.017), (0.1, 0.017), (0.1, 0.012)], BLACK, 20)
+    safety.box(c - side * 0.095 + up * 0.2, (0.03, 0.03, 0.014), BLACK)
+    # rótulo enrolado na frente do cilindro
+    n, half = 14, 1.05
+    front = [math.pi * 0 + half * (2 * k / n - 1) for k in range(n + 1)]
+    ring = [(o * math.cos(q) + side * math.sin(q)) * 0.0806 for q in front]
+    verts = [c + p + up * z for z in (0.09, 0.36) for p in ring]
+    safety.add(verts, [(k, k + 1, n + 2 + k, n + 1 + k) for k in range(n)], [[(k / n, 0), ((k + 1) / n, 0), ((k + 1) / n, 1), (k / n, 1)] for k in range(n)], LABEL, True)
+    # placa a 1,80 m do piso e quadrado de 1 m no piso, livre, vermelho com borda amarela
+    safety.box(wall + o * 0.002 + up * 1.95, (0.3 if abs(o.y) > 0.5 else 0.004, 0.004 if abs(o.y) > 0.5 else 0.3, 0.3), WHITE)
+    safety.picture(wall + o * 0.0045 + up * 1.95, side, up, 0.3, 0.3, SIGN)
+    m = wall + o * 0.52
+    stripes.box((m.x, m.y, 0.0005), (1.0, 1.0, 0.001), STRIPE)
+    stripes.box((m.x, m.y, 0.0011), (0.7, 0.7, 0.0012), FLOOR_RED)
+
+
+extinguisher(-4.0, 5.004, (0, -1, 0))
+extinguisher(9.996, -1.7, (-1, 0, 0))
 safety.build()
+stripes.build()
 
 # --- Plataforma ------------------------------------------------------------------------------------------------
 PZ = 3.7
@@ -347,7 +382,7 @@ deck(-2.8, 3.9, -2.9, -1.72)
 deck(2.72, 3.9, -1.72, 1.5)
 for x, y in ((-2.7, -2.8), (0.55, -2.8), (3.8, -2.8), (-2.7, -1.82), (3.8, 1.4), (2.82, 1.4)):
     leg(x, y)
-for a, b in (((-2.76, -2.86), (3.86, -2.86)), ((-2.76, -2.86), (-2.76, -1.76)), ((3.86, -1.76), (3.86, 1.46)), ((2.76, 1.46), (3.86, 1.46)), ((-2.76, -1.76), (2.68, -1.76)), ((2.76, -1.76), (2.76, -0.75))):
+for a, b in (((-2.76, -2.86), (3.86, -2.86)), ((-2.76, -2.86), (-2.76, -1.76)), ((3.86, -1.76), (3.86, 1.46)), ((2.76, 1.46), (3.86, 1.46)), ((-2.76, -1.76), (2.76, -1.76)), ((2.76, -1.76), (2.76, -0.75))):
     rail(a, b)
 STEPS, RUN = 18, 4.4
 for y in (-2.86, -1.86):
@@ -445,7 +480,7 @@ pipes = Part("L-103_tubo")  # gás, DN 80
 pipes.pipe([(-9.95, GY, GZ), (ends("HV-104")[0] - 0.002, GY, GZ)], 80, GAS, WELD)
 pipes.pipe([(ends("HV-104")[1] + 0.002, GY, GZ), (ends("FV-102")[0] - 0.002, GY, GZ)], 80, GAS, WELD)
 pipes.pipe([(ends("FV-102")[1] + 0.002, GY, GZ), (TRAIN - 0.74, GY, GZ)], 80, GAS, WELD)
-pipes.pipe([(TRAIN + 0.86, GY, GZ), (-2.45, GY, GZ), (-2.45, GY, 1.6), (-2.45, 0.44, 1.6)], 80, GAS, WELD)
+pipes.pipe([(TRAIN + 0.80, GY, GZ), (-2.45, GY, GZ), (-2.45, GY, 1.6), (-2.45, 0.44, 1.6)], 80, GAS, WELD)
 valve_flanges("HV-104", 80, GAS)
 valve_flanges("FV-102", 80, GAS)
 for c, axis in (((-3.3, GY, GZ), (1, 0, 0)), ((-2.45, -0.55, 1.6), (0, 1, 0))):

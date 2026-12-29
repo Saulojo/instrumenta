@@ -26,10 +26,10 @@ const tags = [
 ];
 
 describe('model.glb da caldeira', () => {
-  it('cabe no orçamento: até 40 MB e 650 mil triângulos', () => {
-    expect(file.length).toBeLessThan(40e6);
+  it('cabe no orçamento: até 42 MB e 750 mil triângulos', () => {
+    expect(file.length).toBeLessThan(42e6);
     expect(triangles).toBeGreaterThan(200_000);
-    expect(triangles).toBeLessThanOrEqual(650_000);
+    expect(triangles).toBeLessThanOrEqual(750_000);
   });
 
   it('tem malhas e texturas comprimidas', () => {
@@ -52,7 +52,14 @@ describe('model.glb da caldeira', () => {
     expect(names).toEqual(
       expect.arrayContaining([
         ...['HV-101', 'HV-102', 'HV-103', 'HV-104'].map((tag) => `${tag}_volante`),
-        ...['FV-102_haste', 'FV-103_haste', 'PI-101_ponteiro', 'LG-101_agua', 'PAINEL_porta_tela'],
+        ...[
+          'FV-102_haste',
+          'FV-103_haste',
+          'PI-101_ponteiro',
+          'LG-101_agua',
+          'PAINEL_porta_tela',
+          'Q-101_chama',
+        ],
       ]),
     );
   });

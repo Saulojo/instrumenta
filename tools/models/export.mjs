@@ -164,7 +164,7 @@ try {
         png: texture.getImage(),
         srgb: getTextureColorSpace(texture) === 'srgb',
         // Na textura de luz, perda demais vira manchas nas paredes lisas.
-        rdo: lights.has(texture) ? 0.5 : 2.5,
+        rdo: lights.has(texture) ? 1 : 2.5,
       });
       texture.setImage(encoded).setMimeType('image/ktx2').setURI('');
     }),
