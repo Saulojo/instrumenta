@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { serveBuildingOnly } from '../e2e/lightModel';
 import { expectAccessible, mockServer, plantPath, reviewShot, useTheme } from './harness';
 import fixture from './fixtures/caldeira.json' with { type: 'json' };
 
 /**
- * Cena 3D (Etapa 14A), com o modelo de verdade e a planta de dados fixos: axe sem violações graves nos dois temas. A
+ * Cena 3D (Etapa 14A), só com o prédio do modelo (a cena é desenhada pela CPU) e a planta de dados fixos: axe sem violações graves nos dois temas. A
  * captura comparada da cena vem na Etapa 14F, com os modelos definitivos.
  */
-const modelFile = new URL('../../scenarios/caldeira/model.glb', import.meta.url);
 const modelUrl = '/api/scenarios/caldeira/model/teste.glb';
 
 for (const theme of ['light', 'dark'] as const) {
@@ -23,9 +23,7 @@ for (const theme of ['light', 'dark'] as const) {
         json: fixture.scenarios.map((s) => ({ ...s, model: { url: modelUrl, bytes: 1_300_000 } })),
       }),
     );
-    await page.route(`**${modelUrl}`, (route) =>
-      route.fulfill({ path: modelFile.pathname.replace(/^\/([A-Za-z]:)/, '$1') }),
-    );
+    await serveBuildingOnly(page);
     await page.goto(plantPath);
     const scene = page.getByTestId('scene');
     await expect(scene).toHaveAttribute('data-status', 'ready', { timeout: 45_000 });

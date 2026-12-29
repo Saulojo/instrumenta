@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { evidence, modbusPort, openPlant, record } from './evidence';
+import { serveBuildingOnly } from './lightModel';
 import { ModbusMaster } from './modbusMaster';
 
 /** Critérios de validação da Etapa 14A (planta em 3D), com o servidor de verdade. */
@@ -8,7 +9,7 @@ const scene = (page: Page) => page.getByTestId('scene');
 const canvas = (page: Page) => page.getByTestId('scene-canvas');
 
 async function sceneReady(page: Page): Promise<void> {
-  await expect(scene(page)).toHaveAttribute('data-status', 'ready', { timeout: 60_000 });
+  await expect(scene(page)).toHaveAttribute('data-status', 'ready', { timeout: 120_000 });
 }
 
 async function open3d(page: Page): Promise<void> {
@@ -21,9 +22,13 @@ async function position(page: Page): Promise<[number, number, number]> {
   return text.split(' ').map(Number) as [number, number, number];
 }
 
-// Sem placa de vídeo (CI), a cena é desenhada pela CPU: na qualidade baixa, para os comandos chegarem a tempo.
-test.beforeEach(async ({ page }) => {
+const loadingTest = 'a 50 Mbit/s, a cena abre em até 10 s, e em até 3 s com o cache';
+
+// Sem placa de vídeo (CI), a cena é desenhada pela CPU: na qualidade baixa e só com o prédio, para os comandos chegarem a
+// tempo. O teste do carregamento usa sempre o modelo inteiro.
+test.beforeEach(async ({ page }, { title }) => {
   if (process.env.E2E_GPU) return;
+  if (title !== loadingTest) await serveBuildingOnly(page);
   await page.addInitScript(() => localStorage.setItem('instrumenta:scene-quality', 'low'));
 });
 
@@ -52,9 +57,8 @@ test('o Babylon só é baixado com a cena, e nada vem de outro domínio', async 
   expect(await cacheOf(script)).toContain('immutable');
 });
 
-test('a 50 Mbit/s, a cena abre em até 10 s, e em até 3 s com o cache', async ({
-  page,
-}, testInfo) => {
+test(loadingTest, async ({ page }, testInfo) => {
+  test.setTimeout(300_000);
   await openPlant(page);
   await page.evaluate(() => localStorage.setItem('instrumenta:process-view', '3d'));
   const cdp = await page.context().newCDPSession(page);
@@ -270,8 +274,7 @@ test('trocar entre 2D e 3D 20 vezes não acumula memória', async ({ page }, tes
     await expect(scene(page)).toHaveCount(0);
   };
 
-  // O critério são 20 trocas, com a placa de vídeo. No CI, cada uma leva uns 17 s: faz menos.
-  const toggles = process.env.E2E_GPU ? 20 : 5;
+  const toggles = 20;
   test.setTimeout(300_000);
   // As primeiras enchem os caches (código, shaders); a comparação começa depois delas.
   for (let i = 0; i < 3; i++) await toggle();

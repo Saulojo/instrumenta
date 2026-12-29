@@ -64,7 +64,7 @@ Quadros por segundo no PC de desenvolvimento, em 1920 × 1080: 60. A medida que 
 
 ## Testes
 
-Em 29/12/2026, com a placa de vídeo: `npm test`, 34 arquivos e 293 testes; `npm run lint`; os 7 testes de `scene.spec.ts`; e `dotnet test` do servidor, 63 testes. Todos passam. A cena também passa nos 7 testes desenhada só pela CPU, como no CI, a uns 3 quadros por segundo, com 5 trocas entre 2D e 3D em vez de 20.
+Em 29/12/2026, com a placa de vídeo: `npm test`, 34 arquivos e 293 testes; `npm run lint`; os 7 testes de `scene.spec.ts`; e `dotnet test` do servidor, 63 testes. Todos passam. No CI, sem placa de vídeo, os testes que conferem andar, botões e avisos usam só o prédio do modelo (`web/e2e/lightModel.ts`), porque a planta inteira desenhada pela CPU prendia a página nos servidores mais lentos; o do carregamento usa o modelo inteiro.
 
 Em 28/12/2026, com a maquete:
 
